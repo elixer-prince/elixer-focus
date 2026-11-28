@@ -88,10 +88,11 @@ describe("Task", () => {
     expect(task).toBeInTheDocument();
   });
 
-  it("registers the drag handle with the sortable", () => {
+  it("registers the task and drag handle with the sortable", () => {
+    const sortableElementRef = vi.fn();
     const sortableHandleRef = vi.fn();
     mockUseSortable.mockReturnValueOnce({
-      ref: () => {},
+      ref: sortableElementRef,
       isDragging: false,
       handleRef: sortableHandleRef,
     });
@@ -108,6 +109,9 @@ describe("Task", () => {
       />,
     );
 
+    expect(sortableElementRef).toHaveBeenCalledWith(
+      screen.getByText("Task with a drag handle").closest("li"),
+    );
     expect(sortableHandleRef).toHaveBeenCalledWith(
       screen.getByLabelText("Drag to reorder"),
     );

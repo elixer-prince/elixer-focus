@@ -355,9 +355,7 @@ const Task = ({
   return (
     <li
       ref={(node) => {
-        (
-          ref as unknown as React.MutableRefObject<HTMLLIElement | null>
-        ).current = node;
+        ref(node);
         wrapperRef.current = node;
       }}
       tabIndex={0}
