@@ -193,8 +193,9 @@ for (const key of ["Space", "Enter"]) {
 
     const tasks = page.locator("li.task:not([aria-hidden=true])");
     const source = tasks.filter({ hasText: "Second task" });
-    await source.focus();
-    await expect(source).toBeFocused();
+    const dragHandle = source.getByLabel("Drag to reorder");
+    await dragHandle.focus();
+    await expect(dragHandle).toBeFocused();
     await page.keyboard.press(key);
     await expect(source).toHaveAttribute("data-dragging", "true");
     await page.keyboard.press("Shift+ArrowDown");

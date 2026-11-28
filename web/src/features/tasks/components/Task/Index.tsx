@@ -373,6 +373,8 @@ const Task = ({
             ref={handleRef}
             className="cursor-grab"
             aria-label="Drag to reorder"
+            role="button"
+            tabIndex={0}
           >
             <svg
               width="12"

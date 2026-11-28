@@ -112,9 +112,10 @@ describe("Task", () => {
     expect(sortableElementRef).toHaveBeenCalledWith(
       screen.getByText("Task with a drag handle").closest("li"),
     );
-    expect(sortableHandleRef).toHaveBeenCalledWith(
-      screen.getByLabelText("Drag to reorder"),
-    );
+    const dragHandle = screen.getByLabelText("Drag to reorder");
+    expect(sortableHandleRef).toHaveBeenCalledWith(dragHandle);
+    expect(dragHandle).toHaveAttribute("role", "button");
+    expect(dragHandle).toHaveAttribute("tabindex", "0");
   });
 
   it("shows a localized due date on active tasks", () => {
