@@ -88,6 +88,31 @@ describe("Task", () => {
     expect(task).toBeInTheDocument();
   });
 
+  it("registers the drag handle with the sortable", () => {
+    const sortableHandleRef = vi.fn();
+    mockUseSortable.mockReturnValueOnce({
+      ref: () => {},
+      isDragging: false,
+      handleRef: sortableHandleRef,
+    });
+
+    render(
+      <Task
+        index={0}
+        id="task-1"
+        title="Task with a drag handle"
+        category="uncategorised"
+        isCompleted={false}
+        isSelected={false}
+        updatedAt={Date.now()}
+      />,
+    );
+
+    expect(sortableHandleRef).toHaveBeenCalledWith(
+      screen.getByLabelText("Drag to reorder"),
+    );
+  });
+
   it("shows a localized due date on active tasks", () => {
     const dueAt = new Date(2030, 0, 15, 14, 30).getTime();
     render(

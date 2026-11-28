@@ -11,6 +11,8 @@ export default defineConfig({
   plugins: [tailwindcss(), react()],
   resolve: {
     alias: {
+      react: resolvePath("../node_modules/react"),
+      "react-dom": resolvePath("../node_modules/react-dom"),
       "@": resolvePath("./src"),
     },
   },

@@ -77,7 +77,6 @@ const Task = ({
   const [editDescription, setEditDescription] = useState(description || "");
   const titleInputRef = useRef<HTMLInputElement>(null);
   const lastClickTimeRef = useRef(0);
-  const handleRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLLIElement>(null);
   const completionTransitionRef = useRef(completionTransition);
   completionTransitionRef.current = completionTransition;
@@ -87,7 +86,7 @@ const Task = ({
   descriptionRef.current = description;
   dueAtRef.current = dueAt;
 
-  const { ref, isDragging } = useSortable({
+  const { ref, handleRef, isDragging } = useSortable({
     id,
     index,
     type: "task",
@@ -163,9 +162,8 @@ const Task = ({
         return;
       }
       if (
-        handleRef.current &&
-        (e.target === handleRef.current ||
-          (e.target instanceof Node && handleRef.current.contains(e.target)))
+        e.target instanceof Element &&
+        e.target.closest('[aria-label="Drag to reorder"]')
       ) {
         return;
       }

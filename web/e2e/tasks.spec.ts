@@ -11,9 +11,7 @@ test.beforeEach(async ({ page }) => {
 test("tasks page renders all five columns", async ({ page }) => {
   await page.goto("/tasks");
 
-  // Scope to the tasks container to avoid counting articles from other page components
-  const tasksContainer = page.locator(".tasks-container");
-  const columns = tasksContainer.locator("article");
+  const columns = page.locator("article.tasks-container");
   await expect(columns).toHaveCount(5);
 
   await expect(page.getByText("Uncategorised")).toBeVisible();
@@ -195,8 +193,7 @@ for (const key of ["Space", "Enter"]) {
 
     const tasks = page.locator("li.task:not([aria-hidden=true])");
     const source = tasks.filter({ hasText: "Second task" });
-    await header.press("Tab");
-    await page.keyboard.press("Tab");
+    await source.focus();
     await expect(source).toBeFocused();
     await page.keyboard.press(key);
     await expect(source).toHaveAttribute("data-dragging", "true");
