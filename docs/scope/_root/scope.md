@@ -14,9 +14,10 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 1   | Monorepo tooling           | Foundation  | done    |
 | 2   | Shared code package        | Foundation  | done        |
 | 3   | CI/CD improvements         | Foundation  | in-progress |
-| 4   | Production database        | Foundation  | planned |
+| 4   | Production database        | Foundation  | in-progress |
 | 5   | User accounts              | Foundation  | planned |
 | 6   | Account data sync          | Slice 1     | planned |
+| 7   | Account data backup and recovery | Slice 1     | planned |
 
 ## Foundations
 
@@ -53,13 +54,19 @@ Expand the continuous integration pipeline beyond the existing Playwright E2E wo
 
 - [x] Build it: `/develop ci/cd improvements` (lint & typecheck workflow done, backend CI remaining)
 
-### 4. Production database · planned · needs a decision
+### 4. Production database · in-progress
 
 Decide on the production database for the Laravel backend. The backend uses SQLite for local dev and tests (per phpunit.xml), which is fine for development but inadequate for a multi device sync app at scale. For a product aiming to grow like Instagram or TikTok, the database choice now shapes the migration strategy, model design, and performance characteristics.
 
 **Done when:** production database is decided, documented in a spec, and the backend .env.example and migrations reflect the choice.
 
-- [ ] Design it (spec): `/architect production database`
+**Spec**: [0003](../../specs/_root/0003-production-database.md)
+
+- [x] Design it (spec): `/architect production database`
+- [ ] Build it: `/develop production database`
+  - [ ] Provision Neon Free and establish the PostgreSQL project, roles, and secrets (AC-1, AC-5)
+  - [ ] Add Laravel runtime and migration connections while preserving SQLite locally and in tests (AC-2, AC-3, AC-5)
+  - [ ] Apply and check the starter schema and safe migration behavior on Neon (AC-4, AC-5, AC-6)
 
 ## Identity and sync
 
@@ -78,4 +85,18 @@ Define Task, Subtask, and timer settings ownership and sync across web and mobil
 **Done when:** signed in users can access their task and settings data across devices, and the pre account local data migration path is clear.
 
 - [ ] Design it (spec): `/architect account data sync` (from spec 0002)
+
+### 7. Account data backup and recovery · planned · needs a decision · from spec 0003
+
+Define independent exports and a tested restore path for hosted account data before Neon becomes its only copy. This prerequisite was identified by spec 0003 and must be completed before account data sync relies on Neon for valuable data.
+
+**Done when:** the export schedule, retention, protected storage, and restore procedure are documented, and a restore succeeds before account data sync depends on Neon as the only copy.
+
+- [ ] Design it (spec): `/architect account data backup and recovery`
+
+code in `backend/`
+
+## Deferred
+
+- Select the Laravel API hosting platform before deployment. Co locate it with Neon in Europe where possible, or revisit the database region and network access (from spec 0003).
 

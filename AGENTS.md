@@ -133,8 +133,12 @@ cd app && npm run web           # Run web version
 - [ui-forager](.agents/skills/ui-forager/): helix98/ui-forager-skill, component discovery and adaptation for interface work
 - [web-design-guidelines](.agents/skills/web-design-guidelines/): vercel-labs/agent-skills, web interface and accessibility review guidance
 - [vercel-react-native-skills](.agents/skills/vercel-react-native-skills/): boostbrothers/agent-skills-fe, React Native and Expo implementation guidance
+- [neon-postgres](.agents/skills/neon-postgres/): neondatabase/agent-skills, Neon PostgreSQL connections, branches, and recovery
+- [postgres-best-practices](.agents/skills/postgres-best-practices/): neondatabase/postgres-skills, PostgreSQL schema, migrations, security, and performance
+- [laravel-best-practices](.agents/skills/laravel-best-practices/): laravel/boost, Laravel configuration, migrations, security, and backend practices
 
 MCP servers: Expo MCP (recommended)
+MCP servers: Neon MCP (recommended)
 
 ## Context files
 

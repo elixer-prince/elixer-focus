@@ -37,12 +37,26 @@
       "skillPath": "skills/document/SKILL.md",
       "computedHash": ""
     },
+    "laravel-best-practices": {
+      "source": "laravel/boost",
+      "commit": "7b70eb11fa402e6edb3ee1b1ed05c92ae5927bd0",
+      "sourceType": "github",
+      "skillPath": ".ai/laravel/skill/laravel-best-practices/SKILL.md",
+      "computedHash": "a92d7c727eaa27cb5153af54203ff6dbf283bf4b6b31aad6f6a12517b471a306"
+    },
     "migrate-to-temporal-api": {
       "source": "Umami-Creative-GmbH/Agent-Skills",
       "commit": "5a2597ec8917149e94fbd60c6447675dad229f17",
       "sourceType": "github",
       "skillPath": "skills/migrate-to-temporal-api/SKILL.md",
       "computedHash": "90758f89ed33bba449f65e6d63fe462e2238668ec6c6aa24d1f199f810044ab0"
+    },
+    "neon-postgres": {
+      "source": "neondatabase/agent-skills",
+      "commit": "d3601d9e1f9398b96a1ee25047bafba5f04199eb",
+      "sourceType": "github",
+      "skillPath": "skills/neon-postgres/SKILL.md",
+      "computedHash": "0e1db49f25e9208cb24fa2084a542d52d60a85c09271b915acc3dad6901de6a0"
     },
     "playwright-best-practices": {
       "source": "currents-dev/playwright-best-practices-skill",
@@ -64,6 +78,13 @@
       "sourceType": "github",
       "skillPath": ".claude/skills/playwright-dev/SKILL.md",
       "computedHash": "96a142a90e3b12127df7935cdc2dcb6f09ab2a92ab0bc6620175b101e34d1fb8"
+    },
+    "postgres-best-practices": {
+      "source": "neondatabase/postgres-skills",
+      "commit": "02cbe6d880f35ad2fbbbff3cec42fa12057e011c",
+      "sourceType": "github",
+      "skillPath": "skills/postgres-best-practices/SKILL.md",
+      "computedHash": "831a3fa1d77af721028e9decf8ecf2ea0f841430d584e1d8b372580e94e64662"
     },
     "scope": {
       "source": "JavaScript-Mastery-Pro/skills",
