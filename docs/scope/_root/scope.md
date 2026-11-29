@@ -13,7 +13,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | --- | -------------------------- | ----------- | ------- |
 | 1   | Monorepo tooling           | Foundation  | done    |
 | 2   | Shared code package        | Foundation  | done        |
-| 3   | CI/CD improvements         | Foundation  | in-progress |
+| 3   | CI/CD improvements         | Foundation  | done    |
 | 4   | Production database        | Foundation  | done    |
 | 5   | User accounts              | Foundation  | planned |
 | 6   | Account data sync          | Slice 1     | planned |
@@ -46,13 +46,15 @@ A shared TypeScript package at the repo root (packages/shared/) that both web an
   - [x] Share timer settings and wire Expo memory stores with UUID providers (AC-3, AC-4, AC-5, AC-6)
   - [x] Add package tests and root validation commands (AC-1, AC-3, AC-7)
 
-### 3. CI/CD improvements · in-progress
+### 3. CI/CD improvements · done
 
-Expand the continuous integration pipeline beyond the existing Playwright E2E workflow. A new lint-typecheck.yaml workflow now runs lint, type check, and format check on push and PR. Backend CI job still needed.
+Expand the continuous integration pipeline beyond the existing Playwright E2E workflow. The lint-typecheck.yaml workflow runs lint, type check, and format check alongside independent web build and backend test jobs on push and PR. Playwright E2E tests run in their existing workflow on the same events.
 
 **Done when:** CI runs backend tests, web type checked build, and web E2E tests in parallel on push and PR.
 
-- [x] Build it: `/develop ci/cd improvements` (lint & typecheck workflow done, backend CI remaining)
+- [x] Build it: `/develop ci/cd improvements`
+
+code in `.github/workflows/`
 
 ### 4. Production database · done
 

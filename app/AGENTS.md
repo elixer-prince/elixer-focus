@@ -39,4 +39,8 @@ npm run lint
 
 - [Shared code package](../docs/specs/_root/0002-shared-code-package.md)
 
+## Agent skills
+
+Declined: expo-crypto
+
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
