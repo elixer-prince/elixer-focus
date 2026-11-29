@@ -153,3 +153,4 @@ MCP servers: Laravel Boost (recommended)
 - [web/src/features/profile/AGENTS.md](web/src/features/profile/AGENTS.md): Profile store, calculation, component, and test conventions.
 - [app/AGENTS.md](app/AGENTS.md): Expo app routing, platform settings, and workspace conventions.
 - [packages/shared/AGENTS.md](packages/shared/AGENTS.md): Shared package exports, commands, and platform boundaries.
+- [backend/AGENTS.md](backend/AGENTS.md): Laravel API workspace, database configuration, response envelope, and backend testing conventions.
