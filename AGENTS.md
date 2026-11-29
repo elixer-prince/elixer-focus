@@ -137,9 +137,11 @@ cd app && npm run web           # Run web version
 - [neon-postgres](.agents/skills/neon-postgres/): neondatabase/agent-skills, Neon PostgreSQL connections, branches, and recovery
 - [postgres-best-practices](.agents/skills/postgres-best-practices/): neondatabase/postgres-skills, PostgreSQL schema, migrations, security, and performance
 - [laravel-best-practices](.agents/skills/laravel-best-practices/): laravel/boost, Laravel configuration, migrations, security, and backend practices
+- [laravel-sanctum-api-auth](.agents/skills/laravel-sanctum-api-auth/): neuraliq/laravel-sanctum-api-auth, Laravel Sanctum token and SPA authentication
 
 MCP servers: Expo MCP (recommended)
 MCP servers: Neon MCP (recommended)
+MCP servers: Laravel Boost (recommended)
 
 ## Context files
 

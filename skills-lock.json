@@ -44,6 +44,13 @@
       "skillPath": ".ai/laravel/skill/laravel-best-practices/SKILL.md",
       "computedHash": "a92d7c727eaa27cb5153af54203ff6dbf283bf4b6b31aad6f6a12517b471a306"
     },
+    "laravel-sanctum-api-auth": {
+      "source": "neuraliq/laravel-sanctum-api-auth",
+      "commit": "ba7af6e91773eac4db0c2ea933b9112c9900af59",
+      "sourceType": "github",
+      "skillPath": "skills/SKILL.md",
+      "computedHash": "df8868db85882d0f561963b40603d41a7fc9a5cca7f6af5f8b41b40ad421cb20"
+    },
     "migrate-to-temporal-api": {
       "source": "Umami-Creative-GmbH/Agent-Skills",
       "commit": "5a2597ec8917149e94fbd60c6447675dad229f17",
