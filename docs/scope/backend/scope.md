@@ -11,13 +11,13 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 | #   | Feature                    | Phase       | Status  |
 | --- | -------------------------- | ----------- | ------- |
-| 1   | Laravel API foundation     | Foundation  | in-progress |
+| 1   | Laravel API foundation     | Foundation  | done        |
 | 2   | Auth API (tokens)          | Slice 1     | planned |
 | 3   | Task sync API              | Slice 2     | planned |
 
 ## Foundations
 
-### 1. Laravel API foundation · in-progress
+### 1. Laravel API foundation · done
 
 Use Laravel 13 for the API foundation, upgrading the existing Laravel 12.35.0 skeleton with the official 13.x upgrade guide. Confirm PHP 8.3 or later and Composer dependency compatibility before building endpoints. The backend is a default skeleton with no API routes in routes/api.php (file does not exist), no API controllers beyond the base Controller.php, and no Sanctum or Passport for token auth. The scope says auth is in progress on the web side, but the backend has nothing to authenticate against yet. This includes creating routes/api.php with the API route prefix, adding Laravel Sanctum for SPA token auth (lighter than Passport, fits the stack), wiring up bootstrap/app.php to load API routes with CORS middleware, adding the users migration password reset and email fields if not present, and creating a health check endpoint (/api/health) for CI verification.
 
@@ -26,11 +26,11 @@ Use Laravel 13 for the API foundation, upgrading the existing Laravel 12.35.0 sk
 **Spec**: [0001](../../specs/backend/0001-laravel-api-foundation/index.md)
 
 - [x] Design it (spec): `/architect laravel api foundation`
-- [ ] Build it: `/develop laravel api foundation`
-  - [ ] Upgrade to Laravel 13 and PHP 8.3, then resolve compatible dependencies (AC-1)
-  - [ ] Add API routes, the health envelope, and Sanctum bearer support while keeping the token migration unapplied to persistent databases (AC-2, AC-4, AC-5)
-  - [ ] Configure the exact CORS origin allowlist, methods, and headers (AC-3)
-  - [ ] Add and run backend coverage for health, CORS, Sanctum middleware, migration state, and runtime compatibility (AC-1, AC-2, AC-3, AC-4, AC-5)
+- [x] Build it: `/develop laravel api foundation`
+  - [x] Upgrade to Laravel 13 and PHP 8.3, then resolve compatible dependencies (AC-1)
+  - [x] Add API routes, the health envelope, and Sanctum bearer support while keeping the token migration unapplied to persistent databases (AC-2, AC-4, AC-5)
+  - [x] Configure the exact CORS origin allowlist, methods, and headers (AC-3)
+  - [x] Add and run backend coverage for health, CORS, Sanctum middleware, migration state, and runtime compatibility (AC-1, AC-2, AC-3, AC-4, AC-5)
 
 code in `backend/`
 

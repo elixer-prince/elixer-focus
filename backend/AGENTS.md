@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Laravel application in this workspace provides the PHP API for the web and mobile clients. The API foundation is in progress: the repository currently declares Laravel 12 and PHP `^8.2`, while the accepted foundation spec targets Laravel 13 and PHP 8.3 or later. Treat the spec as the target contract, but confirm implementation in code before assuming routes, middleware, or Sanctum are present.
+The Laravel application in this workspace provides the PHP API for the web and mobile clients. It runs Laravel 13 on PHP 8.3 or later, with API routes, a public `/api/health` endpoint, an exact origin CORS allowlist, and Sanctum bearer authentication. Login and registration endpoints remain out of scope; follow the API foundation spec for migration constraints.
 
 ## Key files
 
@@ -22,12 +22,12 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - Keep API responses aligned with the [API response envelope spec](../docs/specs/_root/0001-api-response-envelope.md) and the helpers in `ApiResponse`.
 - Keep SQLite as the local and test database. PHPUnit uses in memory SQLite and feature tests use `Tests\TestCase`.
 - Hosted PostgreSQL runtime traffic uses the pooled `DB_URL`; migrations use the separate direct `DB_MIGRATION_URL`. Both connections require `sslmode=require`. Keep these values private to the backend.
-- Follow the [API foundation spec](../docs/specs/backend/0001-laravel-api-foundation/index.md) for the planned API routes, CORS allowlist, and Sanctum bearer authentication. Browser cookie authentication is deferred until a shared domain or verified same origin proxy is available.
+- Keep the API routes, `CORS_ALLOWED_ORIGINS` allowlist, and Sanctum bearer authentication aligned with the [API foundation spec](../docs/specs/backend/0001-laravel-api-foundation/index.md). Browser cookie authentication is deferred until a shared domain or verified same origin proxy is available.
 
 ## Gotchas
 
 - The Composer `setup` script runs `php artisan migrate --force`. Confirm the selected database before running it, especially while the Sanctum token table migration is meant to remain unapplied to persistent databases.
-- The current skeleton registers Laravel's `/up` health route and has no `routes/api.php`; `/api/health`, CORS configuration, and Sanctum are targets of the in progress API foundation, not assumptions about the current code.
+- The public `/api/health` route does not require the database. Confirm `CORS_ALLOWED_ORIGINS` includes the exact hosted frontend origin before deployment; wildcard origins and credentialed cookies are disabled.
 - `composer test` clears Laravel's configuration before running the PHPUnit suite.
 
 ## Agent skills
