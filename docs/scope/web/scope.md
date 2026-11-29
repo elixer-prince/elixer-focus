@@ -60,6 +60,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 15  | Onboarding flow                    | Slice 4 (auth)        | in-progress |
 | 16  | Gamification & streaks             | Slice 5 (future)      | planned     |
 | 17  | Social features                    | Slice 5 (future)      | planned     |
+| 51  | Account management                 | Slice 5 (future)      | planned     |
 | 47  | Sleep schedule                     | Slice 5 (future)      | done        |
 
 ## Foundations
@@ -584,13 +585,18 @@ Make the timer truly adaptive by adjusting break or focus duration based on user
 
 ## Slice 4: auth & onboarding
 
-### 14. Auth (login/signup) · in-progress · needs a decision
+### 14. Auth (login/signup) · in-progress
 
 Placeholder auth routes; implement real login and signup flows.
 
 **Done when:** users can sign up, log in, and stay signed in.
 
-- [ ] Design it (spec): `/architect auth`
+- [x] Design it (spec): `/architect auth`
+      Spec: [0016](../../specs/web/0016-auth-login-signup.md)
+- [ ] Build it: `/develop auth`
+  - [ ] Add typed auth API methods and session restore with safe token storage (AC-6, AC-7, AC-11)
+  - [ ] Build signup, email verification, login, and signed in navigation while keeping app routes public (AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-8)
+  - [ ] Add logout, password recovery, failure handling, and auth tests (AC-7, AC-9, AC-10, AC-11)
 
 code in `web/src/app/routes/auth/`
 
@@ -621,6 +627,14 @@ Social media style features (sharing, leaderboards, community). Deferred; massiv
 **Done when:** users can share progress and view others.
 
 - [ ] Design it (spec): `/architect social features`
+
+### 51. Account management · planned · from spec 0016
+
+Add a later account page for users to review their account identity and request account deletion. Keep public app access independent from account status.
+
+**Done when:** a signed in user can view account details and delete the account, all active tokens are revoked, and the rest of the app remains public.
+
+- [ ] Design it (spec): `/architect account management` (from spec 0016)
 
 ### 47. Sleep schedule · done · from spec 0008
 

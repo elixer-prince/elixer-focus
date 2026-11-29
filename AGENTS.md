@@ -8,7 +8,7 @@ This is a monorepo with 3 applications and a shared TypeScript package:
 
 - `web/` - React 19 + Vite web app (primary focus)
 - `app/` - Expo (React Native) mobile app
-- `backend/` - Laravel 12 PHP API
+- `backend/` - Laravel 13 PHP API
 - `packages/shared/` - platform neutral task, timer, and utility code
 
 ## Build approach
