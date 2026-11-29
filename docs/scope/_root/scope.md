@@ -60,13 +60,15 @@ Decide on the production database for the Laravel backend. The backend uses SQLi
 
 **Done when:** production database is decided, documented in a spec, and the backend .env.example and migrations reflect the choice.
 
-**Spec**: [0003](../../specs/_root/0003-production-database.md)
+**Spec**: [0003](../../specs/_root/0003-production-database/index.md)
 
 - [x] Design it (spec): `/architect production database`
 - [ ] Build it: `/develop production database`
-  - [ ] Provision Neon Free and establish the PostgreSQL project, roles, and secrets (AC-1, AC-5)
-  - [ ] Add Laravel runtime and migration connections while preserving SQLite locally and in tests (AC-2, AC-3, AC-5)
-  - [ ] Apply and check the starter schema and safe migration behavior on Neon (AC-4, AC-5, AC-6)
+  - [x] Provision Neon Free and establish the PostgreSQL project, roles, and secrets (AC-1, AC-5)
+  - [x] Add Laravel runtime and migration connections while preserving SQLite locally and in tests (AC-2, AC-3, AC-5)
+  - [x] Apply and check the starter schema and safe migration behavior on Neon (AC-4, AC-5, AC-6)
+
+code in `backend/`
 
 ## Identity and sync
 
