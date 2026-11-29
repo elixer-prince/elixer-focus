@@ -14,7 +14,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 1   | Monorepo tooling           | Foundation  | done    |
 | 2   | Shared code package        | Foundation  | done        |
 | 3   | CI/CD improvements         | Foundation  | in-progress |
-| 4   | Production database        | Foundation  | in-progress |
+| 4   | Production database        | Foundation  | done    |
 | 5   | User accounts              | Foundation  | planned |
 | 6   | Account data sync          | Slice 1     | planned |
 | 7   | Account data backup and recovery | Slice 1     | planned |
@@ -54,7 +54,7 @@ Expand the continuous integration pipeline beyond the existing Playwright E2E wo
 
 - [x] Build it: `/develop ci/cd improvements` (lint & typecheck workflow done, backend CI remaining)
 
-### 4. Production database · in-progress
+### 4. Production database · done
 
 Decide on the production database for the Laravel backend. The backend uses SQLite for local dev and tests (per phpunit.xml), which is fine for development but inadequate for a multi device sync app at scale. For a product aiming to grow like Instagram or TikTok, the database choice now shapes the migration strategy, model design, and performance characteristics.
 
@@ -63,7 +63,7 @@ Decide on the production database for the Laravel backend. The backend uses SQLi
 **Spec**: [0003](../../specs/_root/0003-production-database/index.md)
 
 - [x] Design it (spec): `/architect production database`
-- [ ] Build it: `/develop production database`
+- [x] Build it: `/develop production database`
   - [x] Provision Neon Free and establish the PostgreSQL project, roles, and secrets (AC-1, AC-5)
   - [x] Add Laravel runtime and migration connections while preserving SQLite locally and in tests (AC-2, AC-3, AC-5)
   - [x] Apply and check the starter schema and safe migration behavior on Neon (AC-4, AC-5, AC-6)
