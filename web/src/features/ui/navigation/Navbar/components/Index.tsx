@@ -2,9 +2,13 @@ import CurrentTime from "@/features/ui/navigation/Navbar/components/CurrentTime"
 import HamburgerMenu from "@/features/ui/navigation/Navbar/components/HamburgerMenu";
 import MobileLinkContainer from "@/features/ui/navigation/Navbar/components/MobileLinkContainer";
 import SettingsLink from "@/features/ui/navigation/Navbar/components/SettingsLink";
+import LoginLink from "@/features/ui/navigation/Navbar/components/LoginLink";
+import AuthAccountAction from "@/features/ui/navigation/Navbar/components/AuthAccountAction";
 import NavLogo from "@/features/ui/navigation/NavLogo";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 
 const Navbar = () => {
+  const { user } = useAuth();
   return (
     <>
       {/* Navbar */}
@@ -23,7 +27,7 @@ const Navbar = () => {
 
           {/* Inner Right Container */}
           <div className="flex items-center gap-4">
-            {/* <LoginLink /> */}
+            {user ? <AuthAccountAction /> : <LoginLink />}
             <CurrentTime />
             <SettingsLink />
           </div>

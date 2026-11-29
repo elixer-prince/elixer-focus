@@ -5,6 +5,7 @@ import MusicProvider from "@/app/providers/Music";
 import useAutoSyncTimer from "@/features/countdown-timer/hooks/useAutoSyncTimer";
 import useCountdownTimer from "@/features/countdown-timer/hooks/useCountdownTimer";
 import { useTimerCoordinatorStatus } from "@/features/countdown-timer/hooks/useTimerCoordinator";
+import { AuthProvider } from "@/features/auth/context/AuthContext";
 import useAppTheme from "@/hooks/useAppTheme";
 import { useDate } from "@/hooks/useDate";
 import { useLayoutEffect, type PropsWithChildren } from "react";
@@ -26,14 +27,16 @@ const GlobalHooks = () => {
 
 const Provider = ({ children }: PropsWithChildren) => {
   return (
-    <CountdownProvider>
-      <MusicProvider>
-        <GlobalHooks />
-        {children}
-        <TimerCoordinatorWarning />
-        <MusicPlayer />
-      </MusicProvider>
-    </CountdownProvider>
+    <AuthProvider>
+      <CountdownProvider>
+        <MusicProvider>
+          <GlobalHooks />
+          {children}
+          <TimerCoordinatorWarning />
+          <MusicPlayer />
+        </MusicProvider>
+      </CountdownProvider>
+    </AuthProvider>
   );
 };
 

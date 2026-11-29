@@ -1,4 +1,5 @@
 import MobileLinkContainer from "@/features/ui/navigation/Navbar/components/MobileLinkContainer";
+import { AuthProvider } from "@/features/auth/context/AuthContext";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
@@ -15,14 +16,16 @@ vi.mock("@/features/ui/navigation/Navbar/stores/navbar-store", () => ({
 
 const MobileLinkContainerMock = () => {
   return (
-    <MemoryRouter initialEntries={["/"]}>
-      <button id="mobile-navigation-toggle" aria-controls="mobile-navigation">
-        Menu
-      </button>
-      <MobileLinkContainer />
-      <button type="button">Outside</button>
-      <LocationDisplay />
-    </MemoryRouter>
+    <AuthProvider>
+      <MemoryRouter initialEntries={["/"]}>
+        <button id="mobile-navigation-toggle" aria-controls="mobile-navigation">
+          Menu
+        </button>
+        <MobileLinkContainer />
+        <button type="button">Outside</button>
+        <LocationDisplay />
+      </MemoryRouter>
+    </AuthProvider>
   );
 };
 
@@ -85,9 +88,11 @@ describe("Mobile Link Container", () => {
   it("should hide and disable the drawer when it is closed", () => {
     mockNavbarIsOpen.value = false;
     render(
-      <MemoryRouter>
-        <MobileLinkContainer />
-      </MemoryRouter>,
+      <AuthProvider>
+        <MemoryRouter>
+          <MobileLinkContainer />
+        </MemoryRouter>
+      </AuthProvider>,
     );
 
     const drawer = document.getElementById("mobile-navigation");
@@ -99,9 +104,11 @@ describe("Mobile Link Container", () => {
 
   it("should display all desktop links in the same order", () => {
     render(
-      <MemoryRouter initialEntries={["/"]}>
-        <MobileLinkContainer />
-      </MemoryRouter>,
+      <AuthProvider>
+        <MemoryRouter initialEntries={["/"]}>
+          <MobileLinkContainer />
+        </MemoryRouter>
+      </AuthProvider>,
     );
 
     const links = screen.getAllByRole("link");
@@ -113,14 +120,16 @@ describe("Mobile Link Container", () => {
       "Calendar",
       "Tasks",
       "Profile",
+      "Login",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
-      "/journal",
+      "/my/journal",
       "/my/brain-dump",
-      "/calendar",
-      "/tasks",
-      "/profile",
+      "/my/calendar",
+      "/my/tasks",
+      "/my/profile",
+      "/auth/login",
     ]);
     expect(links[0]).toHaveAttribute("aria-current", "page");
   });

@@ -6,6 +6,7 @@ import {
   startSleepScheduleCoordinator,
 } from "@/stores";
 import Navbar from "@/features/ui/navigation/Navbar/components/Index";
+import AuthStorageNotice from "@/features/auth/components/AuthStorageNotice";
 import Sidebar from "@/features/ui/navigation/Sidebar/Default/components/Index";
 import { useEffect } from "react";
 import { Toaster } from "react-hot-toast";
@@ -37,6 +38,7 @@ const DefaultLayout = () => {
       <SessionReflectionModal />
 
       <main className="main mt-(--navbar-height) mb-(--music-player-height) transition-colors duration-500 md:ml-(--sidebar-width)">
+        <AuthStorageNotice />
         <Outlet />
       </main>
     </>

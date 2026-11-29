@@ -55,6 +55,9 @@ describe("application routes", () => {
     expect(getMatchedRoute("/")).toBeDefined();
     expect(getMatchedRoute("/auth/login")).toBeDefined();
     expect(getMatchedRoute("/auth/signup")).toBeDefined();
+    expect(getMatchedRoute("/auth/verify-email")).toBeDefined();
+    expect(getMatchedRoute("/auth/forgot-password")).toBeDefined();
+    expect(getMatchedRoute("/auth/reset-password")).toBeDefined();
     expect(getMatchedRoute("/settings")).toBeDefined();
     expect(getMatchedRoute("/settings/themes")).toBeDefined();
     expect(getMatchedRoute("/settings/timer")).toBeDefined();

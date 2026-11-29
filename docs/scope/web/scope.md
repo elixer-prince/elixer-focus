@@ -592,13 +592,13 @@ Placeholder auth routes; implement real login and signup flows.
 **Done when:** users can sign up, log in, and stay signed in.
 
 - [x] Design it (spec): `/architect auth`
-      Spec: [0016](../../specs/web/0016-auth-login-signup.md)
-- [ ] Build it: `/develop auth`
-  - [ ] Add typed auth API methods and session restore with safe token storage (AC-6, AC-7, AC-11)
-  - [ ] Build signup, email verification, login, and signed in navigation while keeping app routes public (AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-8)
-  - [ ] Add logout, password recovery, failure handling, and auth tests (AC-7, AC-9, AC-10, AC-11)
+      Spec: [0016](../../specs/web/0016-auth-login-signup/index.md)
+- [x] Build it: `/develop auth`
+  - [x] Add typed auth API methods and session restore with safe token storage (AC-6, AC-7, AC-11)
+  - [x] Build signup, email verification, login, and signed in navigation while keeping app routes public (AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-8)
+  - [x] Add logout, password recovery, failure handling, and auth tests (AC-7, AC-9, AC-10, AC-11)
 
-code in `web/src/app/routes/auth/`
+code in `web/src/features/auth/`, `web/src/app/routes/auth/`, `web/src/app/layout/Auth.tsx`, `web/src/config/axios.ts`, `web/src/app/provider.tsx`, `web/src/app/router.tsx`, and `web/src/features/ui/navigation/Navbar/`
 
 ### 15. Onboarding flow · in-progress · needs a decision
 

@@ -7,14 +7,6 @@
 
 Add optional signup, email verification, login, logout, and password recovery to the web app. Use the existing Laravel API and Sanctum bearer tokens, while keeping every app page available to guests. This gives users an account foundation for later sync, but does not transfer any local browser data.
 
-## Context
-
-> ⚠️ Premise note: This feature enables accounts, but it does not deliver the cross device data transfer you identified as the main goal. That belongs to the separate Account Data Sync feature. The shared identity decision and backend Auth API also remain separate work, so this spec defines only the web client contract and depends on those decisions.
-
-The web app is a React 19 and Vite application. Its router already has placeholder routes at `/auth/login` and `/auth/signup`, and its Axios client sends a bearer token from `localStorage`. The current `Auth` layout is a placeholder; `docs/design.md` describes the centered auth layout and shared form controls to build. The backend currently exposes only `/api/health`; it has an existing `User` model, Sanctum token support, a common API response envelope, and no login or registration endpoints. The API foundation defers cookie auth until the web and API have a shared domain or verified same origin proxy.
-
-The web scope is in progress and asks for optional login and signup. The user confirmed that all app routes must remain public during the alpha. They also chose email verification, password recovery, a persistent web session, and a separate backend API feature. Account data sync, shared web and mobile identity design, account management, and the later UI overhaul remain outside this web feature.
-
 ## Requirements
 
 **User stories**:
@@ -30,58 +22,13 @@ The web scope is in progress and asks for optional login and signup. The user co
 * **AC-2**: Guests see the existing Login navigation action, can reach signup from the login form, and can return home from each auth screen. Build `/auth/login`, `/auth/signup`, `/auth/verify-email`, `/auth/forgot-password`, and `/auth/reset-password` using the centered auth layout described in `docs/design.md` and the shared UI primitives.
 * **AC-3**: Signup collects required name, email, password, and password confirmation. The API trims and lowercases email before uniqueness checks and storage. Passwords must be 12 to 128 characters, match confirmation, and have no extra character composition rules. Field validation errors appear beside their inputs.
 * **AC-4**: A successful signup creates an unverified account, sends a verification email, issues no access token, and opens a dedicated check your email page with a resend action. Signup responses do not reveal whether an email is already registered. Retried signup for an existing unverified account resends when the one minute email cooldown allows. Unverified accounts are removed after 30 days.
-* **AC-5**: A signed verification link is valid for 24 hours. A valid link marks the email verified and redirects to login with the email prefilled and a success message. It does not sign the user in. Reopening a valid link for an already verified account is treated as success. An invalid or expired link returns to login with an explanation and a resend action.
+* **AC-5**: A signed verification link is valid for 24 hours. A valid link marks the email verified and redirects to login with the email prefilled and a success message. It does not sign the user in. Reopening a valid link for an already verified account is treated as success. An invalid or expired link redirects to `/auth/login?verification=failed`, where the client shows a generic explanation and a resend action. The failure redirect includes no email or verification token.
 * **AC-6**: Login accepts a normalized email, password, and the fixed device label `web`. Only verified users receive a Sanctum token. Success returns the token, its fixed 30 day expiry, and user `id`, `name`, `email`, and `email_verified_at`. Invalid credentials use a generic inline error. Correct credentials for an unverified account show the verification resend action.
 * **AC-7**: The client saves only the bearer token in `localStorage` under the existing `ACCESS_TOKEN` key, with storage access wrapped in error handling. On startup, a stored token is checked with `GET /api/user`; the app remains usable while this check runs. An invalid token is removed. A network failure keeps the token but shows the guest navigation until the client retries on the browser `online` event. If browser storage is unavailable, the client keeps the token in memory for the current tab and warns that it will not survive reload.
 * **AC-8**: A successful login returns the user to the page that opened login, or `/` when there is no prior page. A valid signed in user who opens login or signup is returned to the current public page, or `/`. The navigation then shows the user display name and a Sign out action.
 * **AC-9**: Sign out revokes only the current browser token, clears local auth state immediately, and updates other tabs through the browser storage event. If the logout request fails, the user is still signed out locally and sees a warning. Signing out does not redirect or restrict the current app page.
 * **AC-10**: A user can request password recovery and set a new password from the email link. Only verified accounts receive reset links, but the response is generic for unknown or unverified emails. Reset links expire after 60 minutes. A successful reset sends a security notification, revokes all of the user's tokens, and returns to login with the email prefilled.
 * **AC-11**: Auth forms have visible labels, correct email and password autocomplete values, inline field errors, accessible status messages, a keyboard accessible password visibility control, and a loading state during requests. Email request failures preserve the address and offer retry. Auth form `401`, `403`, and `422` responses bypass global toast handling and are shown in the form. A login `401` does not clear an existing token. A `429` shows the API retry delay when present.
-
-## Options considered
-
-### Option 1: Web client on the existing Laravel API
-
-Build the web flows against the existing API envelope and Sanctum bearer token approach. The backend Auth API owns user creation, verification email, password recovery, token issuance, and revocation.
-
-**Pros**:
-
-* Reuses the backend and bearer token contract already chosen for the web API.
-* Stays on the API path intended to serve web and mobile, while leaving their shared identity model to its own feature.
-* Adds no external identity vendor to a free alpha.
-
-**Cons**:
-
-* The web flows cannot work end to end until the separate backend Auth API and real email delivery are available.
-* A browser bearer token in `localStorage` can be read by injected JavaScript.
-
-### Option 2: Hosted identity provider
-
-Use a hosted provider to own web signup, verification, login, and password recovery, then connect its identity to the Laravel API.
-
-**Pros**:
-
-* Provides a mature set of account flows without building each one in Laravel.
-* May reduce the amount of email and password lifecycle code the project owns.
-
-**Cons**:
-
-* Adds a provider, its configuration, and a second identity integration to a project that already has Laravel and Sanctum.
-* Makes the planned shared account identity and later data sync depend on provider mapping and pricing.
-
-### Option 3: Defer web auth until sync is designed
-
-Leave the routes as placeholders until the shared identity model and account data sync are decided.
-
-**Pros**:
-
-* Avoids committing to a client contract before the shared identity feature is designed.
-* Cannot be mistaken for delivering cross device data sync.
-
-**Cons**:
-
-* Leaves the in progress web auth feature unusable and delays testing the optional account flow.
-* Does not remove the need for the web client when the backend Auth API is built.
 
 ## Decision
 
@@ -90,12 +37,6 @@ Leave the routes as placeholders until the shared identity model and account dat
 Build optional web auth flows against a typed client contract for the separate Laravel Auth API. Keep the existing app public, use the existing Sanctum bearer token approach, and leave cross device data transfer to the Account Data Sync feature.
 
 **Implementation skills**: `vercel-react-best-practices` (`vercel-labs/agent-skills`, `.agents/skills/vercel-react-best-practices/`) · `vercel-composition-patterns` (`vercel-labs/agent-skills`, `.agents/skills/vercel-composition-patterns/`) · `web-design-guidelines` (`vercel-labs/agent-skills`, `.agents/skills/web-design-guidelines/`) · `laravel-sanctum-api-auth` (`neuraliq/laravel-sanctum-api-auth`, `.agents/skills/laravel-sanctum-api-auth/`)
-
-## Rationale
-
-The web app already sends bearer tokens, the backend already has Sanctum, and the project has a shared response envelope. The API foundation defers cookie auth until a shared domain or verified same origin proxy exists, so bearer tokens are the usable path for this alpha. A small `AuthProvider` should own token access and session state while the nav and forms consume one context contract. The user record stays in memory; the only persisted auth value is the token. The shared identity still needs its own decision. Because the API and email sender do not exist yet, the web feature defines their required contract without taking ownership of their implementation.
-
-The app is in alpha and the user explicitly chose public routes and optional accounts. The selected scope creates an account foundation without pretending that account creation moves existing tasks, journal entries, settings, or other local data. The hosted provider option would add a service before the current Laravel API has had a chance to serve the requirement.
 
 ## Feature design
 
@@ -116,6 +57,7 @@ No schema or migration is added by this web feature. The generated Sanctum token
 | --- | --- |
 | Guest submits valid signup | API creates an unverified user, sends or queues verification email, and the client shows the verification status page. No token is issued. |
 | User opens a valid verification link | API sets `email_verified_at` and redirects to login with the email prefilled. Repeated valid links remain successful. |
+| User opens an invalid or expired verification link | API redirects to `/auth/login?verification=failed`. The client shows a generic explanation and resend action without distinguishing invalid from expired links. |
 | Verified guest submits valid login | API returns a new token and user identity. Client stores the token and shows the display name menu. |
 | App starts with a stored token | Client calls `GET /api/user`. A valid response establishes signed in state; HTTP 401 removes the token; network failure keeps the token but leaves guest navigation visible until retry on the browser `online` event. |
 | User signs out | Client removes the current token and updates same origin tabs immediately. API revokes only that token. |
@@ -140,7 +82,7 @@ These are the web client's expected contract for the separate backend Auth API. 
 | `/api/user` | `GET` | Bearer token | HTTP `200`; current user's `id`, `name`, `email`, `email_verified_at` | Bearer with `account:read` ability | `401` missing, expired, or revoked token |
 | `/api/logout` | `POST` | Current bearer token | HTTP `200`; success message; no user data | Bearer with `account:logout` ability | `401` invalid token |
 | `/api/email/verification-notification` | `POST` | normalized `email` | HTTP `200`; same generic message for unknown, verified, or unverified addresses | Public | `429` one minute email limit; `5xx` delivery request failure |
-| `/email/verify/{id}/{hash}` | `GET` | Signed link with 24 hour expiry | HTTP `302` to the fixed web origin at `/auth/login?verified=1&email=…` on success | Public signed link | Invalid or expired links redirect to login with resend guidance |
+| `/email/verify/{id}/{hash}` | `GET` | Signed link with 24 hour expiry | HTTP `302` to the fixed web origin at `/auth/login?verified=1&email=…` on success; `/auth/login?verification=failed` on invalid or expired links | Public signed link | Invalid or expired links use the generic failure redirect; it includes no email or verification token |
 | `/api/forgot-password` | `POST` | normalized `email` | HTTP `200`; same generic message for unknown, unverified, or verified addresses. For verified users, email a link to `/auth/reset-password?email=…&token=…`. | Public | `429` one minute email limit; `5xx` delivery request failure |
 | `/api/reset-password` | `POST` | `email`, reset `token`, `password`, `password_confirmation` | HTTP `200`; success message; no login token | Public reset token | `422` invalid or expired token or invalid fields; `429` |
 
@@ -154,6 +96,7 @@ The web client uses the existing unversioned `/api` prefix. The backend owns end
 | Canonicalize an email | Trimmed lowercase address | Signup, login, resend, and recovery input, normalized by the backend before lookup or storage. |
 | Show pending verification | Address and resend target | Email form input carried in route state or an email query value at `/auth/verify-email`. If no address is present on a direct visit, ask for it in the resend form. |
 | Mark an account verified | Verification status | Signed link result updates `User.email_verified_at`. |
+| Show verification failure | Generic explanation and resend action | Exact query value `verification=failed` on `/auth/login`. It signals an invalid or expired link but does not distinguish between them or prove account state. |
 | Establish a session | Token and expiry | `data.token` and `data.expires_at` from successful `/api/login`; the API creates a fixed expiry 30 days after issuance. |
 | Label a web token | Token device name | Fixed client value `web`, sent as `device_name` to `/api/login`; no browser fingerprint is collected. |
 | Send an authorized request | Bearer token | `ACCESS_TOKEN` when browser storage is available, or the in memory session token when storage access fails. |
@@ -192,7 +135,7 @@ The account contains a display name and email, treated as personal data with no 
 
 * Happy path: visit the public app as a guest, create an account, see the pending verification page, verify by email, sign in, reload, and confirm the display name and current page return correctly. Verifies **AC-1** through **AC-8**.
 * Signup privacy: submit an existing email and a new email, confirm the client receives the same generic response and cooldown status; retry an unverified signup inside and outside the cooldown. Verifies **AC-3**, **AC-4**, and **AC-11**.
-* Verification failure: use expired, invalid, and already verified links; confirm the selected redirect and resend behavior, with no token issued from the email link. Verifies **AC-4** and **AC-5**.
+* Verification failure: use expired and invalid links and confirm both redirect to `/auth/login?verification=failed`, where the same generic explanation and resend action appear. Confirm already verified links use the success redirect and no email link signs the user in. Verifies **AC-4** and **AC-5**.
 * Session failure: distinguish invalid login `401`, expired `/api/user` `401`, and temporary network failure. Confirm only the expired session clears the token, the app remains public, and no invalid login triggers the global session expired toast. Verifies **AC-6** and **AC-7**.
 * Storage and tabs: block `localStorage`, sign in using the memory fallback, remove the token in one tab, and confirm other tabs update. Verifies **AC-7** and **AC-9**.
 * Password recovery: request reset for unknown and verified emails, use expired and valid reset tokens, then confirm success notification, token revocation, and login destination. Verifies **AC-10** and **AC-11**.
@@ -202,11 +145,11 @@ The account contains a display name and email, treated as personal data with no 
 
 Follow the Skateboard approach by first establishing the smallest complete client session contract, then shipping the signup and sign in path before adding recovery and its less common failure states. Backend endpoint implementation and email provider setup remain in their separate feature.
 
-1. Add typed auth API methods and an `AuthProvider` context boundary using the existing Axios client and API envelope. Preserve `ACCESS_TOKEN`, handle storage failure, validate sessions with `GET /api/user`, and make auth `401`, `403`, and `422` responses distinct from expired session errors. Satisfies **AC-6**, **AC-7**, and **AC-11**.
-2. Build login, signup, and verification status routes using the current `AuthLayout` and shared UI primitives. Add input validation, verification resend, signed link return states, and navigation from guest Login to signup. Satisfies **AC-2** through **AC-6** and **AC-11**.
-3. Connect successful login to the signed in navigation menu, internal return destination, session restoration, current token logout, and same origin tab updates. Keep all existing app routes public. Satisfies **AC-1**, **AC-7**, **AC-8**, and **AC-9**.
-4. Add forgot password and reset password routes, generic email request states, expiring token handling, retry feedback, and the login destination after reset. Satisfies **AC-10** and **AC-11**.
-5. Add focused Vitest coverage for forms, API services, auth state transitions, session failures, storage restrictions, accessible errors, and public route behavior. Verify the API contract with the separate backend Auth API when it is available. Satisfies **AC-1** through **AC-11**.
+1. [x] Add typed auth API methods and an `AuthProvider` context boundary using the existing Axios client and API envelope. Preserve `ACCESS_TOKEN`, handle storage failure, validate sessions with `GET /api/user`, and make auth `401`, `403`, and `422` responses distinct from expired session errors. Satisfies **AC-6**, **AC-7**, and **AC-11**.
+2. [x] Build login, signup, and verification status routes using the current `AuthLayout` and shared UI primitives. Add input validation, verification resend, signed link return states, and navigation from guest Login to signup. Satisfies **AC-2** through **AC-6** and **AC-11**.
+3. [x] Connect successful login to the signed in navigation menu, internal return destination, session restoration, current token logout, and same origin tab updates. Keep all existing app routes public. Satisfies **AC-1**, **AC-7**, **AC-8**, and **AC-9**.
+4. [x] Add forgot password and reset password routes, generic email request states, expiring token handling, retry feedback, and the login destination after reset. Satisfies **AC-10** and **AC-11**.
+5. [x] Add focused Vitest coverage for forms, API services, auth state transitions, session failures, storage restrictions, accessible errors, and public route behavior. Verify the API contract with the separate backend Auth API when it is available. Satisfies **AC-1** through **AC-11**.
 
 ## Consequences
 
@@ -233,3 +176,7 @@ Follow the Skateboard approach by first establishing the smallest complete clien
 * [ ] Design the repository wide User Accounts feature before extending this identity to mobile. This web client currently relies on the existing `id`, `name`, `email`, and `email_verified_at` fields.
 * [ ] Design Account Data Sync separately to move the existing local browser data across devices. This auth feature does not migrate or synchronize it.
 * [ ] Design an account page and self service deletion before public launch. Decide usernames and OAuth only with their corresponding later profile and identity features.
+
+## Rationale
+
+See [rationale.md](rationale.md).

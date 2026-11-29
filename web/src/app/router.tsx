@@ -9,6 +9,9 @@ import TasksRoute from "@/app/routes/my/Tasks";
 import NotFoundRoute from "@/app/routes/404";
 import LoginRoute from "@/app/routes/auth/Login";
 import SignUpRoute from "@/app/routes/auth/SignUp";
+import VerifyEmailRoute from "@/app/routes/auth/VerifyEmail";
+import ForgotPasswordRoute from "@/app/routes/auth/ForgotPassword";
+import ResetPasswordRoute from "@/app/routes/auth/ResetPassword";
 import ThemeRoute from "@/app/routes/settings/Theme";
 import TimerRoute from "@/app/routes/settings/Timer";
 import CalendarSettingsRoute from "@/app/routes/settings/Calendar";
@@ -127,6 +130,18 @@ export const router = createBrowserRouter([
       {
         path: "signup",
         element: <SignUpRoute />,
+      },
+      {
+        path: "verify-email",
+        element: <VerifyEmailRoute />,
+      },
+      {
+        path: "forgot-password",
+        element: <ForgotPasswordRoute />,
+      },
+      {
+        path: "reset-password",
+        element: <ResetPasswordRoute />,
       },
     ],
   },

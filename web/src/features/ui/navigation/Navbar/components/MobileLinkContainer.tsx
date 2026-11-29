@@ -1,5 +1,8 @@
 import MobileLink from "@/features/ui/navigation/Navbar/components/MobileLink";
 import MobileNavigationBackdrop from "@/features/ui/navigation/Navbar/components/MobileNavigationBackdrop";
+import LoginLink from "@/features/ui/navigation/Navbar/components/LoginLink";
+import AuthAccountAction from "@/features/ui/navigation/Navbar/components/AuthAccountAction";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import { defaultLinks } from "@/features/ui/navigation/Sidebar/Default/constants/links";
 import {
   useCloseNavbar,
@@ -8,6 +11,7 @@ import {
 import { useEffect, useRef } from "react";
 
 const MobileLinkContainer = () => {
+  const { user } = useAuth();
   const navbarIsOpen = useNavbarIsOpen();
   const closeNavbar = useCloseNavbar();
   const navigationRef = useRef<HTMLElement>(null);
@@ -65,7 +69,13 @@ const MobileLinkContainer = () => {
               </MobileLink>
             </li>
           ))}
+          {!user && (
+            <li>
+              <LoginLink mobile />
+            </li>
+          )}
         </ul>
+        {user && <AuthAccountAction mobile />}
       </nav>
     </>
   );

@@ -87,7 +87,7 @@ cd app && npm run web           # Run web version
 - **Theme System**: Themes located in `web/src/app/themes/` with DaisyUI themes in `default/daisyui/`. Central theme registry in `web/src/config/themes.ts` exports `allThemes` (array of ThemeInfo with value, label, and category) and `validThemeNames` (Set). Import from there instead of hardcoding theme lists.
 - **FOUC Prevention**: `index.html` inline CSS hides the body (`opacity: 0`) until React startup effects restore the timer and set the theme, then `provider.tsx` adds the `app-ready` class. Theme is set synchronously via `useLayoutEffect` in `useAppTheme.ts` (not `useEffect`). An inline script in `<head>` reads the stored theme from localStorage before CSS loads.
 - **Theme Transitions**: All theme-related color transitions use `duration-500` (500ms) across layout areas. Timer animations retain `duration-1000`.
-- **API Client**: Axios instance in `web/src/config/axios.ts` with automatic Bearer token injection from localStorage
+- **API Client**: Axios instance in `web/src/config/axios.ts` with automatic Bearer token injection via `getAccessToken()` from auth storage (`ACCESS_TOKEN` in `localStorage`, with an in-memory fallback when storage is unavailable)
 - **API Response Envelope**: Every API response uses a consistent JSON envelope with `success`, `data`, and `message` fields. The Laravel backend provides an `ApiResponse` trait at `backend/app/Http/Controllers/ApiResponse.php` with `success()`, `error()`, and `paginated()` methods. The frontend defines matching TypeScript types at `web/src/types/api.ts`: `ApiResponse<T>`, `ApiErrorResponse`, and `PaginatedResponse<T>`. The Axios interceptor rejects responses where `success` is `false` and types error messages via `ApiErrorResponse`. Spec [0001](docs/specs/_root/0001-api-response-envelope.md).
 - **Production Database**: Laravel runtime traffic reads its PostgreSQL URL from `DB_URL`; hosted runtime URLs use Neon’s pooled endpoint. Migrations use the separate direct `DB_MIGRATION_URL` connection. Both require `sslmode=require`; keep both URLs private to the backend and preserve SQLite for local development and tests. Spec [0003](docs/specs/_root/0003-production-database/index.md).
 - **Testing Setup**: `web/src/testing/setup.ts` includes ResizeObserver mock (required for component tests)
@@ -150,6 +150,7 @@ MCP servers: Laravel Boost (recommended)
 - [web/src/features/calendar/AGENTS.md](web/src/features/calendar/AGENTS.md): Calendar planning, recurrence, and persistence conventions.
 - [web/src/features/brain-dump/AGENTS.md](web/src/features/brain-dump/AGENTS.md): Brain dump capture, local persistence, search, editing, and cross tab coordination.
 - [web/AGENTS.md](web/AGENTS.md): Web workspace React, composition, and interface guidance.
+- [web/src/features/auth/AGENTS.md](web/src/features/auth/AGENTS.md): Web auth state, API, and token storage boundaries.
 - [web/src/features/profile/AGENTS.md](web/src/features/profile/AGENTS.md): Profile store, calculation, component, and test conventions.
 - [app/AGENTS.md](app/AGENTS.md): Expo app routing, platform settings, and workspace conventions.
 - [packages/shared/AGENTS.md](packages/shared/AGENTS.md): Shared package exports, commands, and platform boundaries.

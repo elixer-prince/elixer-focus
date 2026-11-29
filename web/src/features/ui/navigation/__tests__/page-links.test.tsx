@@ -1,11 +1,11 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import Sidebar from "@/features/ui/navigation/Sidebar/Default/components/Index";
 import HamburgerMenu from "@/features/ui/navigation/Navbar/components/HamburgerMenu";
 import MobileLinkContainer from "@/features/ui/navigation/Navbar/components/MobileLinkContainer";
 import { defaultLinks } from "@/features/ui/navigation/Sidebar/Default/constants/links";
 import { useNavbarStore } from "@/features/ui/navigation/Navbar/stores/navbar-store";
+import { AuthProvider } from "@/features/auth/context/AuthContext";
 
 const expectedLinks = [
   ["Home", "/"],
@@ -19,6 +19,7 @@ const expectedLinks = [
 const renderedLinks = () =>
   screen
     .getAllByRole("link")
+    .filter((link) => link.getAttribute("href") !== "/auth/login")
     .map((link) => [link.textContent?.trim(), link.getAttribute("href")]);
 
 describe("default page navigation", () => {
@@ -39,17 +40,23 @@ describe("default page navigation", () => {
 
     useNavbarStore.getState().closeNavbar();
     render(
-      <MemoryRouter>
-        <>
-          <HamburgerMenu />
-          <MobileLinkContainer />
-        </>
-      </MemoryRouter>,
+      <AuthProvider>
+        <MemoryRouter>
+          <>
+            <HamburgerMenu />
+            <MobileLinkContainer />
+          </>
+        </MemoryRouter>
+      </AuthProvider>,
     );
-    await userEvent.click(
+    fireEvent.click(
       screen.getByRole("button", { name: "Toggle navigation menu" }),
     );
     expect(renderedLinks()).toEqual(expectedLinks);
+    expect(screen.getByRole("link", { name: "Login" })).toHaveAttribute(
+      "href",
+      "/auth/login",
+    );
     expect(screen.getByRole("link", { name: "Brain dump" })).toHaveAttribute(
       "href",
       "/my/brain-dump",
