@@ -11,6 +11,13 @@ This is a monorepo with 3 applications and a shared TypeScript package:
 - `backend/` - Laravel 13 PHP API
 - `packages/shared/` - platform neutral task, timer, and utility code
 
+## Stack
+
+- **Language / Runtime**: TypeScript, Node.js, and PHP 8.3 or later
+- **Frameworks**: React 19 with Vite, Expo with React Native, and Laravel 13
+- **Key dependencies**: React Router, Zustand, FullCalendar, Laravel Sanctum
+- **Package manager**: npm workspaces for JavaScript and Composer for PHP
+
 ## Build approach
 
 Skateboard (MVP first; ship the thinnest usable whole, then grow).
@@ -148,6 +155,7 @@ MCP servers: Laravel Boost (recommended)
 - [web/src/features/sleep-schedule/AGENTS.md](web/src/features/sleep-schedule/AGENTS.md): Sleep Schedule settings, records, calculations, migration, and coordination conventions.
 - [web/src/features/settings/calendar/AGENTS.md](web/src/features/settings/calendar/AGENTS.md): Calendar settings, week start preference, and Sleep Schedule composition.
 - [web/src/features/calendar/AGENTS.md](web/src/features/calendar/AGENTS.md): Calendar planning, recurrence, and persistence conventions.
+- [web/src/features/tasks/AGENTS.md](web/src/features/tasks/AGENTS.md): Task matrix, subtasks, due dates, and completion archive conventions.
 - [web/src/features/brain-dump/AGENTS.md](web/src/features/brain-dump/AGENTS.md): Brain dump capture, local persistence, search, editing, and cross tab coordination.
 - [web/AGENTS.md](web/AGENTS.md): Web workspace React, composition, and interface guidance.
 - [web/src/features/auth/AGENTS.md](web/src/features/auth/AGENTS.md): Web auth state, API, and token storage boundaries.

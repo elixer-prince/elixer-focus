@@ -2,19 +2,26 @@
 
 ## Overview
 
-The Laravel application in this workspace provides the PHP API for the web and mobile clients. It runs Laravel 13 on PHP 8.3 or later, with API routes, a public `/api/health` endpoint, an exact origin CORS allowlist, and Sanctum bearer authentication. Login and registration endpoints remain out of scope; follow the API foundation spec for migration constraints.
+The Laravel application in this workspace provides the PHP API for the web and mobile clients. It runs Laravel 13 on PHP 8.3 or later, with a public `/api/health` endpoint, an exact origin CORS allowlist, and Sanctum bearer authentication. The Auth API implements registration, email verification, login, current user, logout, and password recovery. Auth routes fail closed while `AUTH_API_ENABLED` is false by default; hosted auth and applying the Sanctum token migration to persistent databases remain gated on a verified backup and restore path.
 
 ## Key files
 
-| File                                          | Owns                                                               |
-| --------------------------------------------- | ------------------------------------------------------------------ |
-| `composer.json`                               | PHP and Laravel requirements, setup, development, and test scripts |
-| `bootstrap/app.php`                           | Route, middleware, exception, and health route registration        |
-| `routes/web.php`                              | Current web routes and the root JSON response                      |
-| `app/Http/Controllers/ApiResponse.php`        | Helpers for the shared API response envelope                       |
-| `config/database.php`                         | SQLite and PostgreSQL runtime and migration connections            |
-| `phpunit.xml`                                 | PHPUnit suites and in memory SQLite test configuration             |
-| `tests/Feature/DatabaseConfigurationTest.php` | Database connection defaults and TLS requirements                  |
+| File                                                 | Owns                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------ |
+| `composer.json`                                      | PHP and Laravel requirements, setup, development, and test scripts |
+| `bootstrap/app.php`                                  | Route, middleware, exception, and health route registration        |
+| `routes/web.php`                                     | Current web routes and the root JSON response                      |
+| `routes/api.php`                                     | Public health endpoint and gated Auth API routes                   |
+| `app/Http/Controllers/Api/AuthController.php`        | Registration, login, password recovery, current user, and logout   |
+| `app/Http/Controllers/Api/VerifyEmailController.php` | Signed email verification and fixed web redirects                  |
+| `app/Http/Middleware/EnsureAuthApiEnabled.php`       | Fail closed Auth API switch                                        |
+| `app/Services/AuthEmailService.php`                  | Queued verification and password recovery email                    |
+| `app/Services/AuthAuditLogger.php`                   | Structured account lifecycle audit events                          |
+| `routes/console.php`                                 | Daily auth cleanup and retention schedules                         |
+| `app/Http/Controllers/ApiResponse.php`               | Helpers for the shared API response envelope                       |
+| `config/database.php`                                | SQLite and PostgreSQL runtime and migration connections            |
+| `phpunit.xml`                                        | PHPUnit suites and in memory SQLite test configuration             |
+| `tests/Feature/DatabaseConfigurationTest.php`        | Database connection defaults and TLS requirements                  |
 
 ## Conventions
 
@@ -22,12 +29,13 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - Keep API responses aligned with the [API response envelope spec](../docs/specs/_root/0001-api-response-envelope.md) and the helpers in `ApiResponse`.
 - Keep SQLite as the local and test database. PHPUnit uses in memory SQLite and feature tests use `Tests\TestCase`.
 - Hosted PostgreSQL runtime traffic uses the pooled `DB_URL`; migrations use the separate direct `DB_MIGRATION_URL`. Both connections require `sslmode=require`. Keep these values private to the backend.
-- Keep the API routes, `CORS_ALLOWED_ORIGINS` allowlist, and Sanctum bearer authentication aligned with the [API foundation spec](../docs/specs/backend/0001-laravel-api-foundation/index.md). Browser cookie authentication is deferred until a shared domain or verified same origin proxy is available.
+- Keep the API routes, `CORS_ALLOWED_ORIGINS` allowlist, and Sanctum bearer authentication aligned with the [API foundation spec](../docs/specs/backend/0001-laravel-api-foundation/index.md) and [Auth API spec](../docs/specs/backend/0002-auth-api/index.md). Browser cookie authentication is deferred until a shared domain or verified same origin proxy is available.
 
 ## Gotchas
 
 - The Composer `setup` script runs `php artisan migrate --force`. Confirm the selected database before running it, especially while the Sanctum token table migration is meant to remain unapplied to persistent databases.
 - The public `/api/health` route does not require the database. Confirm `CORS_ALLOWED_ORIGINS` includes the exact hosted frontend origin before deployment; wildcard origins and credentialed cookies are disabled.
+- The Auth API is implemented but disabled by default through `AUTH_API_ENABLED`; its routes return `503` until enabled. Keep hosted auth disabled until backup and restore are verified, and run the queue worker and Laravel scheduler for email and retention jobs.
 - `composer test` clears Laravel's configuration before running the PHPUnit suite.
 
 ## Agent skills
