@@ -191,7 +191,7 @@ None. No new environment variables or third party credentials are needed.
 
 1. [x] Create the journal store with DailyEntry and JournalNote types, Zustand persist middleware, and core actions (getEntryByDate, saveEntry, getNotesByDate, createNote, deleteNote), satisfies **AC-2**, **AC-3**, **AC-10**, **AC-11**
 2. [x] Build the calendar view component using react-day-picker with month navigation, day marking for entries and notes, and click to open day, satisfies **AC-1**
-3. [x] Build the daily entry view with collapsible stats section wired to session history queries and TipTap Markdown editor below, satisfies **AC-2**, **AC-4**, **AC-5**
+3. [x] Build the daily entry view with collapsible stats section wired to session history queries and `@atomic-editor/editor` Markdown editor below, satisfies **AC-2**, **AC-4**, **AC-5**
 4. [x] Implement auto save with 1 second debounce and no visible draft or saving indicator, satisfies **AC-3**
 5. [x] Build the quick note creation and editing flow with title input, Markdown body, inline edit and delete actions, and note list under daily entry, satisfies **AC-6**
 6. [x] Build the session reflection prompt, triggered when a focus session completes, that creates a JournalNote linked to the session, satisfies **AC-7**
@@ -205,12 +205,12 @@ None. No new environment variables or third party credentials are needed.
 
 - Users gain a meaningful reflection surface paired with their focus data
 - The daily entry model creates a natural habit loop for consistent journaling
-- TipTap provides a solid foundation for future features like templates or rich media
+- Markdown content remains plain text and can be used independently of the editor
 - Data model is sync ready for when accounts are added
 
 **Negative or tradeoffs**:
 
-- TipTap adds approximately 30 kb gzipped to the bundle
+- `@atomic-editor/editor` adds approximately 60 kb gzipped with CodeMirror 6 peers
 - Chart.js adds another approximately 70 kb gzipped
 - Calendar component adds complexity to the route layout
 - Local storage has size limits (approximately 5 MB), which could constrain long term journaling with rich media
@@ -218,11 +218,11 @@ None. No new environment variables or third party credentials are needed.
 **Neutral**:
 
 - Introduces a new Zustand store alongside session history
-- TipTap extensions will need to be evaluated as the feature grows
+- CodeMirror 6 extensions will need to be evaluated as the feature grows
 - Future sync will require a migration strategy for local to cloud data transfer
 
 ## Follow-up
 
-- [ ] Design the accounts feature and backend sync for journal data before TipTap content grows complex
-- [ ] Evaluate TipTap bundle impact after integration and consider tree shaking or lazy loading if needed
+- [ ] Design the accounts feature and backend sync for journal data before Markdown content grows complex
+- [ ] Measure `@atomic-editor/editor` bundle impact after integration and consider tree shaking or lazy loading if needed
 - [ ] Consider adding journal entry templates (prompts, gratitude, etc.) as a follow up feature

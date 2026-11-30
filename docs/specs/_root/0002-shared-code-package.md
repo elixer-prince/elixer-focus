@@ -209,7 +209,7 @@ Use the Skateboard approach by first making one useful Task contract available t
 
 ## Follow-up
 
-* [ ] Add `vercel-react-native-skills` to `app/AGENTS.md` and add a root `AGENTS.md` pointer so future Expo implementation follows the installed guidance.
+* [x] Add `vercel-react-native-skills` to `app/AGENTS.md` and add a root `AGENTS.md` pointer so future Expo implementation follows the installed guidance.
 * [ ] Connect the official Expo MCP in your Junie MCP settings. After connection, record it in `app/AGENTS.md` and the root context file.
 * [ ] Design account scoped storage and the migration of local pre account Tasks and timer settings in the upcoming auth and sync specs.
 * [ ] Select durable native storage when the mobile task and timer features are designed. Until then, Expo stores remain memory only.

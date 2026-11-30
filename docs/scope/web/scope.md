@@ -431,7 +431,7 @@ Daily writing space with Markdown editor, session stats, calendar navigation, an
 - [x] Build it: `/develop journal`
   - [x] Journal store with DailyEntry and JournalNote types, Zustand persist, core CRUD actions (AC-2, AC-3, AC-10, AC-11)
   - [x] Calendar view with react-day-picker, day marking, click to open (AC-1)
-  - [x] Daily entry view with collapsible stats and TipTap Markdown editor (AC-2, AC-4, AC-5)
+  - [x] Daily entry view with collapsible stats and `@atomic-editor/editor` Markdown editor (AC-2, AC-4, AC-5)
   - [x] Auto save with debounce and draft indicator (AC-3)
   - [x] Quick note creation and editing flow (AC-6)
   - [x] Session reflection modal triggered by session completion event (AC-7)
