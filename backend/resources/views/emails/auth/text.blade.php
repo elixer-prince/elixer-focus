@@ -5,7 +5,7 @@ Hello {{ $recipientName }},
 {{ $body }}
 
 @if ($actionUrl)
-{{ $actionLabel }}: {{ $actionUrl }}
+{{ $actionLabel }}: {!! $actionUrl !!}
 This link expires in {{ $expiryText }}.
 @endif
 

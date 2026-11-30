@@ -34,6 +34,22 @@ class AuthApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_verification_email_text_preserves_signed_url_query_separators(): void
+    {
+        $url = 'http://localhost:8000/email/verify/1/'.str_repeat('a', 40)
+            .'?expires='.now()->addDay()->timestamp.'&signature='.str_repeat('b', 64);
+
+        (new AuthEmail(
+            auditEventId: 1,
+            recipientName: 'Taylor Example',
+            purpose: 'verification',
+            body: 'Use the secure link below to verify your email address.',
+            actionUrl: $url,
+            actionLabel: 'Verify email address',
+            expiryText: '24 hours',
+        ))->assertSeeInText($url);
+    }
+
     public function test_signup_normalizes_email_hashes_password_and_queues_encrypted_verification(): void
     {
         Queue::fake();
@@ -73,7 +89,7 @@ class AuthApiTest extends TestCase
         Queue::assertPushed(SendQueuedMailable::class, function (SendQueuedMailable $job): bool {
             return $job->mailable instanceof AuthEmail
                 && $job->mailable instanceof ShouldBeEncrypted
-                && str_starts_with($job->mailable->actionUrl, 'http://localhost/email/verify/')
+                && str_starts_with($job->mailable->actionUrl, rtrim((string) config('app.url'), '/').'/email/verify/')
                 && $job->mailable->headers()->text['Idempotency-Key'] === 'auth-email/'.$job->mailable->auditEventId
                 && $job->tries === 3
                 && $job->backoff() === [60, 300];

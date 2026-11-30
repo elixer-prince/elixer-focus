@@ -30,6 +30,7 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - Keep SQLite as the local and test database. PHPUnit uses in memory SQLite and feature tests use `Tests\TestCase`.
 - Hosted PostgreSQL runtime traffic uses the pooled `DB_URL`; migrations use the separate direct `DB_MIGRATION_URL`. Both connections require `sslmode=require`. Keep these values private to the backend.
 - Keep the API routes, `CORS_ALLOWED_ORIGINS` allowlist, and Sanctum bearer authentication aligned with the [API foundation spec](../docs/specs/backend/0001-laravel-api-foundation/index.md) and [Auth API spec](../docs/specs/backend/0002-auth-api/index.md). Browser cookie authentication is deferred until a shared domain or verified same origin proxy is available.
+- Render signed action URLs literally in plain text email templates so Blade does not escape query separators; keep HTML email output escaped.
 
 ## Gotchas
 
