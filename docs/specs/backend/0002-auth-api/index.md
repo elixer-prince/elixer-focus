@@ -135,9 +135,9 @@ Names and email addresses are personal data. No named regulatory program is in s
 * `WEB_APP_URL`: exact trusted web origin used to build verification and reset redirects.
 * `APP_URL`: backend origin used to generate signed verification links.
 * `CORS_ALLOWED_ORIGINS`: existing exact origin allowlist; keep it separate from email redirect configuration.
-* `QUEUE_CONNECTION`: keep the existing `database` queue and run a worker with `--tries=3`. Queue and application writes must use the same database connection. Update the development worker, which currently uses one attempt.
+* `QUEUE_CONNECTION`: keep the existing `database` queue and run a worker with `--tries=3`. Queue and application writes must use the same database connection. The development worker is configured for three attempts.
 * `DB_MIGRATION_URL`: existing direct database connection for migrations. Use it only after the backup and restore gate is met.
-* `resend/resend-php`: Composer package required by Laravel's Resend mail transport; it is not installed yet.
+* `resend/resend-php`: installed Composer dependency used by Laravel's Resend mail transport. Real delivery still requires `MAIL_MAILER=resend`, a valid `RESEND_API_KEY`, and a verified sender.
 
 **Critical test scenarios**:
 
@@ -151,7 +151,7 @@ Names and email addresses are personal data. No named regulatory program is in s
 
 Follow the backend Skateboard approach by first shipping one safe, usable account path from signup through verified login and current session, then add recovery and lifecycle hardening.
 
-1. Add the `resend/resend-php` dependency, Laravel email verification contract on `User`, audit event migration, fail closed auth route gate, and API exception rendering for the response envelope. Build the first full path through registration, signed email verification, login, current user, and current token logout using existing user and Sanctum records, endpoint abilities, rate limits, encrypted database queued mail, and Resend idempotency. Update the development worker from one attempt to three. Use the existing token migration only in isolated development and test databases until backup recovery is proven. Satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-6**, **AC-7**, **AC-8**, **AC-10**, and **AC-11**.
+1. Use the installed `resend/resend-php` dependency with the Laravel email verification contract on `User`, audit event migration, fail closed auth route gate, and API exception rendering for the response envelope. Build the first full path through registration, signed email verification, login, current user, and current token logout using existing user and Sanctum records, endpoint abilities, rate limits, encrypted database queued mail, and Resend idempotency. Use the development worker configured for three attempts. Use the existing token migration only in isolated development and test databases until backup recovery is proven. Satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-6**, **AC-7**, **AC-8**, **AC-10**, and **AC-11**.
 2. Add verification resend and password recovery with generic responses, broker expiry, password validation, security notification, all token revocation, encrypted queue retries, and audit events. Satisfies **AC-2**, **AC-5**, **AC-6**, **AC-7**, **AC-8**, and **AC-10**.
 3. Add daily unverified account cleanup, expired token pruning, audit retention pruning, and seven day failed job pruning. Preserve audit history when an account is deleted and add tests for cutoff and concurrency behavior. Satisfies **AC-8** and **AC-9**.
 4. Add contract and security coverage with in memory SQLite, mail and queue fakes, plus operational checks for Resend configuration, the queue worker, scheduler, exact CORS origins, and the disabled production gate. Satisfies **AC-1** through **AC-11**.
@@ -181,7 +181,6 @@ Follow the backend Skateboard approach by first shipping one safe, usable accoun
 * [ ] Complete and test the backup and restore path before setting hosted `AUTH_API_ENABLED=true` or applying auth migrations to persistent Neon.
 * [ ] Choose the Laravel API host, then configure its queue worker, daily scheduler, trusted proxy behavior, exact CORS origin, and backend secrets before production use.
 * [ ] Design the shared User Accounts feature before mobile screens rely on this API for a final cross platform identity and session contract.
-* [ ] Add the installed `resend` and `email-best-practices` skills to `backend/AGENTS.md` through the context maintenance workflow, and record the skipped Resend MCP connector so it is not offered again.
 
 ## Rationale
 

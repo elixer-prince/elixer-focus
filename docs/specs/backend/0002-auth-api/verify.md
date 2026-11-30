@@ -1,5 +1,9 @@
 # Verify the Backend Auth API
 
+## Current Resend status · 2026-11-29
+
+The `resend/resend-php` package is installed at version `1.19.0`, and Laravel is wired to the repository's Resend transport. Automated tests cover the transport and reuse of the stable idempotency key through a fake provider transport. In local `backend/.env`, `MAIL_MAILER` is `log`, `RESEND_API_KEY` is empty, and `AUTH_API_ENABLED` is unset, so its default remains `false`. The example sender is a placeholder. Real Resend delivery has not been verified, and no provider email was sent.
+
 ## Local and test checks
 
 1. Confirm tests use the configured in memory SQLite database. Do not run setup or migrations against a persistent database while validating this spec.
@@ -13,7 +17,7 @@
 
 1. Keep `AUTH_API_ENABLED=false` until a backup has been restored successfully and verified.
 2. Choose the API host before configuring its queue worker, daily scheduler, and trusted proxy behavior.
-3. Install `resend/resend-php`, set `MAIL_MAILER=resend`, and set `RESEND_API_KEY` as a backend secret. Verify the sender domain and set `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` from that domain.
+3. Confirm `resend/resend-php` is installed, set `MAIL_MAILER=resend`, and set `RESEND_API_KEY` as a backend secret. Verify the sender domain and set `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` from that domain.
 4. Set the exact `WEB_APP_URL`, backend `APP_URL`, and `CORS_ALLOWED_ORIGINS`. Never use a request supplied redirect or wildcard browser origin.
 5. After recovery is proven, apply pending migrations through the direct `DB_MIGRATION_URL` connection, verify the expected schema, start the queue worker and scheduler, then enable `AUTH_API_ENABLED`.
 6. Send a controlled verification and password reset message to an approved test account. Confirm links expire as specified, the callback returns to the fixed web origin, and credentials or links do not appear in application logs.
