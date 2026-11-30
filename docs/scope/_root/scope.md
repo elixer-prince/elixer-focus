@@ -1,9 +1,9 @@
 # Scope: Elixer Focus System (repo wide)
 
-Cross workspace concerns for the monorepo: shared packages, tooling, CI, and infrastructure. Ambitious vision to scale like Instagram or TikTok, currently in Prototype phase with increasing rigor as the product grows.
+Cross workspace concerns for the monorepo: shared packages, tooling, CI, and infrastructure. The product has an ambitious vision to scale like Instagram or TikTok.
 
 **Build approach:** Skateboard (MVP first; ship the thinnest usable whole, then grow).
-**Workflow:** Prototype (just /develop, no separate verify or test steps). Fastest path for infrastructure work. Project default level of rigor.
+**Workflow:** GA (after /develop, run /check verify, /test, a fresh model /check review, then /document). Project default level of rigor.
 
 _These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use /develop and skip /architect. You decide when a feature is done._
 
