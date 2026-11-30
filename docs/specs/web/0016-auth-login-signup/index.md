@@ -129,7 +129,7 @@ The account contains a display name and email, treated as personal data with no 
 **Configuration required**:
 
 * No new web secret. Continue using the existing `VITE_BASE_API_URL` and backend `CORS_ALLOWED_ORIGINS` configuration.
-* Backend Auth API must set `WEB_APP_URL` to the exact web origin used for verification and reset links. The backend must also replace the current `MAIL_MAILER=log` setting with a real email transport and configure its credentials and queue worker. Those provider choices belong to the separate backend Auth API feature.
+* Backend Auth API deployment requires `WEB_APP_URL` set to the exact web origin used for verification and reset links, plus configured Resend credentials and a running queue worker. Provider selection and implementation are recorded in backend spec 0002.
 
 **Critical test scenarios**:
 
@@ -143,7 +143,7 @@ The account contains a display name and email, treated as personal data with no 
 
 ## Build plan
 
-Follow the Skateboard approach by first establishing the smallest complete client session contract, then shipping the signup and sign in path before adding recovery and its less common failure states. Backend endpoint implementation and email provider setup remain in their separate feature.
+Follow the Skateboard approach by first establishing the smallest complete client session contract, then shipping the signup and sign in path before adding recovery and its less common failure states. Backend endpoint implementation and email provider setup are owned by the separate backend Auth API feature.
 
 1. [x] Add typed auth API methods and an `AuthProvider` context boundary using the existing Axios client and API envelope. Preserve `ACCESS_TOKEN`, handle storage failure, validate sessions with `GET /api/user`, and make auth `401`, `403`, and `422` responses distinct from expired session errors. Satisfies **AC-6**, **AC-7**, and **AC-11**.
 2. [x] Build login, signup, and verification status routes using the current `AuthLayout` and shared UI primitives. Add input validation, verification resend, signed link return states, and navigation from guest Login to signup. Satisfies **AC-2** through **AC-6** and **AC-11**.
@@ -157,11 +157,11 @@ Follow the Skateboard approach by first establishing the smallest complete clien
 
 * Users can opt into an account without giving up access to the existing local app.
 * The web client uses the project's existing API and token conventions rather than adding an identity provider.
-* Verification, session expiry, logout, and password recovery have explicit client behavior for the separate API to implement.
+* The web client and separate API now share explicit behavior for verification, session expiry, logout, and password recovery.
 
 **Negative / tradeoffs**:
 
-* Email flows cannot work end to end until the backend Auth API and a real email transport are ready.
+* Hosted email flows remain unavailable until the recovery and deployment gates in backend spec 0002 are met.
 * A stolen token can be used until logout, password reset, or its 30 day expiry. Browser JavaScript can read tokens stored in `localStorage`.
 * Users cannot manage devices, delete accounts, or sync local data in this feature. Other devices learn that a token was revoked only on their next API request.
 
@@ -172,7 +172,7 @@ Follow the Skateboard approach by first establishing the smallest complete clien
 
 ## Follow-up
 
-* [ ] Design and build the separate backend Auth API against this client contract. Choose a real email provider, set `WEB_APP_URL`, configure delivery and queue processing, define audit event retention, apply the Sanctum token migration deliberately, prune expired tokens, and delete unverified accounts after 30 days.
+* [x] Design and build the separate backend Auth API against this client contract, including Resend integration, queue processing, audit retention, token expiry and revocation, and account cleanup. See backend spec 0002.
 * [ ] Design the repository wide User Accounts feature before extending this identity to mobile. This web client currently relies on the existing `id`, `name`, `email`, and `email_verified_at` fields.
 * [ ] Design Account Data Sync separately to move the existing local browser data across devices. This auth feature does not migrate or synchronize it.
 * [ ] Design an account page and self service deletion before public launch. Decide usernames and OAuth only with their corresponding later profile and identity features.

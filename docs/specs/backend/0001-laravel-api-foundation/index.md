@@ -63,7 +63,7 @@ This foundation adds no product data. The existing `users` migration already has
 
 **Security model**:
 
-The health endpoint exposes no user data. Future authenticated routes require a valid Sanctum bearer token and must authorize access to the signed in user's records. The current web client stores its bearer token in `localStorage`, where injected JavaScript can read it. Accept this for the free alpha rather than pretending it has the protection of an `HttpOnly` cookie. The Auth API feature must define token lifetime and revocation, use platform secure storage on mobile, and revisit browser cookie authentication after the domain or proxy arrangement is confirmed. Never allow all browser origins or expose database credentials to clients.
+The health endpoint exposes no user data. Authenticated routes require a valid Sanctum bearer token and must authorize access to the signed in user's records. The Auth API spec defines token lifetime, revocation, and narrow abilities. The web client stores its bearer token in `localStorage`, where injected JavaScript can read it; this remains an accepted alpha tradeoff rather than providing the protection of an `HttpOnly` cookie. Platform secure storage remains a decision for future mobile authentication. Revisit browser cookie authentication after a shared custom domain or verified same origin proxy is available. Never allow all browser origins or expose database credentials to clients.
 
 **Configuration required**:
 
@@ -90,14 +90,14 @@ Use the Skateboard approach by establishing the compatible Laravel base first, t
 **Positive**:
 
 - The API can work with the current Vercel alpha without waiting for a paid domain.
-- The backend gains a verified route, explicit browser origin controls, and the established Sanctum package before the Auth API is built.
+- The separate Auth API builds on the verified route, explicit browser origin controls, and Sanctum bearer support established here.
 - The API remains compatible with the existing web client's bearer header and the project's response envelope.
 
 **Negative / tradeoffs**:
 
 - A browser bearer token in `localStorage` is exposed to JavaScript and can be stolen by cross site scripting. Cookie authentication is not enabled for the alpha.
 - An incorrect hosted origin setting prevents browser requests until the exact origin is added.
-- Token issuance and lifetime are deliberately left to the Auth API feature, so this foundation alone cannot sign users in.
+- Token issuance and lifetime belong to the separate Auth API, so this foundation alone does not provide sign in.
 
 **Neutral**:
 
@@ -107,10 +107,11 @@ Use the Skateboard approach by establishing the compatible Laravel base first, t
 
 ## Follow-up
 
-- [ ] In the Auth API feature, define login and registration behavior, token expiry and revocation, per user authorization, mobile secure storage, and the browser token storage plan.
+- [x] Define login and registration behavior, token expiry and revocation, per user authorization, and the web token storage plan in the Auth API and web authentication specs.
+- [ ] Choose and implement secure token storage for mobile before mobile authentication is built.
 - [ ] After a shared custom domain or verified same origin proxy is available, decide whether to move browser authentication to Sanctum stateful cookies and configure its CSRF and CORS requirements.
-- [ ] Add the installed `laravel-sanctum-api-auth` skill to the backend agent context through the project context maintenance workflow.
-- [ ] Confirm the pending Sanctum migration has not already been applied before the first environment migration for the Auth API slice.
+- [x] Add the installed `laravel-sanctum-api-auth` skill to the backend agent context through the project context maintenance workflow.
+- [ ] Before the first persistent Auth API migration, verify the Sanctum token migration state and meet the recovery gate in backend spec 0002.
 - [ ] The Laravel Boost MCP was selected as optional development tooling but is not available in the current Junie tool connections. It is not required by this feature.
 
 ## Rationale
