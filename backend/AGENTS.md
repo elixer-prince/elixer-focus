@@ -43,6 +43,7 @@ Declined: `Resend MCP`
 
 - [Backend scope](../docs/scope/backend/scope.md)
 - [API foundation](../docs/specs/backend/0001-laravel-api-foundation/index.md)
+- [Auth API](../docs/specs/backend/0002-auth-api/index.md)
 - [Production database](../docs/specs/_root/0003-production-database/index.md)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

@@ -1,7 +1,7 @@
 # 0002. Backend Auth API
 
 **Date**: 2026-11-29
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

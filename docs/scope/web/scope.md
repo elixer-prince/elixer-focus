@@ -56,7 +56,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 38  | Task completion animation and archive | Slice 3 (pages)   | done        |
 | 39  | Task due dates and priority        | Slice 3 (pages)       | done        |
 | 34  | Adaptive duration logic            | Slice 3 (pages)       | planned     |
-| 14  | Auth (login/signup)                | Slice 4 (auth)        | in-progress |
+| 14  | Auth (login/signup)                | Slice 4 (auth)        | done        |
 | 15  | Onboarding flow                    | Slice 4 (auth)        | in-progress |
 | 16  | Gamification & streaks             | Slice 5 (future)      | planned     |
 | 17  | Social features                    | Slice 5 (future)      | planned     |
@@ -585,7 +585,7 @@ Make the timer truly adaptive by adjusting break or focus duration based on user
 
 ## Slice 4: auth & onboarding
 
-### 14. Auth (login/signup) · in-progress
+### 14. Auth (login/signup) · done
 
 Placeholder auth routes; implement real login and signup flows.
 

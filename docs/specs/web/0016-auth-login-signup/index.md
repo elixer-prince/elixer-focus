@@ -1,7 +1,7 @@
 # 0016. Web authentication client
 
 **Date**: 2026-11-29
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

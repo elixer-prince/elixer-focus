@@ -12,7 +12,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | #   | Feature                    | Phase       | Status  |
 | --- | -------------------------- | ----------- | ------- |
 | 1   | Laravel API foundation     | Foundation  | done        |
-| 2   | Auth API (tokens)          | Slice 1     | in-progress |
+| 2   | Auth API (tokens)          | Slice 1     | done        |
 | 3   | Task sync API              | Slice 2     | planned |
 
 ## Foundations
@@ -36,7 +36,7 @@ code in `backend/`
 
 ## Slice 1: auth
 
-### 2. Auth API (tokens) · in-progress
+### 2. Auth API (tokens) · done
 
 Provide the account endpoints used by the web client, including signup, email verification, login, logout, current user, and password recovery. Include working email delivery, token expiry and revocation, and safe account and token cleanup.
 
@@ -45,11 +45,13 @@ Provide the account endpoints used by the web client, including signup, email ve
 **Spec**: [0002](../../specs/backend/0002-auth-api/index.md)
 
 - [x] Design it (spec): `/architect auth api`
-- [ ] Build it: `/develop auth api`
-  - [ ] Signup, verification, and session path (AC-1 to AC-4, AC-6, AC-7, AC-10, AC-11)
-  - [ ] Password recovery and token revocation (AC-2, AC-5 to AC-8, AC-10)
-  - [ ] Audit events, retention, and cleanup jobs (AC-8 to AC-9)
-  - [ ] Contract, security, and operational coverage (AC-1 to AC-11)
+- [x] Build it: `/develop auth api`
+  - [x] Signup, verification, and session path (AC-1 to AC-4, AC-6, AC-7, AC-10, AC-11)
+  - [x] Password recovery and token revocation (AC-2, AC-5 to AC-8, AC-10)
+  - [x] Audit events, retention, and cleanup jobs (AC-8 to AC-9)
+  - [x] Contract, security, and operational coverage (AC-1 to AC-11)
+
+code in `backend/`
 
 ## Slice 2: sync
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', function () {
@@ -8,4 +9,20 @@ Route::get('/health', function () {
         'message' => 'API is running',
         'data' => ['status' => 'ok'],
     ]);
+});
+
+Route::middleware(['auth.request.context', 'auth.api.enabled', 'auth.email.normalize'])->group(function () {
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware(['auth.rate:signup', 'auth.rate:register-email']);
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('auth.rate:login');
+    Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])
+        ->middleware('auth.rate:verification-email');
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])
+        ->middleware('auth.rate:password-reset-email');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])
+        ->middleware('auth.rate:password-reset');
+
+    Route::middleware(['auth:sanctum', 'abilities:account:read'])->get('/user', [AuthController::class, 'user']);
+    Route::middleware(['auth:sanctum', 'abilities:account:logout'])->post('/logout', [AuthController::class, 'logout']);
 });
