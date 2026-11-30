@@ -37,6 +37,13 @@
       "skillPath": "skills/document/SKILL.md",
       "computedHash": ""
     },
+    "email-best-practices": {
+      "source": "resend/resend-skills",
+      "commit": "7135798c12daeed1ac05b0f3be6377188b2f24bd",
+      "sourceType": "github",
+      "skillPath": "skills/email-best-practices/SKILL.md",
+      "computedHash": "9618340453f52b03987949227de251a953af1d47bf505975fce1f55032fb3451"
+    },
     "laravel-best-practices": {
       "source": "laravel/boost",
       "commit": "7b70eb11fa402e6edb3ee1b1ed05c92ae5927bd0",
@@ -92,6 +99,13 @@
       "sourceType": "github",
       "skillPath": "skills/postgres-best-practices/SKILL.md",
       "computedHash": "831a3fa1d77af721028e9decf8ecf2ea0f841430d584e1d8b372580e94e64662"
+    },
+    "resend": {
+      "source": "resend/resend-skills",
+      "commit": "7135798c12daeed1ac05b0f3be6377188b2f24bd",
+      "sourceType": "github",
+      "skillPath": "skills/resend/SKILL.md",
+      "computedHash": "5cba4361d5b03b5c41e265d046eb6f2985fc5fa233280edb5ddefdc24ce500e6"
     },
     "scope": {
       "source": "JavaScript-Mastery-Pro/skills",

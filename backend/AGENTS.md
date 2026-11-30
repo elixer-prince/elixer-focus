@@ -34,6 +34,10 @@ The Laravel application in this workspace provides the PHP API for the web and m
 
 - [laravel-best-practices](../.agents/skills/laravel-best-practices/): `laravel/boost`, Laravel configuration, migrations, security, and backend practices
 - [laravel-sanctum-api-auth](../.agents/skills/laravel-sanctum-api-auth/): `neuraliq/laravel-sanctum-api-auth`, Sanctum bearer tokens and authentication patterns
+- [resend](../.agents/skills/resend/): `resend/resend-skills`, Resend email delivery, templates, idempotency, and provider operations
+- [email-best-practices](../.agents/skills/email-best-practices/): `resend/resend-skills`, transactional email security, deliverability, retries, and accessibility
+
+Declined: `Resend MCP`
 
 ## Related specs
 

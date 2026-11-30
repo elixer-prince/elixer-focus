@@ -16,8 +16,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 3   | CI/CD improvements         | Foundation  | done    |
 | 4   | Production database        | Foundation  | done    |
 | 5   | User accounts              | Foundation  | planned |
-| 6   | Account data sync          | Slice 1     | planned |
 | 7   | Account data backup and recovery | Slice 1     | planned |
+| 6   | Account data sync          | Slice 1     | planned |
 
 ## Foundations
 
@@ -74,21 +74,13 @@ code in `backend/`
 
 ## Identity and sync
 
-### 5. User accounts · planned · from spec 0002
+### 5. User accounts · planned · needs a decision · from spec 0016
 
-Design account access for web and mobile, with an identity model that can be used by both apps.
+Design account access for web and mobile, with an identity model both apps can use and safe session handling for each client.
 
-**Done when:** accounts can be created and signed into from web and mobile, and each app can access the authenticated identity.
+**Done when:** accounts can be created and signed into from web and mobile, each app can access the authenticated identity, and session credentials are handled for that platform.
 
-- [ ] Design it (spec): `/architect user accounts` (from spec 0002)
-
-### 6. Account data sync · planned · from spec 0002
-
-Define Task, Subtask, and timer settings ownership and sync across web and mobile, including what happens to local data when a user signs in.
-
-**Done when:** signed in users can access their task and settings data across devices, and the pre account local data migration path is clear.
-
-- [ ] Design it (spec): `/architect account data sync` (from spec 0002)
+- [ ] Design it (spec): `/architect user accounts` (from spec 0016)
 
 ### 7. Account data backup and recovery · planned · needs a decision · from spec 0003
 
@@ -100,7 +92,16 @@ Define independent exports and a tested restore path for hosted account data bef
 
 code in `backend/`
 
+### 6. Account data sync · planned · needs a decision · from spec 0016
+
+Define Task, Subtask, and timer settings ownership and sync across web and mobile, including what happens to local data when a user signs in.
+
+**Done when:** signed in users can access their task and settings data across devices, and the pre account local data migration path is clear. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
+
+- [ ] Design it (spec): `/architect account data sync` (from spec 0016)
+
 ## Deferred
 
 - Select the Laravel API hosting platform before deployment. Co locate it with Neon in Europe where possible, or revisit the database region and network access (from spec 0003).
+- Reassess Neon Free limits, recovery, availability, and region before public launch or when approaching plan limits. Do not enable automatic paid upgrades (from spec 0003).
 
