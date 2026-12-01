@@ -31,6 +31,19 @@ class ApiFoundationTest extends TestCase
             ]);
     }
 
+    public function test_health_endpoint_accepts_post_without_a_database(): void
+    {
+        config(['database.default' => 'unavailable']);
+
+        $this->postJson('/api/health')
+            ->assertOk()
+            ->assertExactJson([
+                'success' => true,
+                'message' => 'API is running',
+                'data' => ['status' => 'ok'],
+            ]);
+    }
+
     public function test_cors_configuration_uses_exact_origins_methods_and_headers_without_credentials(): void
     {
         $this->assertSame(['http://localhost:5173', 'https://alpha.example'], config('cors.allowed_origins'));

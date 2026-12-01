@@ -15,6 +15,7 @@ import ResetPasswordRoute from "@/app/routes/auth/ResetPassword";
 import ThemeRoute from "@/app/routes/settings/Theme";
 import TimerRoute from "@/app/routes/settings/Timer";
 import CalendarSettingsRoute from "@/app/routes/settings/Calendar";
+import ConnectionCheckRoute from "@/app/routes/connection-check/Index";
 import { Spinner } from "@/components/ui";
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
@@ -35,6 +36,10 @@ export const router = createBrowserRouter([
       {
         path: "",
         element: <HomeRoute />,
+      },
+      {
+        path: "connection-check",
+        element: <ConnectionCheckRoute />,
       },
       {
         path: "my",

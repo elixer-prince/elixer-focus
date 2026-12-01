@@ -3,7 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/health', function () {
+Route::match(['get', 'post'], '/health', function () {
     return response()->json([
         'success' => true,
         'message' => 'API is running',

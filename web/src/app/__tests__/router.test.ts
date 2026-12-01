@@ -51,6 +51,13 @@ describe("application routes", () => {
     );
   });
 
+  it("registers the temporary API connection check under the app layout", () => {
+    const matches = matchRoutes(router.routes, "/connection-check");
+
+    expect(matches?.[0]?.route.path).toBe("/");
+    expect(matches?.[matches.length - 1]?.route.path).toBe("connection-check");
+  });
+
   it("keeps the home, authentication, and settings route groups", () => {
     expect(getMatchedRoute("/")).toBeDefined();
     expect(getMatchedRoute("/auth/login")).toBeDefined();
