@@ -11,3 +11,7 @@ Routes are declared explicitly in `web/src/app/router.tsx`; file and folder name
 [Composition patterns](../.agents/skills/vercel-composition-patterns/SKILL.md) covers component and state architecture.
 
 [Web design guidelines](../.agents/skills/web-design-guidelines/SKILL.md) covers interface accessibility and review.
+
+## Agent skills
+
+- [temporal-date-api](../.agents/skills/temporal-date-api/): `sensei85/skills`, JavaScript Temporal date and time APIs, time zones, and polyfill use

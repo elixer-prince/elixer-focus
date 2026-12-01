@@ -44,12 +44,14 @@ The Laravel application in this workspace provides the PHP API for the web and m
 ## Agent skills
 
 - [laravel-best-practices](../.agents/skills/laravel-best-practices/): `laravel/boost`, Laravel configuration, migrations, security, and backend practices
+- [cloudflare-r2](../.agents/skills/cloudflare-r2/): `bagelhole/devops-security-agent-skills`, Cloudflare R2 buckets, access controls, and lifecycle practices
 - [laravel-sanctum-api-auth](../.agents/skills/laravel-sanctum-api-auth/): `neuraliq/laravel-sanctum-api-auth`, Sanctum bearer tokens and authentication patterns
 - [resend](../.agents/skills/resend/): `resend/resend-skills`, Resend email delivery, templates, idempotency, and provider operations
 - [email-best-practices](../.agents/skills/email-best-practices/): `resend/resend-skills`, transactional email security, deliverability, retries, and accessibility
 
 MCP servers: `Resend MCP` (recommended)
 MCP servers: `Render MCP` (recommended)
+MCP servers: `Cloudflare Docs MCP` (recommended)
 
 ## Related specs
 

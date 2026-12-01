@@ -15,7 +15,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 2   | Shared code package              | Foundation  | done        |
 | 3   | CI/CD improvements               | Foundation  | done        |
 | 4   | Production database              | Foundation  | done        |
-| 7   | Account data backup and recovery | Foundation  | planned     |
+| 7   | Account data backup and recovery | Foundation  | in-progress |
 | 5   | Production web sign in            | Slice 1     | in-progress |
 | 8   | Shared user accounts              | Slice 2     | planned     |
 | 6   | Account data sync                 | Slice 3     | planned     |
@@ -75,15 +75,26 @@ code in `backend/`
 
 ## Identity and sync
 
-### 7. Account data backup and recovery · planned · needs a decision · from spec 0003
+### 7. Account data backup and recovery · in-progress · from spec 0003
 
 Define independent exports and a tested restore path for hosted account data before Neon becomes its only copy. This prerequisite was identified by spec 0003 and must be completed before account data sync relies on Neon for valuable data.
 
 **Done when:** the export schedule, retention, protected storage, and restore procedure are documented, and a restore succeeds before hosted authentication is enabled or account data sync depends on Neon as the only copy.
 
-- [ ] Design it (spec): `/architect account data backup and recovery`
+**Spec**: [0004](../../specs/_root/0004-account-data-backup-recovery/index.md)
 
-code in `backend/`
+- [x] Design it (spec): `/architect account data backup and recovery`
+- [ ] Build it: `/develop account data backup and recovery`
+  - [ ] Add the encrypted PostgreSQL archive, private R2 manifest, and required access credentials (AC-1, AC-2, AC-3, AC-7)
+  - [ ] Add locked scheduled and manual runs, retention, retries, and failure reporting (AC-5, AC-6, AC-10)
+  - [ ] Add the GitHub Actions protected tick trigger and production host configuration (AC-4)
+  - [ ] Prove recovery and monthly drills, then enforce the auth and sync gates and cost review (AC-8, AC-9, AC-11)
+- [ ] Verify it: `/check verify account data backup and recovery`
+- [ ] Test it: `/test account data backup and recovery`
+- [ ] Review it (fresh model): `/check review account data backup and recovery`
+- [ ] Document it: `/document account data backup and recovery`
+
+code in `backend/` and `.github/workflows/`
 
 ### 5. Production web sign in · in-progress · from web spec 0016 and backend spec 0002
 

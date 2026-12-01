@@ -19,6 +19,13 @@
       "skillPath": "skills/check/SKILL.md",
       "computedHash": ""
     },
+    "cloudflare-r2": {
+      "source": "BagelHole/DevOps-Security-Agent-Skills",
+      "commit": "0365f57a079b1332f95cf26e31dd2d5332a8399f",
+      "sourceType": "github",
+      "skillPath": "infrastructure/cloudflare/cloudflare-r2/SKILL.md",
+      "computedHash": "9cc4b7fb7801200a834c9160c79e05b5f8d661ed45b2070c8d87640b849fcb01"
+    },
     "debug": {
       "source": "JavaScript-Mastery-Pro/skills",
       "sourceType": "github",
