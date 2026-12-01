@@ -2,13 +2,24 @@ FROM php:8.3-apache
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+        -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+    && . /etc/os-release \
+    && printf 'Types: deb\nURIs: https://apt.postgresql.org/pub/repos/apt\nSuites: %s-pgdg\nArchitectures: %s\nComponents: main\nSigned-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc\n' \
+        "$VERSION_CODENAME" "$(dpkg --print-architecture)" \
+        > /etc/apt/sources.list.d/pgdg.sources \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
         libcurl4-openssl-dev \
         libonig-dev \
         libpq-dev \
         libsodium-dev \
         libxml2-dev \
         libzip-dev \
-        postgresql-client \
+        postgresql-client-18 \
     && docker-php-ext-install bcmath curl mbstring pcntl pdo_pgsql sodium xml zip \
     && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
