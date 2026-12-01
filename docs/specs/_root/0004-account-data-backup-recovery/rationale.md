@@ -80,6 +80,8 @@ The 120 second shared lock and GitHub schedule are real limits, not details to h
 
 The manifest is stored outside Neon because recovery metadata must survive loss of the database. A fixed provider lifecycle rule cannot preserve the last verified archive when newer exports fail, so cleanup belongs in the application and must be tested with a failure simulation. The manifest is written last and records the ciphertext digest and key version. (basis: the engineer's approved data model, Cloudflare R2 skill, and PostgreSQL backup verification practice)
 
+Manifest version `1` uses a fixed four byte unsigned big endian prefix for each ciphertext payload, and the length excludes the prefix. This makes frame boundaries deterministic and lets readers reject lengths outside the valid Sodium message size. The final data message carries `TAG_FINAL`, avoiding a separate terminator frame; empty input is one empty final message. The tradeoff is four framing bytes per message and a fixed 64 KiB plaintext chunk ceiling. Changing these rules later requires a new manifest version.
+
 ## References
 
 **Project sources**:

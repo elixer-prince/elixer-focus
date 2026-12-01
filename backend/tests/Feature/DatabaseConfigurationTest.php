@@ -16,7 +16,9 @@ class DatabaseConfigurationTest extends TestCase
     {
         $this->assertSame('pgsql', config('database.connections.pgsql.driver'));
         $this->assertSame('pgsql', config('database.connections.pgsql_migrations.driver'));
+        $this->assertSame('pgsql', config('database.connections.pgsql_backup.driver'));
         $this->assertSame('require', config('database.connections.pgsql.sslmode'));
         $this->assertSame('require', config('database.connections.pgsql_migrations.sslmode'));
+        $this->assertSame('require', config('database.connections.pgsql_backup.sslmode'));
     }
 }

@@ -5,9 +5,11 @@ RUN apt-get update \
         libcurl4-openssl-dev \
         libonig-dev \
         libpq-dev \
+        libsodium-dev \
         libxml2-dev \
         libzip-dev \
-    && docker-php-ext-install bcmath curl mbstring pcntl pdo_pgsql xml zip \
+        postgresql-client \
+    && docker-php-ext-install bcmath curl mbstring pcntl pdo_pgsql sodium xml zip \
     && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
 

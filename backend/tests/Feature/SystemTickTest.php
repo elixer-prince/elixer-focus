@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SystemTickTest extends TestCase
@@ -64,6 +66,7 @@ class SystemTickTest extends TestCase
     public function test_valid_tick_runs_only_the_bounded_queue_and_scheduler_commands(): void
     {
         config()->set('auth_api.enabled', false);
+        CarbonImmutable::setTestNow('2026-12-01 03:16:00 UTC');
 
         Artisan::shouldReceive('call')
             ->once()
@@ -81,10 +84,56 @@ class SystemTickTest extends TestCase
             ->with('schedule:run')
             ->andReturn(0);
 
-        $this->withHeader('Authorization', 'Bearer '.self::TICK_SECRET)
-            ->postJson('/api/system/tick', ['command' => 'migrate'])
-            ->assertOk()
-            ->assertJsonPath('data.status', 'completed');
+        try {
+            $this->withHeader('Authorization', 'Bearer '.self::TICK_SECRET)
+                ->postJson('/api/system/tick', ['command' => 'migrate'])
+                ->assertOk()
+                ->assertJsonPath('data.status', 'completed');
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_tick_fails_when_the_scheduled_backup_is_not_verified(): void
+    {
+        config()->set('backup.disk', 'backup_r2');
+        config()->set('backup.prefix', 'test-backups');
+        CarbonImmutable::setTestNow('2026-12-01 03:18:00 UTC');
+        Storage::fake('backup_r2');
+
+        Artisan::shouldReceive('call')->twice()->andReturn(0);
+
+        try {
+            $this->withHeader('Authorization', 'Bearer '.self::TICK_SECRET)
+                ->postJson('/api/system/tick')
+                ->assertStatus(500)
+                ->assertJsonPath('message', 'Scheduled backup was not verified.');
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_tick_returns_retryable_status_when_backup_lock_is_already_running(): void
+    {
+        config()->set('backup.disk', 'backup_r2');
+        config()->set('backup.prefix', 'test-backups');
+        CarbonImmutable::setTestNow('2026-12-01 03:18:00 UTC');
+        Storage::fake('backup_r2');
+        Cache::store('database')->put('database-backup:last-result', [
+            'day' => '2026-12-01',
+            'status' => 'already_running',
+        ], 86400);
+
+        Artisan::shouldReceive('call')->twice()->andReturn(0);
+
+        try {
+            $this->withHeader('Authorization', 'Bearer '.self::TICK_SECRET)
+                ->postJson('/api/system/tick')
+                ->assertOk()
+                ->assertJsonPath('data.status', 'already_running');
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
     }
 
     public function test_overlapping_ticks_skip_work_when_the_shared_lock_is_held(): void

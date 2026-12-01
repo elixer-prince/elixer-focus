@@ -60,6 +60,38 @@ return [
             'report' => false,
         ],
 
+        'backup_r2' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_R2_ACCESS_KEY_ID'),
+            'secret' => env('BACKUP_R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('BACKUP_R2_BUCKET'),
+            'endpoint' => env('BACKUP_R2_ENDPOINT'),
+            'use_path_style_endpoint' => false,
+            'throw' => true,
+            'report' => false,
+            'http' => [
+                'connect_timeout' => 5,
+                'timeout' => 15,
+            ],
+        ],
+
+        'backup_r2_restore' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_R2_RESTORE_ACCESS_KEY_ID'),
+            'secret' => env('BACKUP_R2_RESTORE_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('BACKUP_R2_BUCKET'),
+            'endpoint' => env('BACKUP_R2_ENDPOINT'),
+            'use_path_style_endpoint' => false,
+            'throw' => true,
+            'report' => false,
+            'http' => [
+                'connect_timeout' => 5,
+                'timeout' => 15,
+            ],
+        ],
+
     ],
 
     /*

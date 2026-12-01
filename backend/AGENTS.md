@@ -14,13 +14,17 @@ The Laravel application in this workspace provides the PHP API for the web and m
 | `routes/api.php`                                     | Public health endpoint and gated Auth API routes                   |
 | `app/Http/Controllers/Api/AuthController.php`        | Registration, login, password recovery, current user, and logout   |
 | `app/Http/Controllers/Api/SystemTickController.php`  | Protected queue and scheduler trigger                              |
+| `app/Console/Commands/BackupDatabase.php`            | Scheduled and manual encrypted PostgreSQL backups                  |
+| `app/Console/Commands/RestoreDatabaseBackup.php`     | Operator restore with archive and target validation                |
+| `app/Services/DatabaseBackup/`                       | PostgreSQL export, Sodium framing, and R2 object storage           |
 | `app/Http/Controllers/Api/VerifyEmailController.php` | Signed email verification and fixed web redirects                  |
 | `app/Http/Middleware/EnsureAuthApiEnabled.php`       | Fail closed Auth API switch                                        |
 | `app/Services/AuthEmailService.php`                  | Queued verification and password recovery email                    |
 | `app/Services/AuthAuditLogger.php`                   | Structured account lifecycle audit events                          |
-| `routes/console.php`                                 | Daily auth cleanup and retention schedules                         |
+| `routes/console.php`                                 | Daily backup and auth cleanup/retention schedules                  |
 | `app/Http/Controllers/ApiResponse.php`               | Helpers for the shared API response envelope                       |
 | `config/database.php`                                | SQLite and PostgreSQL runtime and migration connections            |
+| `config/backup.php`                                  | Backup source, storage, encryption, retry, and retention settings  |
 | `phpunit.xml`                                        | PHPUnit suites and in memory SQLite test configuration             |
 | `tests/Feature/DatabaseConfigurationTest.php`        | Database connection defaults and TLS requirements                  |
 
@@ -31,6 +35,8 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - Keep SQLite as the local and test database. PHPUnit uses in memory SQLite and feature tests use `Tests\TestCase`.
 - Hosted PostgreSQL runtime traffic uses the pooled `DB_URL`; migrations use the separate direct `DB_MIGRATION_URL`. Both connections require `sslmode=require`. Keep these values private to the backend.
 - Keep `POST /api/system/tick` limited to its configured bearer secret, a shared database cache lock, a bounded database queue drain, and Laravel's fixed `schedule:run`; never accept caller supplied commands.
+- Keep version 1 archive framing and manifest fields aligned with the [backup and recovery spec](../docs/specs/_root/0004-account-data-backup-recovery/index.md); do not change either without a format decision.
+- Restore only into a new empty direct PostgreSQL target, and require checksum, key version, migration, and smoke checks before any cutover. Follow the [backup and recovery runbook](../docs/runbooks/account-data-backup-recovery.md).
 - Keep the API routes, `CORS_ALLOWED_ORIGINS` allowlist, and Sanctum bearer authentication aligned with the [API foundation spec](../docs/specs/backend/0001-laravel-api-foundation/index.md) and [Auth API spec](../docs/specs/backend/0002-auth-api/index.md). Browser cookie authentication is deferred until a shared domain or verified same origin proxy is available.
 - Render signed action URLs literally in plain text email templates so Blade does not escape query separators; keep HTML email output escaped.
 
@@ -39,6 +45,7 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - The Composer `setup` script runs `php artisan migrate --force`. Confirm the selected database before running it, especially while the Sanctum token table migration is meant to remain unapplied to persistent databases.
 - The public `/api/health` route does not require the database. Confirm `CORS_ALLOWED_ORIGINS` includes the exact hosted frontend origin before deployment; wildcard origins and credentialed cookies are disabled.
 - The Auth API is implemented but disabled by default through `AUTH_API_ENABLED`; its routes return `503` until enabled. Keep hosted auth disabled until backup and restore are verified, and run the queue worker and Laravel scheduler for email and retention jobs.
+- `backup:database` uses the dedicated direct `DB_BACKUP_URL`; restore credentials and `DB_RESTORE_URL` are temporary operator inputs, not persistent scheduled service variables.
 - `composer test` clears Laravel's configuration before running the PHPUnit suite.
 
 ## Agent skills
@@ -59,5 +66,6 @@ MCP servers: `Cloudflare Docs MCP` (recommended)
 - [API foundation](../docs/specs/backend/0001-laravel-api-foundation/index.md)
 - [Auth API](../docs/specs/backend/0002-auth-api/index.md)
 - [Production database](../docs/specs/_root/0003-production-database/index.md)
+- [Account data backup and recovery](../docs/specs/_root/0004-account-data-backup-recovery/index.md)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

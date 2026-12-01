@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\ApiResponse;
 use App\Http\Controllers\Controller;
+use App\Services\DatabaseBackup\BackupObjectStore;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -71,6 +73,30 @@ class SystemTickController extends Controller
 
             if ($queueExitCode !== 0 || $scheduleExitCode !== 0) {
                 return $this->error('Scheduled work failed.', null, 500);
+            }
+
+            $now = CarbonImmutable::now('UTC');
+
+            if ($now->format('H:i') >= '03:17') {
+                try {
+                    $backupExists = app(BackupObjectStore::class)->hasVerifiedBackupForDay($now->startOfDay());
+                } catch (\Throwable) {
+                    return $this->error('Scheduled backup could not be verified.', null, 500);
+                }
+
+                if (! $backupExists) {
+                    $status = Cache::store('database')->get('database-backup:last-result');
+
+                    if (
+                        is_array($status)
+                        && ($status['day'] ?? null) === $now->toDateString()
+                        && ($status['status'] ?? null) === 'already_running'
+                    ) {
+                        return $this->success(['status' => 'already_running'], 'Database backup is already running.');
+                    }
+
+                    return $this->error('Scheduled backup was not verified.', null, 500);
+                }
             }
         } finally {
             $lock->release();

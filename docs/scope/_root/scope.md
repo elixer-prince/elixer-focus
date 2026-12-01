@@ -84,17 +84,17 @@ Define independent exports and a tested restore path for hosted account data bef
 **Spec**: [0004](../../specs/_root/0004-account-data-backup-recovery/index.md)
 
 - [x] Design it (spec): `/architect account data backup and recovery`
-- [ ] Build it: `/develop account data backup and recovery`
-  - [ ] Add the encrypted PostgreSQL archive, private R2 manifest, and required access credentials (AC-1, AC-2, AC-3, AC-7)
-  - [ ] Add locked scheduled and manual runs, retention, retries, and failure reporting (AC-5, AC-6, AC-10)
-  - [ ] Add the GitHub Actions protected tick trigger and production host configuration (AC-4)
+- [x] Build it: `/develop account data backup and recovery`
+  - [x] Add the encrypted PostgreSQL archive, private R2 manifest, and required access credentials (AC-1, AC-2, AC-3, AC-7)
+  - [x] Add locked scheduled and manual runs, retention, retries, and failure reporting (AC-5, AC-6, AC-10)
+  - [x] Add the GitHub Actions protected tick trigger and production host configuration (AC-4)
   - [ ] Prove recovery and monthly drills, then enforce the auth and sync gates and cost review (AC-8, AC-9, AC-11)
-- [ ] Verify it: `/check verify account data backup and recovery`
-- [ ] Test it: `/test account data backup and recovery`
+- [x] Verify it: `/check verify account data backup and recovery`
+- [x] Test it: `/test account data backup and recovery`
 - [ ] Review it (fresh model): `/check review account data backup and recovery`
 - [ ] Document it: `/document account data backup and recovery`
 
-code in `backend/` and `.github/workflows/`
+code in `backend/app/Services/DatabaseBackup/`, `backend/app/Console/Commands/BackupDatabase.php`, `backend/app/Console/Commands/RestoreDatabaseBackup.php`, `backend/routes/console.php`, and `.github/workflows/database-backup.yaml`. Runbook: `docs/runbooks/account-data-backup-recovery.md`.
 
 ### 5. Production web sign in · in-progress · from web spec 0016 and backend spec 0002
 

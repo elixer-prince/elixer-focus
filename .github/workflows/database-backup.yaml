@@ -1,0 +1,68 @@
+name: Daily database backup
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trigger-backup:
+    name: Trigger protected Laravel schedule
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the protected system tick
+        env:
+          SYSTEM_TICK_URL: ${{ vars.SYSTEM_TICK_URL }}
+          SYSTEM_TICK_SECRET: ${{ secrets.SYSTEM_TICK_SECRET }}
+        run: |
+          set -eu
+          : "${SYSTEM_TICK_URL:?Set the protected API URL in GitHub Actions variables}"
+          : "${SYSTEM_TICK_SECRET:?Set the system tick secret in GitHub Actions secrets}"
+          case "$SYSTEM_TICK_URL" in
+            https://*/api/system/tick) ;;
+            *) printf '%s\n' 'SYSTEM_TICK_URL must be an HTTPS /api/system/tick URL.' >&2; exit 1 ;;
+          esac
+
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+          deadline=$((SECONDS + 135))
+
+          while :; do
+            status_code="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' --max-time 125 --request POST --header "Authorization: Bearer ${SYSTEM_TICK_SECRET}" "$SYSTEM_TICK_URL")"
+
+            if [ "$status_code" -ge 200 ] && [ "$status_code" -lt 300 ]; then
+              tick_status="$(jq -r '.data.status // empty' "$response_file")"
+
+              if [ "$tick_status" = 'completed' ] && jq -e '.success == true' "$response_file" >/dev/null; then
+                printf '%s\n' 'System tick completed.'
+                exit 0
+              fi
+
+              if [ "$tick_status" != 'already_running' ]; then
+                printf 'System tick returned an unexpected status (HTTP %s).\n' "$status_code" >&2
+                exit 1
+              fi
+            else
+              printf 'System tick failed with HTTP %s.\n' "$status_code" >&2
+              exit 1
+            fi
+
+            now=$SECONDS
+
+            if [ "$now" -ge "$deadline" ]; then
+              printf '%s\n' 'System tick remained busy for 135 seconds.' >&2
+              exit 1
+            fi
+
+            wait_seconds=$((deadline - now))
+
+            if [ "$wait_seconds" -gt 15 ]; then
+              wait_seconds=15
+            fi
+
+            sleep "$wait_seconds"
+          done
