@@ -1,8 +1,7 @@
-import axiosClient from "@/config/axios";
+import axiosClient, { csrfClient } from "@/config/axios";
 import type { ApiResponse } from "@/types/api";
 import type {
   AuthUser,
-  LoginResponse,
   ResetPasswordInput,
   SignupInput,
 } from "@/features/auth/types";
@@ -20,60 +19,44 @@ const getMessage = async (
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
+const requestCsrfCookie = () =>
+  csrfClient.get("/sanctum/csrf-cookie", authRequest);
+
+const postData = async <T>(url: string, data: unknown): Promise<T> => {
+  await requestCsrfCookie();
+  return getData(axiosClient.post<ApiResponse<T>>(url, data, authRequest));
+};
+
+const postMessage = async (url: string, data: unknown): Promise<string> => {
+  await requestCsrfCookie();
+  return getMessage(
+    axiosClient.post<ApiResponse<unknown>>(url, data, authRequest),
+  );
+};
+
 export const authApi = {
   register: (input: SignupInput): Promise<null> =>
-    getData(
-      axiosClient.post<ApiResponse<null>>(
-        "/register",
-        { ...input, email: normalizeEmail(input.email) },
-        authRequest,
-      ),
-    ),
+    postData("/register", { ...input, email: normalizeEmail(input.email) }),
 
-  login: (email: string, password: string): Promise<LoginResponse> =>
-    getData(
-      axiosClient.post<ApiResponse<LoginResponse>>(
-        "/login",
-        { email: normalizeEmail(email), password, device_name: "web" },
-        authRequest,
-      ),
-    ),
+  login: (email: string, password: string): Promise<AuthUser> =>
+    postData("/session/login", { email: normalizeEmail(email), password }),
 
   currentUser: (): Promise<AuthUser> =>
     getData(axiosClient.get<ApiResponse<AuthUser>>("/user", authRequest)),
 
-  logout: (token: string): Promise<string> =>
-    getMessage(
-      axiosClient.post<ApiResponse<unknown>>("/logout", null, {
-        ...authRequest,
-        headers: { Authorization: `Bearer ${token}` },
-      }),
-    ),
+  logout: (): Promise<string> => postMessage("/session/logout", null),
 
   resendVerification: (email: string): Promise<string> =>
-    getMessage(
-      axiosClient.post<ApiResponse<unknown>>(
-        "/email/verification-notification",
-        { email: normalizeEmail(email) },
-        authRequest,
-      ),
-    ),
+    postMessage("/email/verification-notification", {
+      email: normalizeEmail(email),
+    }),
 
   requestPasswordReset: (email: string): Promise<string> =>
-    getMessage(
-      axiosClient.post<ApiResponse<unknown>>(
-        "/forgot-password",
-        { email: normalizeEmail(email) },
-        authRequest,
-      ),
-    ),
+    postMessage("/forgot-password", { email: normalizeEmail(email) }),
 
   resetPassword: (input: ResetPasswordInput): Promise<string> =>
-    getMessage(
-      axiosClient.post<ApiResponse<unknown>>(
-        "/reset-password",
-        { ...input, email: normalizeEmail(input.email) },
-        authRequest,
-      ),
-    ),
+    postMessage("/reset-password", {
+      ...input,
+      email: normalizeEmail(input.email),
+    }),
 };

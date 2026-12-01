@@ -9,15 +9,16 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                    | Phase       | Status  |
-| --- | -------------------------- | ----------- | ------- |
-| 1   | Monorepo tooling           | Foundation  | done    |
-| 2   | Shared code package        | Foundation  | done        |
-| 3   | CI/CD improvements         | Foundation  | done    |
-| 4   | Production database        | Foundation  | done    |
-| 5   | User accounts              | Foundation  | planned |
-| 7   | Account data backup and recovery | Slice 1     | planned |
-| 6   | Account data sync          | Slice 1     | planned |
+| #   | Feature                          | Phase       | Status      |
+| --- | -------------------------------- | ----------- | ----------- |
+| 1   | Monorepo tooling                 | Foundation  | done        |
+| 2   | Shared code package              | Foundation  | done        |
+| 3   | CI/CD improvements               | Foundation  | done        |
+| 4   | Production database              | Foundation  | done        |
+| 7   | Account data backup and recovery | Foundation  | planned     |
+| 5   | Production web sign in            | Slice 1     | in-progress |
+| 8   | Shared user accounts              | Slice 2     | planned     |
+| 6   | Account data sync                 | Slice 3     | planned     |
 
 ## Foundations
 
@@ -74,23 +75,43 @@ code in `backend/`
 
 ## Identity and sync
 
-### 5. User accounts · planned · needs a decision · from spec 0016
-
-Design account access for web and mobile, with an identity model both apps can use and safe session handling for each client.
-
-**Done when:** accounts can be created and signed into from web and mobile, each app can access the authenticated identity, and session credentials are handled for that platform.
-
-- [ ] Design it (spec): `/architect user accounts` (from spec 0016)
-
 ### 7. Account data backup and recovery · planned · needs a decision · from spec 0003
 
 Define independent exports and a tested restore path for hosted account data before Neon becomes its only copy. This prerequisite was identified by spec 0003 and must be completed before account data sync relies on Neon for valuable data.
 
-**Done when:** the export schedule, retention, protected storage, and restore procedure are documented, and a restore succeeds before account data sync depends on Neon as the only copy.
+**Done when:** the export schedule, retention, protected storage, and restore procedure are documented, and a restore succeeds before hosted authentication is enabled or account data sync depends on Neon as the only copy.
 
 - [ ] Design it (spec): `/architect account data backup and recovery`
 
 code in `backend/`
+
+### 5. Production web sign in · in-progress · from web spec 0016 and backend spec 0002
+
+Bring the existing web auth flow to the deployed site using the configured production API. Start with the existing web account lifecycle; mobile sign in and cross device data remain later work.
+
+**Done when:** a user can register, verify email, sign in, restore a session, sign out, and recover a password from the real site through the production API, while the rest of the app remains usable as a guest. Hosted authentication stays disabled until backup and restore succeed and production email, queue, trusted redirect, CORS, and site and API URLs are verified.
+
+- [x] Design it (spec): `/architect production web sign in`
+- [ ] Build it: `/develop production web sign in`
+  - [x] Add browser session routes, CSRF support, and password reset session revocation
+  - [x] Move web auth to same origin session cookies and proxy requests
+  - [ ] Complete Railway Trial readiness and verify the real site after the backup gate
+  - [ ] Prepare and smoke test Render cutover with the protected queue and schedule trigger
+- [ ] Verify it: `/check verify production web sign in`
+- [x] Test it: `/test production web sign in`
+- [ ] Review it: `/check review production web sign in`
+- [ ] Document it: `/document production web sign in`
+
+Decision captured in [the production web sign in plan](../../../.junie/plans/production-web-sign-in.md).
+Code in `backend/` and `web/`.
+
+### 8. Shared user accounts · planned · needs a decision
+
+Define the shared identity model and per platform account access before mobile account features depend on the web API. Keep this decision separate from moving task and settings data across devices.
+
+**Done when:** the account identity fields and web and mobile session contracts are documented before mobile account access or data sync is built.
+
+- [ ] Design it (spec): `/architect shared user accounts`
 
 ### 6. Account data sync · planned · needs a decision · from spec 0016
 
@@ -102,6 +123,6 @@ Define Task, Subtask, and timer settings ownership and sync across web and mobil
 
 ## Deferred
 
-- Railway currently hosts the API for feature testing. Choose the production API host and confirm Neon co location and network access before public launch (from spec 0003).
+- Verify the configured production API host can reach Neon and confirm co location before public launch (from spec 0003).
 - Reassess Neon Free limits, recovery, availability, and region before public launch or when approaching plan limits. Do not enable automatic paid upgrades (from spec 0003).
 

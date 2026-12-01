@@ -1,3 +1,16 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/" }]
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "${API_PROXY_ORIGIN}/api/$1",
+      "env": ["API_PROXY_ORIGIN"]
+    },
+    {
+      "src": "/sanctum/(.*)",
+      "dest": "${API_PROXY_ORIGIN}/sanctum/$1",
+      "env": ["API_PROXY_ORIGIN"]
+    },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/" }
+  ]
 }

@@ -4,11 +4,8 @@ import {
 } from "@/features/auth/context/auth-context";
 import { authApi } from "@/features/auth/services/auth-api";
 import {
-  ACCESS_TOKEN_KEY,
   AUTH_SESSION_INVALIDATED_EVENT,
-  clearAccessToken,
-  getAccessToken,
-  storeAccessToken,
+  clearLegacyAccessToken,
 } from "@/features/auth/services/auth-storage";
 import type {
   AuthUser,
@@ -34,16 +31,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   const retryWhenOnline = useRef(false);
 
   const restoreSession = useCallback(async () => {
-    const token = getAccessToken();
     const requestId = ++restoreRequestId.current;
-
-    if (!token) {
-      retryWhenOnline.current = false;
-      setUser(null);
-      setSessionStatus("guest");
-      return;
-    }
-
     setUser(null);
     setSessionStatus("checking");
     try {
@@ -60,7 +48,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
         ? error.response?.status
         : undefined;
       if (status === 401) {
-        clearAccessToken();
+        clearLegacyAccessToken();
         retryWhenOnline.current = false;
       } else if (!axios.isAxiosError(error) || !error.response) {
         retryWhenOnline.current = true;
@@ -69,24 +57,11 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   }, []);
 
   useEffect(() => {
+    clearLegacyAccessToken();
     void restoreSession();
 
     const handleOnline = () => {
       if (retryWhenOnline.current) void restoreSession();
-    };
-
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key !== ACCESS_TOKEN_KEY && event.key !== null) return;
-      if (event.newValue === null) {
-        restoreRequestId.current += 1;
-        retryWhenOnline.current = false;
-        clearAccessToken();
-        setUser(null);
-        setSessionStatus("guest");
-        setStorageWarning(false);
-      } else {
-        void restoreSession();
-      }
     };
 
     const handleSessionInvalidated = () => {
@@ -98,7 +73,6 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
     };
 
     window.addEventListener("online", handleOnline);
-    window.addEventListener("storage", handleStorage);
     window.addEventListener(
       AUTH_SESSION_INVALIDATED_EVENT,
       handleSessionInvalidated,
@@ -106,7 +80,6 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
 
     return () => {
       window.removeEventListener("online", handleOnline);
-      window.removeEventListener("storage", handleStorage);
       window.removeEventListener(
         AUTH_SESSION_INVALIDATED_EVENT,
         handleSessionInvalidated,
@@ -115,11 +88,11 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   }, [restoreSession]);
 
   const login = useCallback(async (email: string, password: string) => {
-    const response = await authApi.login(email, password);
+    const user = await authApi.login(email, password);
     restoreRequestId.current += 1;
-    setStorageWarning(!storeAccessToken(response.token));
+    setStorageWarning(false);
     retryWhenOnline.current = false;
-    setUser(response.user);
+    setUser(user);
     setSessionStatus("authenticated");
   }, []);
 
@@ -138,7 +111,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   const resetPassword = useCallback(async (input: ResetPasswordInput) => {
     const message = await authApi.resetPassword(input);
     restoreRequestId.current += 1;
-    clearAccessToken();
+    clearLegacyAccessToken();
     retryWhenOnline.current = false;
     setUser(null);
     setSessionStatus("guest");
@@ -147,21 +120,17 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   }, []);
 
   const logout = useCallback(async () => {
-    const token = getAccessToken();
-    restoreRequestId.current += 1;
-    clearAccessToken();
-    retryWhenOnline.current = false;
-    setUser(null);
-    setSessionStatus("guest");
-    setStorageWarning(false);
-
-    if (!token) return;
-
     try {
-      await authApi.logout(token);
+      await authApi.logout();
+      restoreRequestId.current += 1;
+      clearLegacyAccessToken();
+      retryWhenOnline.current = false;
+      setUser(null);
+      setSessionStatus("guest");
+      setStorageWarning(false);
     } catch {
       toast.error(
-        "You are signed out, but the server could not confirm token revocation.",
+        "We could not reach the server. You are still signed in. Try signing out again.",
       );
     }
   }, []);

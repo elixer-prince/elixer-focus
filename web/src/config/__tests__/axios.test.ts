@@ -1,7 +1,7 @@
-import axiosClient from "@/config/axios";
+import axiosClient, { csrfClient } from "@/config/axios";
 import {
   AUTH_SESSION_INVALIDATED_EVENT,
-  clearAccessToken,
+  clearLegacyAccessToken,
 } from "@/features/auth/services/auth-storage";
 
 const toastMocks = vi.hoisted(() => ({ error: vi.fn() }));
@@ -10,11 +10,14 @@ vi.mock("react-hot-toast", () => ({ default: toastMocks }));
 
 describe("shared API error handling", () => {
   const originalAdapter = axiosClient.defaults.adapter;
+  let authorizationHeader: unknown;
 
   beforeEach(() => {
     localStorage.clear();
     toastMocks.error.mockClear();
+    authorizationHeader = undefined;
     axiosClient.defaults.adapter = (async (config) => {
+      authorizationHeader = config.headers.get("Authorization");
       throw {
         config,
         message: "Unauthorized",
@@ -28,17 +31,24 @@ describe("shared API error handling", () => {
 
   afterEach(() => {
     axiosClient.defaults.adapter = originalAdapter;
-    clearAccessToken();
+    clearLegacyAccessToken();
     localStorage.clear();
   });
 
-  it("leaves tokens and global toasts alone for auth request failures", async () => {
+  it("uses same origin credentials without injecting a browser bearer token", async () => {
+    expect(axiosClient.defaults.baseURL).toBe("/api");
+    expect(axiosClient.defaults.withCredentials).toBe(true);
+    expect(axiosClient.defaults.withXSRFToken).toBe(true);
+    expect(csrfClient.defaults.withCredentials).toBe(true);
+    expect(csrfClient.defaults.withXSRFToken).toBe(true);
+
     localStorage.setItem("ACCESS_TOKEN", "existing-token");
 
     await expect(
-      axiosClient.post("/login", {}, { skipGlobalErrorHandling: true }),
+      axiosClient.post("/session/login", {}, { skipGlobalErrorHandling: true }),
     ).rejects.toMatchObject({ response: { status: 401 } });
 
+    expect(authorizationHeader).toBeUndefined();
     expect(localStorage.getItem("ACCESS_TOKEN")).toBe("existing-token");
     expect(toastMocks.error).not.toHaveBeenCalled();
   });

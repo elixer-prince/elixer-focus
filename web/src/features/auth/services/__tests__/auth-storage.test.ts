@@ -1,37 +1,31 @@
-import {
-  clearAccessToken,
-  getAccessToken,
-  storeAccessToken,
-} from "@/features/auth/services/auth-storage";
+import { clearLegacyAccessToken } from "@/features/auth/services/auth-storage";
 
-describe("auth token storage", () => {
+describe("legacy auth token cleanup", () => {
   beforeEach(() => {
     localStorage.clear();
-    clearAccessToken();
+    clearLegacyAccessToken();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
-    clearAccessToken();
+    clearLegacyAccessToken();
   });
 
-  it("persists only the access token when browser storage is available", () => {
-    expect(storeAccessToken("web-token")).toBe(true);
-    expect(getAccessToken()).toBe("web-token");
-    expect(localStorage.length).toBe(1);
-    expect(localStorage.getItem("ACCESS_TOKEN")).toBe("web-token");
+  it("removes a bearer token left by the previous web auth flow", () => {
+    localStorage.setItem("ACCESS_TOKEN", "legacy-token");
+
+    clearLegacyAccessToken();
+
+    expect(localStorage.getItem("ACCESS_TOKEN")).toBeNull();
+    expect(localStorage.length).toBe(0);
   });
 
-  it("keeps the token in memory when browser storage rejects writes", () => {
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+  it("does not fail when browser storage rejects removal", () => {
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
       throw new DOMException("Storage is unavailable", "SecurityError");
     });
 
-    expect(storeAccessToken("memory-token")).toBe(false);
-    expect(getAccessToken()).toBe("memory-token");
-
-    clearAccessToken();
-    expect(getAccessToken()).toBeNull();
+    expect(() => clearLegacyAccessToken()).not.toThrow();
   });
 });

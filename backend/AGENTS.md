@@ -13,6 +13,7 @@ The Laravel application in this workspace provides the PHP API for the web and m
 | `routes/web.php`                                     | Current web routes and the root JSON response                      |
 | `routes/api.php`                                     | Public health endpoint and gated Auth API routes                   |
 | `app/Http/Controllers/Api/AuthController.php`        | Registration, login, password recovery, current user, and logout   |
+| `app/Http/Controllers/Api/SystemTickController.php`  | Protected queue and scheduler trigger                              |
 | `app/Http/Controllers/Api/VerifyEmailController.php` | Signed email verification and fixed web redirects                  |
 | `app/Http/Middleware/EnsureAuthApiEnabled.php`       | Fail closed Auth API switch                                        |
 | `app/Services/AuthEmailService.php`                  | Queued verification and password recovery email                    |
@@ -29,6 +30,7 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - Keep API responses aligned with the [API response envelope spec](../docs/specs/_root/0001-api-response-envelope.md) and the helpers in `ApiResponse`.
 - Keep SQLite as the local and test database. PHPUnit uses in memory SQLite and feature tests use `Tests\TestCase`.
 - Hosted PostgreSQL runtime traffic uses the pooled `DB_URL`; migrations use the separate direct `DB_MIGRATION_URL`. Both connections require `sslmode=require`. Keep these values private to the backend.
+- Keep `POST /api/system/tick` limited to its configured bearer secret, a shared database cache lock, a bounded database queue drain, and Laravel's fixed `schedule:run`; never accept caller supplied commands.
 - Keep the API routes, `CORS_ALLOWED_ORIGINS` allowlist, and Sanctum bearer authentication aligned with the [API foundation spec](../docs/specs/backend/0001-laravel-api-foundation/index.md) and [Auth API spec](../docs/specs/backend/0002-auth-api/index.md). Browser cookie authentication is deferred until a shared domain or verified same origin proxy is available.
 - Render signed action URLs literally in plain text email templates so Blade does not escape query separators; keep HTML email output escaped.
 
@@ -47,6 +49,7 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - [email-best-practices](../.agents/skills/email-best-practices/): `resend/resend-skills`, transactional email security, deliverability, retries, and accessibility
 
 MCP servers: `Resend MCP` (recommended)
+MCP servers: `Render MCP` (recommended)
 
 ## Related specs
 

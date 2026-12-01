@@ -18,9 +18,3 @@ export interface ResetPasswordInput {
   password: string;
   password_confirmation: string;
 }
-
-export interface LoginResponse {
-  token: string;
-  expires_at: string;
-  user: AuthUser;
-}

@@ -40,10 +40,15 @@ export const getAuthRequestError = (
     status === 429
       ? retryDelayMessage(error.response?.headers?.["retry-after"])
       : null;
+  const unavailableMessage =
+    status === 503
+      ? "Account services are temporarily unavailable. Please try again later."
+      : null;
 
   return {
     status,
     message:
+      unavailableMessage ??
       retryMessage ??
       (status === 429
         ? "Too many requests. Please try again later."

@@ -41,4 +41,21 @@ describe("auth request error mapping", () => {
       "60 seconds",
     );
   });
+
+  it("shows a clear unavailable message when hosted auth is disabled", () => {
+    const error = Object.assign(new Error("unavailable"), {
+      isAxiosError: true,
+      response: {
+        status: 503,
+        data: {
+          success: false,
+          message: "Authentication is temporarily unavailable.",
+        },
+      },
+    });
+
+    expect(getAuthRequestError(error, "Request failed").message).toBe(
+      "Account services are temporarily unavailable. Please try again later.",
+    );
+  });
 });

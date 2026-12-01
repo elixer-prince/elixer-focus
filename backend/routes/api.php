@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\SystemTickController;
 use Illuminate\Support\Facades\Route;
 
 Route::match(['get', 'post'], '/health', function () {
@@ -11,11 +12,16 @@ Route::match(['get', 'post'], '/health', function () {
     ]);
 });
 
+Route::post('/system/tick', SystemTickController::class);
+
 Route::middleware(['auth.request.context', 'auth.api.enabled', 'auth.email.normalize'])->group(function () {
     Route::post('/register', [AuthController::class, 'register'])
         ->middleware(['auth.rate:signup', 'auth.rate:register-email']);
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('auth.rate:login');
+    Route::post('/session/login', [AuthController::class, 'sessionLogin'])
+        ->middleware('auth.rate:login');
+    Route::post('/session/logout', [AuthController::class, 'sessionLogout']);
     Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])
         ->middleware('auth.rate:verification-email');
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])

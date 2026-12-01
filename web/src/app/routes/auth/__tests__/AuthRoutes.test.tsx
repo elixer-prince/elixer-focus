@@ -5,7 +5,13 @@ import ResetPasswordRoute from "@/app/routes/auth/ResetPassword";
 import SignUpRoute from "@/app/routes/auth/SignUp";
 import VerifyEmailRoute from "@/app/routes/auth/VerifyEmail";
 import { AuthProvider } from "@/features/auth/context/AuthContext";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 
 const authMocks = vi.hoisted(() => ({
@@ -90,11 +96,13 @@ describe("web auth routes", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
-    authMocks.currentUser.mockResolvedValue(testUser);
-    authMocks.login.mockResolvedValue({
-      token: "access-token",
-      user: testUser,
-    });
+    authMocks.currentUser.mockRejectedValue(
+      Object.assign(new Error("unauthorized"), {
+        isAxiosError: true,
+        response: { status: 401 },
+      }),
+    );
+    authMocks.login.mockResolvedValue(testUser);
     authMocks.register.mockResolvedValue(null);
     authMocks.resendVerification.mockResolvedValue("generic response");
     authMocks.requestPasswordReset.mockResolvedValue("generic response");
@@ -156,7 +164,7 @@ describe("web auth routes", () => {
     expect(screen.queryByText(/invalid or expired/i)).not.toBeInTheDocument();
   });
 
-  it("shows an inline generic login error without clearing an existing token", async () => {
+  it("shows an inline login error and clears a legacy browser token", async () => {
     localStorage.setItem("ACCESS_TOKEN", "previous-token");
     authMocks.currentUser.mockRejectedValueOnce(
       Object.assign(new Error("offline"), { isAxiosError: true }),
@@ -174,7 +182,29 @@ describe("web auth routes", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Email or password is incorrect.",
     );
-    expect(localStorage.getItem("ACCESS_TOKEN")).toBe("previous-token");
+    expect(localStorage.getItem("ACCESS_TOKEN")).toBeNull();
+  });
+
+  it("shows an unavailable message when hosted auth returns 503", async () => {
+    authMocks.login.mockRejectedValueOnce(
+      Object.assign(new Error("unavailable"), {
+        isAxiosError: true,
+        response: {
+          status: 503,
+          data: {
+            success: false,
+            message: "Authentication is temporarily unavailable.",
+          },
+        },
+      }),
+    );
+    renderAt("/auth/login");
+
+    fillLogin();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Account services are temporarily unavailable. Please try again later.",
+    );
   });
 
   it("offers verification resend after the API identifies an unverified login", async () => {
@@ -210,7 +240,7 @@ describe("web auth routes", () => {
     fillLogin();
 
     expect(await screen.findByText("Public tasks page")).toBeInTheDocument();
-    expect(localStorage.getItem("ACCESS_TOKEN")).toBe("access-token");
+    expect(localStorage.getItem("ACCESS_TOKEN")).toBeNull();
   });
 
   it("preserves the original page through signup and back to sign in", async () => {
@@ -263,6 +293,23 @@ describe("web auth routes", () => {
         "If the address is eligible, a password reset link will be sent.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("keeps guest pages available while the auth API is unavailable", async () => {
+    authMocks.currentUser.mockRejectedValueOnce(
+      Object.assign(new Error("unavailable"), {
+        isAxiosError: true,
+        response: { status: 503 },
+      }),
+    );
+
+    renderAt("/");
+
+    expect(screen.getByText("Public home page")).toBeInTheDocument();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
   });
 
   it("removes reset tokens from the URL and sends the in-memory token only in the reset request", async () => {

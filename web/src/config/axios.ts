@@ -3,8 +3,7 @@ import toast from "react-hot-toast";
 
 import {
   AUTH_SESSION_INVALIDATED_EVENT,
-  clearAccessToken,
-  getAccessToken,
+  clearLegacyAccessToken,
 } from "@/features/auth/services/auth-storage";
 import type { ApiErrorResponse } from "@/types/api";
 
@@ -15,15 +14,14 @@ declare module "axios" {
 }
 
 const axiosClient = axios.create({
-  baseURL: import.meta.env.VITE_BASE_API_URL + "/api",
+  baseURL: "/api",
+  withCredentials: true,
+  withXSRFToken: true,
 });
 
-axiosClient.interceptors.request.use((config) => {
-  const token = getAccessToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
+export const csrfClient = axios.create({
+  withCredentials: true,
+  withXSRFToken: true,
 });
 
 axiosClient.interceptors.response.use(
@@ -40,7 +38,7 @@ axiosClient.interceptors.response.use(
     }
 
     if (error.response?.status === 401) {
-      clearAccessToken();
+      clearLegacyAccessToken();
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event(AUTH_SESSION_INVALIDATED_EVENT));
       }

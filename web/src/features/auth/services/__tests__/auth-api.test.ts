@@ -1,9 +1,13 @@
 const apiMocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
+  csrfGet: vi.fn(),
 }));
 
-vi.mock("@/config/axios", () => ({ default: apiMocks }));
+vi.mock("@/config/axios", () => ({
+  default: apiMocks,
+  csrfClient: { get: apiMocks.csrfGet },
+}));
 
 import { authApi } from "@/features/auth/services/auth-api";
 
@@ -14,6 +18,7 @@ const response = (data: unknown, message = "ok") => ({
 describe("auth API client", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    apiMocks.csrfGet.mockResolvedValue({ status: 204 });
   });
 
   it("normalizes signup email and sends only the documented fields", async () => {
@@ -36,45 +41,48 @@ describe("auth API client", () => {
       },
       { skipGlobalErrorHandling: true },
     );
-  });
-
-  it("uses the fixed web token label and suppresses global handling for login errors", async () => {
-    const loginData = {
-      token: "access-token",
-      expires_at: "2027-01-01T00:00:00.000Z",
-      user: {
-        id: 8,
-        name: "Alex Focus",
-        email: "alex@example.com",
-        email_verified_at: "2026-11-29T00:00:00.000Z",
-      },
-    };
-    apiMocks.post.mockResolvedValue(response(loginData));
-
-    await expect(
-      authApi.login(" Alex@Example.com ", "secret"),
-    ).resolves.toEqual(loginData);
-    expect(apiMocks.post).toHaveBeenCalledWith(
-      "/login",
-      { email: "alex@example.com", password: "secret", device_name: "web" },
-      { skipGlobalErrorHandling: true },
+    expect(apiMocks.csrfGet).toHaveBeenCalledWith("/sanctum/csrf-cookie", {
+      skipGlobalErrorHandling: true,
+    });
+    expect(apiMocks.csrfGet.mock.invocationCallOrder[0]).toBeLessThan(
+      apiMocks.post.mock.invocationCallOrder[0],
     );
   });
 
-  it("uses the current user endpoint and sends the current token on logout", async () => {
+  it("uses the browser session login route without returning a token", async () => {
+    const user = {
+      id: 8,
+      name: "Alex Focus",
+      email: "alex@example.com",
+      email_verified_at: "2026-11-29T00:00:00.000Z",
+    };
+    apiMocks.post.mockResolvedValue(response(user));
+
+    await expect(
+      authApi.login(" Alex@Example.com ", "secret"),
+    ).resolves.toEqual(user);
+    expect(apiMocks.post).toHaveBeenCalledWith(
+      "/session/login",
+      { email: "alex@example.com", password: "secret" },
+      { skipGlobalErrorHandling: true },
+    );
+    expect(apiMocks.csrfGet).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the current user endpoint and browser session logout", async () => {
     apiMocks.get.mockResolvedValue(response({ id: 8, name: "Alex Focus" }));
     apiMocks.post.mockResolvedValue(response(null, "signed out"));
 
     await authApi.currentUser();
-    await authApi.logout("current-token");
+    await authApi.logout();
 
     expect(apiMocks.get).toHaveBeenCalledWith("/user", {
       skipGlobalErrorHandling: true,
     });
-    expect(apiMocks.post).toHaveBeenCalledWith("/logout", null, {
+    expect(apiMocks.post).toHaveBeenCalledWith("/session/logout", null, {
       skipGlobalErrorHandling: true,
-      headers: { Authorization: "Bearer current-token" },
     });
+    expect(apiMocks.csrfGet).toHaveBeenCalledTimes(1);
   });
 
   it("normalizes email for resend and password recovery requests", async () => {
@@ -112,5 +120,6 @@ describe("auth API client", () => {
       },
       { skipGlobalErrorHandling: true },
     );
+    expect(apiMocks.csrfGet).toHaveBeenCalledTimes(3);
   });
 });

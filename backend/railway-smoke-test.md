@@ -1,6 +1,6 @@
 # Temporary Railway API smoke test
 
-This setup is only for a temporary, cardless API connectivity test. It does not configure the API for ongoing production use. It deliberately keeps authentication disabled, runs no queue worker or scheduler, and does not apply database migrations.
+This setup is only for a temporary API connectivity smoke test. It does not configure the API for account lifecycle testing or ongoing production use. For the gated Railway Trial site test with database sessions, queued email, and scheduled cleanup, use [the Railway Trial deployment guide](railway-trial.md). This smoke test keeps authentication disabled, runs no queue worker or scheduler, and does not apply database migrations.
 
 ## Railway service
 
@@ -61,6 +61,6 @@ Do not run `php artisan migrate`, register or log in through the API, or enable 
 
 ## Temporary limitations and removal
 
-This service uses Railway's free allowance, which can sleep and has limited usage. It is suitable for the smoke test only, not for relying on a continuously available API. This setup has no background worker or scheduled task service. Delete the Railway service when the test is complete, and remove this config and guide when the project moves to its intended long-term host.
+This service uses Railway's free allowance, which can sleep and has limited usage. It is suitable for the smoke test only, not for relying on a continuously available API. This setup has no background worker or scheduled task service. Delete the temporary smoke test service when its connectivity check is complete. Do not use this configuration for the production account lifecycle test; follow `railway-trial.md` instead.
 
 Railway references: [config as code](https://docs.railway.com/config-as-code), [health checks](https://docs.railway.com/deployments/healthchecks), and [Railpack PHP](https://railpack.com/languages/php).

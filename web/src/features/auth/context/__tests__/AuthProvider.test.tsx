@@ -1,11 +1,12 @@
 import { AuthProvider } from "@/features/auth/context/AuthContext";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import {
-  clearAccessToken,
-  getAccessToken,
+  AUTH_SESSION_INVALIDATED_EVENT,
+  clearLegacyAccessToken,
 } from "@/features/auth/services/auth-storage";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -64,18 +65,19 @@ describe("AuthProvider", () => {
     localStorage.clear();
     vi.clearAllMocks();
     authMocks.currentUser.mockResolvedValue(testUser);
-    authMocks.login.mockResolvedValue({ token: "new-token", user: testUser });
+    authMocks.login.mockResolvedValue(testUser);
     authMocks.logout.mockResolvedValue("signed out");
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
     localStorage.clear();
-    clearAccessToken();
+    clearLegacyAccessToken();
   });
 
-  it("restores a user from the current token without blocking guest content", async () => {
-    localStorage.setItem("ACCESS_TOKEN", "stored-token");
+  it("restores a user from the browser session without blocking guest content", async () => {
+    localStorage.setItem("ACCESS_TOKEN", "legacy-token");
 
     render(
       <AuthProvider>
@@ -90,9 +92,10 @@ describe("AuthProvider", () => {
       "authenticated",
     );
     expect(authMocks.currentUser).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem("ACCESS_TOKEN")).toBeNull();
   });
 
-  it("clears a token rejected by the current user endpoint", async () => {
+  it("returns to guest state when the current session is rejected", async () => {
     localStorage.setItem("ACCESS_TOKEN", "expired-token");
     authMocks.currentUser.mockRejectedValueOnce(axiosError(401));
 
@@ -109,8 +112,7 @@ describe("AuthProvider", () => {
     expect(screen.getByTestId("session-status")).toHaveTextContent("guest");
   });
 
-  it("keeps a token after a network failure and retries when the browser comes online", async () => {
-    localStorage.setItem("ACCESS_TOKEN", "stored-token");
+  it("retries session restore after a network failure when the browser comes online", async () => {
     let rejectCurrentUser: ((error: unknown) => void) | undefined;
     authMocks.currentUser.mockImplementationOnce(
       () =>
@@ -131,7 +133,7 @@ describe("AuthProvider", () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    expect(localStorage.getItem("ACCESS_TOKEN")).toBe("stored-token");
+    expect(localStorage.getItem("ACCESS_TOKEN")).toBeNull();
 
     authMocks.currentUser.mockResolvedValueOnce(testUser);
     await act(async () => {
@@ -142,8 +144,7 @@ describe("AuthProvider", () => {
     expect(authMocks.currentUser).toHaveBeenCalledTimes(2);
   });
 
-  it("does not clear an existing token after login returns 401", async () => {
-    localStorage.setItem("ACCESS_TOKEN", "still-valid-token");
+  it("does not establish a session when login returns 401", async () => {
     authMocks.currentUser.mockRejectedValueOnce(axiosError());
     authMocks.login.mockRejectedValueOnce(axiosError(401));
 
@@ -155,10 +156,11 @@ describe("AuthProvider", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Test login" }));
     await waitFor(() => expect(authMocks.login).toHaveBeenCalledTimes(1));
-    expect(localStorage.getItem("ACCESS_TOKEN")).toBe("still-valid-token");
+    expect(screen.getByText("Guest")).toBeInTheDocument();
+    expect(localStorage.getItem("ACCESS_TOKEN")).toBeNull();
   });
 
-  it("keeps a login token in memory and shows a storage warning when storage is blocked", async () => {
+  it("does not store a bearer token when login succeeds", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("Storage is unavailable", "SecurityError");
     });
@@ -171,18 +173,13 @@ describe("AuthProvider", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Test login" }));
 
-    await waitFor(() =>
-      expect(screen.getByTestId("storage-warning")).toHaveTextContent(
-        "warning",
-      ),
-    );
-    expect(getAccessToken()).toBe("new-token");
+    await waitFor(() => expect(authMocks.login).toHaveBeenCalledTimes(1));
     expect(localStorage.getItem("ACCESS_TOKEN")).toBeNull();
+    expect(screen.getByTestId("storage-warning")).toHaveTextContent("none");
   });
 
-  it("clears local state immediately and revokes only the captured token on logout", async () => {
-    localStorage.setItem("ACCESS_TOKEN", "current-token");
-    authMocks.logout.mockReturnValue(new Promise(() => {}));
+  it("keeps the user signed in after logout fails and allows retry", async () => {
+    authMocks.logout.mockRejectedValueOnce(axiosError());
 
     render(
       <AuthProvider>
@@ -193,14 +190,21 @@ describe("AuthProvider", () => {
     expect(await screen.findByText("Alex Focus")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Test logout" }));
 
-    expect(screen.getByText("Guest")).toBeInTheDocument();
+    await waitFor(() => expect(authMocks.logout).toHaveBeenCalledTimes(1));
+    expect(screen.getByText("Alex Focus")).toBeInTheDocument();
+    expect(screen.getByTestId("session-status")).toHaveTextContent(
+      "authenticated",
+    );
     expect(localStorage.getItem("ACCESS_TOKEN")).toBeNull();
-    expect(authMocks.logout).toHaveBeenCalledWith("current-token");
+
+    fireEvent.click(screen.getByRole("button", { name: "Test logout" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("session-status")).toHaveTextContent("guest"),
+    );
+    expect(authMocks.logout).toHaveBeenCalledTimes(2);
   });
 
-  it("updates this tab when another tab removes the token", async () => {
-    localStorage.setItem("ACCESS_TOKEN", "stored-token");
-
+  it("clears auth state when the server invalidates the session", async () => {
     render(
       <AuthProvider>
         <AuthState />
@@ -208,10 +212,7 @@ describe("AuthProvider", () => {
     );
 
     expect(await screen.findByText("Alex Focus")).toBeInTheDocument();
-    fireEvent(
-      window,
-      new StorageEvent("storage", { key: "ACCESS_TOKEN", newValue: null }),
-    );
+    fireEvent(window, new Event(AUTH_SESSION_INVALIDATED_EVENT));
 
     expect(screen.getByText("Guest")).toBeInTheDocument();
   });
