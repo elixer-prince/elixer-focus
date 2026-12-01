@@ -102,6 +102,6 @@ Define Task, Subtask, and timer settings ownership and sync across web and mobil
 
 ## Deferred
 
-- Select the Laravel API hosting platform before deployment. Co locate it with Neon in Europe where possible, or revisit the database region and network access (from spec 0003).
+- Railway currently hosts the API for feature testing. Choose the production API host and confirm Neon co location and network access before public launch (from spec 0003).
 - Reassess Neon Free limits, recovery, availability, and region before public launch or when approaching plan limits. Do not enable automatic paid upgrades (from spec 0003).
 

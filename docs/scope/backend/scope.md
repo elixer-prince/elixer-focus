@@ -12,6 +12,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | #   | Feature                    | Phase       | Status  |
 | --- | -------------------------- | ----------- | ------- |
 | 1   | Laravel API foundation     | Foundation  | done        |
+| 4   | Railway feature test environment | Foundation | done |
 | 2   | Auth API (tokens)          | Slice 1     | done        |
 | 3   | Task sync API              | Slice 2     | planned |
 
@@ -33,6 +34,17 @@ Use Laravel 13 for the API foundation, upgrading the existing Laravel 12.35.0 sk
   - [x] Add and run backend coverage for health, CORS, Sanctum middleware, migration state, and runtime compatibility (AC-1, AC-2, AC-3, AC-4, AC-5)
 
 code in `backend/`
+
+### 4. Railway feature test environment · done
+
+Use the existing Railway service and its isolated PostgreSQL service to test backend changes without connecting the application to production Neon. Keep authentication disabled until the independent backup and restore gate is met.
+
+**Done when:** the deployed API uses the isolated test database, the database connection is verified, and the alpha Vercel app reaches the API with the expected CORS origin.
+
+- [x] Deploy the API and confirm health and alpha CORS responses
+- [x] Confirm the alpha app bundle uses the Railway API and verify the isolated database connection
+
+code in `backend/railway.json` and `backend/vite.config.js`
 
 ## Slice 1: auth
 
