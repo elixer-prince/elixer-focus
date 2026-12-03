@@ -37,7 +37,7 @@ describe("shared API error handling", () => {
   });
 
   it("uses bearer authorization without browser cookie or CSRF credentials", async () => {
-    expect(axiosClient.defaults.baseURL).toBe("/api");
+    expect(axiosClient.defaults.baseURL).toBe("http://localhost:8000/api");
     expect(axiosClient.defaults.withCredentials).toBe(false);
     expect(axiosClient.defaults.withXSRFToken).toBe(false);
 

@@ -14,8 +14,17 @@ declare module "axios" {
   }
 }
 
+// `VITE_BASE_API_URL` is the API origin (e.g. http://localhost:8000). The API
+// routes live under the `/api` path on that origin, so it is appended here.
+// Requests go directly to the API host (cross-origin, handled by CORS) instead
+// of relying on a same-origin proxy that may not be configured — that proxy
+// dependency was the source of the wrong base URL display and 405 responses.
+// Falls back to the relative `/api` proxy path when the env var is unset.
+const apiOrigin = (import.meta.env.VITE_BASE_API_URL ?? "").replace(/\/$/, "");
+const apiBaseUrl = apiOrigin ? `${apiOrigin}/api` : "/api";
+
 const axiosClient = axios.create({
-  baseURL: "/api",
+  baseURL: apiBaseUrl,
   withCredentials: false,
   withXSRFToken: false,
 });
