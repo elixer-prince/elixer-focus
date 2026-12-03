@@ -24,6 +24,14 @@ class SystemTickController extends Controller
 
     private const LOCK_SECONDS = 120;
 
+    /**
+     * UTC time (H:i) after which the daily scheduled backup is due.
+     * Matches the GitHub Actions workflow cron `17 3 * * *` (03:17 UTC).
+     * Before this time a missing verified backup means the backup is not yet due;
+     * after it, a missing verified backup means the scheduled backup did not run.
+     */
+    private const BACKUP_DUE_AT_UTC = '03:17';
+
     public function __invoke(Request $request): JsonResponse
     {
         $secret = config('services.system_tick.secret');
@@ -77,31 +85,37 @@ class SystemTickController extends Controller
 
             $now = CarbonImmutable::now('UTC');
 
-            if ($now->format('H:i') >= '03:17') {
-                try {
-                    $backupExists = app(BackupObjectStore::class)->hasVerifiedBackupForDay($now->startOfDay());
-                } catch (\Throwable) {
-                    return $this->error('Scheduled backup could not be verified.', null, 500);
+            try {
+                $backupExists = app(BackupObjectStore::class)->hasVerifiedBackupForDay($now->startOfDay());
+            } catch (\Throwable) {
+                return $this->error('Current day backup could not be verified.', null, 500);
+            }
+
+            if (! $backupExists) {
+                $status = Cache::store('database')->get('database-backup:last-result');
+
+                if (
+                    is_array($status)
+                    && ($status['day'] ?? null) === $now->toDateString()
+                    && ($status['status'] ?? null) === 'already_running'
+                ) {
+                    return $this->success(['status' => 'already_running'], 'Database backup is already running.');
                 }
 
-                if (! $backupExists) {
-                    $status = Cache::store('database')->get('database-backup:last-result');
+                $message = $now->format('H:i') >= self::BACKUP_DUE_AT_UTC
+                    ? 'Scheduled backup was not verified.'
+                    : 'Current day backup is not due and no verified backup exists.';
 
-                    if (
-                        is_array($status)
-                        && ($status['day'] ?? null) === $now->toDateString()
-                        && ($status['status'] ?? null) === 'already_running'
-                    ) {
-                        return $this->success(['status' => 'already_running'], 'Database backup is already running.');
-                    }
-
-                    return $this->error('Scheduled backup was not verified.', null, 500);
-                }
+                return $this->error($message, null, 500);
             }
         } finally {
             $lock->release();
         }
 
-        return $this->success(['status' => 'completed'], 'System tick completed.');
+        return $this->success([
+            'status' => 'completed',
+            'backup_verified' => true,
+            'backup_day' => $now->toDateString(),
+        ], 'System tick completed with a verified current day backup.');
     }
 }

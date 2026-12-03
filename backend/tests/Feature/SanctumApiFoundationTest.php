@@ -3,13 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
-use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Tests\TestCase;
 
 class SanctumApiFoundationTest extends TestCase
@@ -48,22 +46,16 @@ class SanctumApiFoundationTest extends TestCase
         $this->assertTrue(Schema::hasTable('personal_access_tokens'));
     }
 
-    public function test_api_middleware_enables_stateful_cookie_authentication(): void
+    public function test_api_authentication_is_stateless_and_ignores_session_cookies(): void
     {
         $route = Route::getRoutes()->match(Request::create('/api/test/protected'));
         $middleware = app('router')->gatherRouteMiddleware($route);
 
-        $this->assertContains(EnsureFrontendRequestsAreStateful::class, $middleware);
-        $this->assertContains('localhost:5173', config('sanctum.stateful'));
-    }
-
-    public function test_sanctum_csrf_cookie_endpoint_issues_an_xsrf_cookie(): void
-    {
-        $response = $this->get('/sanctum/csrf-cookie')->assertNoContent();
-        $cookieNames = collect($response->baseResponse->headers->getCookies())
-            ->map(fn ($cookie): string => $cookie->getName());
-
-        $this->assertSame(ValidateCsrfToken::class, config('sanctum.middleware.validate_csrf_token'));
-        $this->assertContains('XSRF-TOKEN', $cookieNames);
+        $this->assertNotContains('Laravel\\Sanctum\\Http\\Middleware\\EnsureFrontendRequestsAreStateful', $middleware);
+        $this->assertSame([], config('sanctum.stateful'));
+        $this->assertSame([], config('sanctum.guard'));
+        $this->withCookie(config('session.cookie'), 'session-cookie')
+            ->getJson('/api/test/protected')
+            ->assertUnauthorized();
     }
 }

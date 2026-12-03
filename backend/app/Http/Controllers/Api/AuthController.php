@@ -9,7 +9,6 @@ use App\Services\AuthAuditLogger;
 use App\Services\AuthEmailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -99,61 +98,6 @@ class AuthController extends Controller
             $request->user()->only(['id', 'name', 'email', 'email_verified_at']),
             'Current user retrieved.',
         );
-    }
-
-    public function sessionLogin(Request $request, AuthAuditLogger $auditLogger): JsonResponse
-    {
-        if (! $request->hasSession()) {
-            return $this->error('Browser session authentication is unavailable.', null, 403);
-        }
-
-        $validated = $request->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
-            'password' => ['required', 'string'],
-        ]);
-
-        return DB::transaction(function () use ($request, $validated, $auditLogger): JsonResponse {
-            $user = User::query()->where('email', $validated['email'])->first();
-
-            if (! $user || ! Hash::check($validated['password'], $user->password)) {
-                $auditLogger->record('login', 'failure', null, 'web');
-
-                return $this->error('Invalid credentials.', null, 401);
-            }
-
-            if (! $user->hasVerifiedEmail()) {
-                $auditLogger->record('login', 'failure', $user, 'web');
-
-                return $this->error('Email address is not verified.', null, 403);
-            }
-
-            Auth::guard('web')->login($user);
-            $request->session()->regenerate();
-            $auditLogger->record('login', 'success', $user, 'web');
-
-            return $this->success(
-                $user->only(['id', 'name', 'email', 'email_verified_at']),
-                'Signed in.',
-            );
-        });
-    }
-
-    public function sessionLogout(Request $request, AuthAuditLogger $auditLogger): JsonResponse
-    {
-        return DB::transaction(function () use ($request, $auditLogger): JsonResponse {
-            if ($request->hasSession()) {
-                $user = Auth::guard('web')->user();
-                Auth::guard('web')->logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
-                if ($user) {
-                    $auditLogger->record('logout', 'success', $user, 'web');
-                }
-            }
-
-            return $this->success(null, 'Signed out.');
-        });
     }
 
     public function logout(Request $request, AuthAuditLogger $auditLogger): JsonResponse

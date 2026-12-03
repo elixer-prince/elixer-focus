@@ -19,9 +19,6 @@ Route::middleware(['auth.request.context', 'auth.api.enabled', 'auth.email.norma
         ->middleware(['auth.rate:signup', 'auth.rate:register-email']);
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('auth.rate:login');
-    Route::post('/session/login', [AuthController::class, 'sessionLogin'])
-        ->middleware('auth.rate:login');
-    Route::post('/session/logout', [AuthController::class, 'sessionLogout']);
     Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])
         ->middleware('auth.rate:verification-email');
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])

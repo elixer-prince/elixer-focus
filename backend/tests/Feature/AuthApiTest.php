@@ -277,102 +277,14 @@ class AuthApiTest extends TestCase
         $this->assertSame(1, $user->tokens()->count());
     }
 
-    public function test_browser_session_login_returns_identity_and_restores_user_without_a_bearer_token(): void
+    public function test_browser_session_authentication_routes_are_not_available(): void
     {
-        $user = User::factory()->create([
+        $this->postJson('/api/session/login', [
             'email' => 'session@example.com',
             'password' => 'test secure password',
-        ]);
-        config()->set('session.secure', true);
+        ])->assertNotFound();
 
-        $login = $this->withHeader('Origin', 'http://localhost:5173')
-            ->withCredentials()
-            ->postJson('/api/session/login', [
-                'email' => ' SESSION@EXAMPLE.COM ',
-                'password' => 'test secure password',
-            ])->assertOk()
-            ->assertJsonPath('data.id', $user->id)
-            ->assertJsonPath('data.email', 'session@example.com')
-            ->assertJsonMissingPath('data.token');
-
-        $sessionCookie = collect($login->baseResponse->headers->getCookies())
-            ->first(fn ($cookie): bool => $cookie->getName() === config('session.cookie'));
-
-        $this->assertNotNull($sessionCookie);
-        $this->assertTrue($sessionCookie->isSecure());
-        $this->assertTrue($sessionCookie->isHttpOnly());
-        $this->assertSame('lax', $sessionCookie->getSameSite());
-        $this->assertNull($sessionCookie->getDomain());
-        $this->assertDatabaseCount('personal_access_tokens', 0);
-
-        $this->withHeader('Origin', 'http://localhost:5173')
-            ->withCredentials()
-            ->withUnencryptedCookie(config('session.cookie'), $sessionCookie->getValue())
-            ->getJson('/api/user')
-            ->assertOk()
-            ->assertJsonPath('data.id', $user->id)
-            ->assertJsonPath('data.email', 'session@example.com');
-    }
-
-    public function test_browser_session_login_rejects_invalid_credentials_and_unverified_users(): void
-    {
-        $unverified = User::factory()->unverified()->create([
-            'email' => 'pending-session@example.com',
-            'password' => 'test secure password',
-        ]);
-
-        $this->withHeader('Origin', 'http://localhost:5173')
-            ->postJson('/api/session/login', [
-                'email' => $unverified->email,
-                'password' => 'test secure password',
-            ])->assertForbidden();
-
-        $this->withHeader('Origin', 'http://localhost:5173')
-            ->postJson('/api/session/login', [
-                'email' => 'missing-session@example.com',
-                'password' => 'wrong password',
-            ])->assertUnauthorized()
-            ->assertJsonPath('message', 'Invalid credentials.');
-    }
-
-    public function test_browser_session_logout_is_idempotent_and_clears_the_current_session(): void
-    {
-        $user = User::factory()->create([
-            'email' => 'session-logout@example.com',
-            'password' => 'test secure password',
-        ]);
-
-        $this->withHeader('Origin', 'http://localhost:5173')
-            ->postJson('/api/session/logout')
-            ->assertOk()
-            ->assertJsonPath('data', null);
-
-        $login = $this->withHeader('Origin', 'http://localhost:5173')
-            ->postJson('/api/session/login', [
-                'email' => $user->email,
-                'password' => 'test secure password',
-            ])->assertOk();
-        $sessionCookie = collect($login->baseResponse->headers->getCookies())
-            ->first(fn ($cookie): bool => $cookie->getName() === config('session.cookie'));
-
-        $this->assertNotNull($sessionCookie);
-
-        $logout = $this->withHeader('Origin', 'http://localhost:5173')
-            ->withCredentials()
-            ->withUnencryptedCookie(config('session.cookie'), $sessionCookie->getValue())
-            ->postJson('/api/session/logout')
-            ->assertOk()
-            ->assertJsonPath('data', null);
-        $loggedOutCookie = collect($logout->baseResponse->headers->getCookies())
-            ->first(fn ($cookie): bool => $cookie->getName() === config('session.cookie'));
-
-        $this->assertNotNull($loggedOutCookie);
-
-        $this->withHeader('Origin', 'http://localhost:5173')
-            ->withCredentials()
-            ->withUnencryptedCookie(config('session.cookie'), $loggedOutCookie->getValue())
-            ->getJson('/api/user')
-            ->assertUnauthorized();
+        $this->postJson('/api/session/logout')->assertNotFound();
     }
 
     public function test_unverified_and_invalid_login_attempts_are_rejected_without_leaking_identity(): void
@@ -418,12 +330,15 @@ class AuthApiTest extends TestCase
                 'message' => 'Authentication is temporarily unavailable.',
             ]);
 
-        $this->postJson('/api/session/login', [
+        $this->postJson('/api/login', [
             'email' => 'disabled@example.com',
             'password' => 'long secure password',
+            'device_name' => 'web',
         ])->assertStatus(503);
 
-        $this->postJson('/api/session/logout')->assertStatus(503);
+        $user = User::factory()->create();
+        $token = $user->createToken('web', ['account:logout'])->plainTextToken;
+        $this->withToken($token)->postJson('/api/logout')->assertStatus(503);
 
         $this->assertDatabaseMissing('users', ['email' => 'disabled@example.com']);
         $this->assertDatabaseCount('auth_audit_events', 0);

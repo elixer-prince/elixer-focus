@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\DatabaseBackup\BackupObjectStore;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -68,6 +69,11 @@ class SystemTickTest extends TestCase
         config()->set('auth_api.enabled', false);
         CarbonImmutable::setTestNow('2026-12-01 03:16:00 UTC');
 
+        $this->mock(BackupObjectStore::class)
+            ->shouldReceive('hasVerifiedBackupForDay')
+            ->once()
+            ->withArgs(fn (CarbonImmutable $day): bool => $day->toDateString() === '2026-12-01')
+            ->andReturnTrue();
         Artisan::shouldReceive('call')
             ->once()
             ->with('queue:work', [
@@ -88,7 +94,29 @@ class SystemTickTest extends TestCase
             $this->withHeader('Authorization', 'Bearer '.self::TICK_SECRET)
                 ->postJson('/api/system/tick', ['command' => 'migrate'])
                 ->assertOk()
-                ->assertJsonPath('data.status', 'completed');
+                ->assertJsonPath('data.status', 'completed')
+                ->assertJsonPath('data.backup_verified', true)
+                ->assertJsonPath('data.backup_day', '2026-12-01');
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_tick_fails_before_backup_cutoff_when_current_day_backup_is_missing(): void
+    {
+        CarbonImmutable::setTestNow('2026-12-01 03:16:00 UTC');
+
+        $this->mock(BackupObjectStore::class)
+            ->shouldReceive('hasVerifiedBackupForDay')
+            ->once()
+            ->andReturnFalse();
+        Artisan::shouldReceive('call')->twice()->andReturn(0);
+
+        try {
+            $this->withHeader('Authorization', 'Bearer '.self::TICK_SECRET)
+                ->postJson('/api/system/tick')
+                ->assertStatus(500)
+                ->assertJsonPath('message', 'Current day backup is not due and no verified backup exists.');
         } finally {
             CarbonImmutable::setTestNow();
         }
@@ -100,6 +128,7 @@ class SystemTickTest extends TestCase
         config()->set('backup.prefix', 'test-backups');
         CarbonImmutable::setTestNow('2026-12-01 03:18:00 UTC');
         Storage::fake('backup_r2');
+        config()->set('filesystems.disks.backup_r2.endpoint', 'https://r2.example.test');
 
         Artisan::shouldReceive('call')->twice()->andReturn(0);
 
@@ -119,6 +148,7 @@ class SystemTickTest extends TestCase
         config()->set('backup.prefix', 'test-backups');
         CarbonImmutable::setTestNow('2026-12-01 03:18:00 UTC');
         Storage::fake('backup_r2');
+        config()->set('filesystems.disks.backup_r2.endpoint', 'https://r2.example.test');
         Cache::store('database')->put('database-backup:last-result', [
             'day' => '2026-12-01',
             'status' => 'already_running',
