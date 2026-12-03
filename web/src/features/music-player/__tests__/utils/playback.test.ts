@@ -39,6 +39,7 @@ describe("utils.playback", () => {
       playVideo(ref);
       expect(errorSpy).toHaveBeenCalledWith(
         expect.stringMatching(/failed to play video/i),
+        expect.any(Error),
       );
     });
   });
@@ -66,6 +67,7 @@ describe("utils.playback", () => {
       pauseVideo(ref);
       expect(errorSpy).toHaveBeenCalledWith(
         expect.stringMatching(/failed to pause video/i),
+        expect.any(Error),
       );
     });
   });

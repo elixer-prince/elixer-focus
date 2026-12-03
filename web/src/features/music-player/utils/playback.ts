@@ -5,13 +5,14 @@ export const playVideo = (playerRef: RefObject<YTPlayer | null>): void => {
   const player = playerRef.current;
 
   if (!player) {
+    console.warn("YouTube player not available");
     return;
   }
 
   try {
     player.playVideo();
-  } catch {
-    // Failed to play video
+  } catch (error) {
+    console.error("Failed to play video", error);
   }
 };
 
@@ -19,12 +20,13 @@ export const pauseVideo = (playerRef: RefObject<YTPlayer | null>): void => {
   const player = playerRef.current;
 
   if (!player) {
+    console.warn("YouTube player not available");
     return;
   }
 
   try {
     player.pauseVideo();
-  } catch {
-    // Failed to pause video
+  } catch (error) {
+    console.error("Failed to pause video", error);
   }
 };
