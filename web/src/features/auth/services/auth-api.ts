@@ -8,7 +8,7 @@ import type {
 } from "@/features/auth/types";
 import type { AxiosResponse } from "axios";
 
-const authRequest = {};
+const authRequest = { skipGlobalErrorHandling: true };
 
 const getData = async <T>(
   request: Promise<AxiosResponse<ApiResponse<T>>>,
