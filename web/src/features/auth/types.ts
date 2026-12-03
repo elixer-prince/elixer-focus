@@ -5,6 +5,12 @@ export interface AuthUser {
   email_verified_at: string | null;
 }
 
+export interface AuthLoginResponse {
+  token: string;
+  expires_at: string;
+  user: AuthUser;
+}
+
 export interface SignupInput {
   name: string;
   email: string;

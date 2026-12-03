@@ -1,7 +1,8 @@
-import axiosClient, { csrfClient } from "@/config/axios";
+import axiosClient from "@/config/axios";
 import {
+  ACCESS_TOKEN_KEY,
   AUTH_SESSION_INVALIDATED_EVENT,
-  clearLegacyAccessToken,
+  clearAccessToken,
 } from "@/features/auth/services/auth-storage";
 
 const toastMocks = vi.hoisted(() => ({ error: vi.fn() }));
@@ -31,30 +32,28 @@ describe("shared API error handling", () => {
 
   afterEach(() => {
     axiosClient.defaults.adapter = originalAdapter;
-    clearLegacyAccessToken();
+    clearAccessToken();
     localStorage.clear();
   });
 
-  it("uses same origin credentials without injecting a browser bearer token", async () => {
+  it("uses bearer authorization without browser cookie or CSRF credentials", async () => {
     expect(axiosClient.defaults.baseURL).toBe("/api");
-    expect(axiosClient.defaults.withCredentials).toBe(true);
-    expect(axiosClient.defaults.withXSRFToken).toBe(true);
-    expect(csrfClient.defaults.withCredentials).toBe(true);
-    expect(csrfClient.defaults.withXSRFToken).toBe(true);
+    expect(axiosClient.defaults.withCredentials).toBe(false);
+    expect(axiosClient.defaults.withXSRFToken).toBe(false);
 
-    localStorage.setItem("ACCESS_TOKEN", "existing-token");
+    localStorage.setItem(ACCESS_TOKEN_KEY, "existing-token");
 
     await expect(
-      axiosClient.post("/session/login", {}, { skipGlobalErrorHandling: true }),
+      axiosClient.get("/protected-resource", { skipGlobalErrorHandling: true }),
     ).rejects.toMatchObject({ response: { status: 401 } });
 
-    expect(authorizationHeader).toBeUndefined();
-    expect(localStorage.getItem("ACCESS_TOKEN")).toBe("existing-token");
+    expect(authorizationHeader).toBe("Bearer existing-token");
+    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).toBe("existing-token");
     expect(toastMocks.error).not.toHaveBeenCalled();
   });
 
   it("clears an expired session and emits an event for the auth provider", async () => {
-    localStorage.setItem("ACCESS_TOKEN", "expired-token");
+    localStorage.setItem(ACCESS_TOKEN_KEY, "expired-token");
     const invalidated = vi.fn();
     window.addEventListener(AUTH_SESSION_INVALIDATED_EVENT, invalidated);
 
@@ -62,7 +61,7 @@ describe("shared API error handling", () => {
       response: { status: 401 },
     });
 
-    expect(localStorage.getItem("ACCESS_TOKEN")).toBeNull();
+    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).toBeNull();
     expect(toastMocks.error).toHaveBeenCalledWith(
       "Session expired. Please log in again.",
       { duration: 4000 },

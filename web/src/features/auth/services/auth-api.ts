@@ -1,6 +1,7 @@
-import axiosClient, { csrfClient } from "@/config/axios";
+import axiosClient from "@/config/axios";
 import type { ApiResponse } from "@/types/api";
 import type {
+  AuthLoginResponse,
   AuthUser,
   ResetPasswordInput,
   SignupInput,
@@ -19,16 +20,11 @@ const getMessage = async (
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
-const requestCsrfCookie = () =>
-  csrfClient.get("/sanctum/csrf-cookie", authRequest);
-
 const postData = async <T>(url: string, data: unknown): Promise<T> => {
-  await requestCsrfCookie();
   return getData(axiosClient.post<ApiResponse<T>>(url, data, authRequest));
 };
 
 const postMessage = async (url: string, data: unknown): Promise<string> => {
-  await requestCsrfCookie();
   return getMessage(
     axiosClient.post<ApiResponse<unknown>>(url, data, authRequest),
   );
@@ -38,13 +34,23 @@ export const authApi = {
   register: (input: SignupInput): Promise<null> =>
     postData("/register", { ...input, email: normalizeEmail(input.email) }),
 
-  login: (email: string, password: string): Promise<AuthUser> =>
-    postData("/session/login", { email: normalizeEmail(email), password }),
+  login: (email: string, password: string): Promise<AuthLoginResponse> =>
+    postData("/login", {
+      email: normalizeEmail(email),
+      password,
+      device_name: "web",
+    }),
 
   currentUser: (): Promise<AuthUser> =>
     getData(axiosClient.get<ApiResponse<AuthUser>>("/user", authRequest)),
 
-  logout: (): Promise<string> => postMessage("/session/logout", null),
+  // The token is accepted for caller-side tracking, but revocation happens
+  // through the bearer token the axios interceptor attaches to the request,
+  // so the body stays null (the backend revokes the current bearer token).
+  logout: (_token?: string): Promise<string> =>
+    getMessage(
+      axiosClient.post<ApiResponse<unknown>>("/logout", null, authRequest),
+    ),
 
   resendVerification: (email: string): Promise<string> =>
     postMessage("/email/verification-notification", {

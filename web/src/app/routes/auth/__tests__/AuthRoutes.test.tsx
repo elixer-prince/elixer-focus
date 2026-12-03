@@ -6,6 +6,10 @@ import SignUpRoute from "@/app/routes/auth/SignUp";
 import VerifyEmailRoute from "@/app/routes/auth/VerifyEmail";
 import { AuthProvider } from "@/features/auth/context/AuthContext";
 import {
+  ACCESS_TOKEN_KEY,
+  clearAccessToken,
+} from "@/features/auth/services/auth-storage";
+import {
   act,
   fireEvent,
   render,
@@ -95,6 +99,7 @@ const fillLogin = () => {
 describe("web auth routes", () => {
   beforeEach(() => {
     localStorage.clear();
+    clearAccessToken();
     vi.clearAllMocks();
     authMocks.currentUser.mockRejectedValue(
       Object.assign(new Error("unauthorized"), {
@@ -102,7 +107,11 @@ describe("web auth routes", () => {
         response: { status: 401 },
       }),
     );
-    authMocks.login.mockResolvedValue(testUser);
+    authMocks.login.mockResolvedValue({
+      token: "issued-token",
+      expires_at: "2026-12-29T00:00:00.000Z",
+      user: testUser,
+    });
     authMocks.register.mockResolvedValue(null);
     authMocks.resendVerification.mockResolvedValue("generic response");
     authMocks.requestPasswordReset.mockResolvedValue("generic response");
@@ -111,6 +120,7 @@ describe("web auth routes", () => {
 
   afterEach(() => {
     localStorage.clear();
+    clearAccessToken();
   });
 
   it("keeps signup public, validates password length, and opens the verification status page", async () => {
@@ -164,11 +174,7 @@ describe("web auth routes", () => {
     expect(screen.queryByText(/invalid or expired/i)).not.toBeInTheDocument();
   });
 
-  it("shows an inline login error and clears a legacy browser token", async () => {
-    localStorage.setItem("ACCESS_TOKEN", "previous-token");
-    authMocks.currentUser.mockRejectedValueOnce(
-      Object.assign(new Error("offline"), { isAxiosError: true }),
-    );
+  it("shows an inline login error without setting a bearer token", async () => {
     authMocks.login.mockRejectedValueOnce(
       Object.assign(new Error("unauthorized"), {
         isAxiosError: true,
@@ -182,7 +188,7 @@ describe("web auth routes", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Email or password is incorrect.",
     );
-    expect(localStorage.getItem("ACCESS_TOKEN")).toBeNull();
+    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).toBeNull();
   });
 
   it("shows an unavailable message when hosted auth returns 503", async () => {
@@ -240,7 +246,7 @@ describe("web auth routes", () => {
     fillLogin();
 
     expect(await screen.findByText("Public tasks page")).toBeInTheDocument();
-    expect(localStorage.getItem("ACCESS_TOKEN")).toBeNull();
+    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).toBe("issued-token");
   });
 
   it("preserves the original page through signup and back to sign in", async () => {
