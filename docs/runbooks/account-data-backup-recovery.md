@@ -90,3 +90,34 @@ This runbook covers the first backup setup, manual checks, and operator restore 
 Before enabling account sync, review actual Neon public transfer and R2 Standard storage use in their provider dashboards. A full export transfers the database each time, so estimate monthly Neon transfer as the current database size multiplied by the number of daily exports, then compare it with actual usage and the 5 GB monthly Free allowance. In Neon, measure the database with `SELECT pg_size_pretty(pg_database_size(current_database()));`. Estimate R2 storage from the retained archive set, including the newest protected copy and any recent orphan, and compare it with the 10 GB month free storage allowance.
 
 Hold account sync for human review if full exports approach the Neon allowance, a backup no longer fits the 90 second command deadline, or the retained R2 set approaches its free storage allowance. Do not automatically upgrade either service. Keep hosted authentication and account sync gated until the first complete restore has passed.
+
+## Recovery gate status
+
+This section records the completed operator evidence for feature 7 (account data backup and recovery). It is refreshed by the maintainer after each restore drill and cost review; it does not replace re-running the drill.
+
+### Proven recovery path
+- Initial restore drill: `2026-12-01`, backup `f8947f3d-60a3-4804-9be5-711e28912c4d`, manifest version `1`, encrypted size `21691` bytes, key identifier `focus-backup-2026-12-01-v1`.
+- Target: `focus_restore_drill_20261201` in Neon project `elixer-focus-db`, branch `main`; the source database was `neondb`. The restore ran through a direct connection into a new empty PostgreSQL target; the source database was not modified.
+- Restore started `2026-12-01T22:12:43Z`, completed `2026-12-01T22:12:56Z`, elapsed `13` seconds.
+- Result: `outcome=restored`; schema migration match and Laravel database smoke checks passed. Recovery finished within the four hour recovery target.
+- No production connection cutover was performed and hosted authentication remains disabled.
+
+### Auth and sync gates (remain closed)
+- `AUTH_API_ENABLED` is false and persistent authentication API migrations were not applied before the first restore.
+- Account data sync is not enabled and does not rely on Neon as the only copy of valuable data.
+- Keep both gates closed until their separate readiness requirements are met.
+
+### Cost review (`2026-12-01`)
+- Neon Free plan, billing period `2026-12-01` through `2027-01-01`: `950.6 kB` network transfer.
+- R2 Standard: archive `21.69 kB`, manifest `579 B`; `2.79 kB` average storage over the last 24 hours (an average, not the current retained object total).
+- Observed usage is well below the `5 GB` Neon transfer and `10 GB` R2 monthly free allowances.
+- Decision: `GO` for continuing daily verified backups. Hold account sync for human review if full exports approach the Neon allowance, a backup no longer fits the 90 second command deadline, or retained R2 storage approaches the free allowance. Do not automatically upgrade either service.
+
+### Monthly drill cadence
+- Next monthly drill due: `2027-01-01`, using a fresh verified backup and a new empty target.
+- Each drill targets backend readiness within four hours of its recorded start.
+- Record each drill outcome in this runbook, including recovery time and smoke check result.
+
+### Remaining operator checks
+- Verify the first scheduled GitHub Actions backup run at `2026-12-02T03:17:00Z` produced a verified manifest for its UTC day; a missed or failed run is an unresolved blocker, not a successful backup.
+- Recheck Neon public transfer and R2 retained storage before enabling account sync.
