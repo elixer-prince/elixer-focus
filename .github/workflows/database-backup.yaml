@@ -38,8 +38,15 @@ jobs:
               tick_status="$(jq -r '.data.status // empty' "$response_file")"
 
               if [ "$tick_status" = 'completed' ] && jq -e '.success == true' "$response_file" >/dev/null; then
-                printf '%s\n' 'System tick completed.'
-                exit 0
+                current_day="$(date -u +%F)"
+
+                if jq -e --arg day "$current_day" '.data.backup_verified == true and .data.backup_day == $day' "$response_file" >/dev/null; then
+                  printf 'Verified database backup for UTC day %s.\n' "$current_day"
+                  exit 0
+                fi
+
+                printf 'System tick completed without confirming a verified backup for UTC day %s.\n' "$current_day" >&2
+                exit 1
               fi
 
               if [ "$tick_status" != 'already_running' ]; then
@@ -47,7 +54,14 @@ jobs:
                 exit 1
               fi
             else
-              printf 'System tick failed with HTTP %s.\n' "$status_code" >&2
+              error_message="$(jq -r '.message // empty' "$response_file" 2>/dev/null || true)"
+
+              if [ -n "$error_message" ]; then
+                printf 'System tick failed with HTTP %s: %s\n' "$status_code" "$error_message" >&2
+              else
+                printf 'System tick failed with HTTP %s.\n' "$status_code" >&2
+              fi
+
               exit 1
             fi
 

@@ -91,7 +91,7 @@ Define independent exports and a tested restore path for hosted account data bef
   - [ ] Prove recovery and monthly drills, then enforce the auth and sync gates and cost review (AC-8, AC-9, AC-11)
 - [x] Verify it: `/check verify account data backup and recovery`
 - [x] Test it: `/test account data backup and recovery`
-- [ ] Review it (fresh model): `/check review account data backup and recovery`
+- [x] Review it (fresh model): `/check review account data backup and recovery`
 - [ ] Document it: `/document account data backup and recovery`
 
 code in `backend/app/Services/DatabaseBackup/`, `backend/app/Console/Commands/BackupDatabase.php`, `backend/app/Console/Commands/RestoreDatabaseBackup.php`, `backend/routes/console.php`, and `.github/workflows/database-backup.yaml`. Runbook: `docs/runbooks/account-data-backup-recovery.md`.
@@ -110,7 +110,7 @@ Bring the existing web auth flow to the deployed site using the configured produ
   - [ ] Prepare and smoke test Render cutover with the protected queue and schedule trigger
 - [ ] Verify it: `/check verify production web sign in`
 - [x] Test it: `/test production web sign in`
-- [ ] Review it: `/check review production web sign in`
+- [x] Review it: `/check review production web sign in`
 - [ ] Document it: `/document production web sign in`
 
 Decision captured in [the production web sign in plan](../../../.junie/plans/production-web-sign-in.md).
