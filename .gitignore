@@ -5,3 +5,11 @@ node_modules
 # Junie plans are left out of git because they are just temporary files used by the agent
 # to build
 .junie/plans
+# Junie skills are local symlinks to already-tracked .agents/skills/*; do not commit
+.junie/skills
+# Junie MCP config contains local machine paths; do not commit
+.junie/mcp
+# macOS system files
+.DS_Store
+# Keep reviews from git as they are just agent checks
+docs/reviews
