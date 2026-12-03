@@ -21,12 +21,24 @@ class BackupObjectStoreTest extends TestCase
 
         config(['backup.disk' => 'backup_r2', 'backup.prefix' => 'test-backups', 'app.env' => 'testing']);
         Storage::fake('backup_r2');
+        config(['filesystems.disks.backup_r2.endpoint' => 'https://r2.example.test']);
         $writer = Mockery::mock(R2ObjectClient::class);
         $writer->shouldReceive('putStream')->andReturnUsing(function (string $key, $stream): void {
             Storage::disk('backup_r2')->writeStream($key, $stream);
         });
         $writer->shouldReceive('putString')->andReturnUsing(function (string $key, string $contents): void {
             Storage::disk('backup_r2')->put($key, $contents);
+        });
+        $writer->shouldReceive('headObject')->andReturnUsing(function (string $key): ?array {
+            $disk = Storage::disk('backup_r2');
+
+            if (! $disk->exists($key)) {
+                return null;
+            }
+
+            $contents = $disk->get($key);
+
+            return ['size_bytes' => strlen($contents), 'etag' => hash('sha256', $contents)];
         });
         $this->instance(R2ObjectClient::class, $writer);
         $this->objects = new BackupObjectStore;
@@ -84,6 +96,47 @@ class BackupObjectStoreTest extends TestCase
         }
     }
 
+    public function test_same_size_archive_corruption_is_not_a_verified_backup_for_the_day(): void
+    {
+        $backupId = (string) Str::uuid();
+        $day = CarbonImmutable::now('UTC')->startOfDay();
+        $manifest = $this->storeBackup($backupId, 'verified archive', CarbonImmutable::now('UTC'));
+
+        $this->assertTrue($this->objects->hasVerifiedBackupForDay($day));
+        Storage::disk('backup_r2')->put($manifest['artifact_key'], str_repeat('x', $manifest['size_bytes']));
+
+        $this->assertFalse($this->objects->hasVerifiedBackupForDay($day));
+    }
+
+    public function test_changed_manifest_digest_is_rechecked_against_the_archive(): void
+    {
+        $backupId = (string) Str::uuid();
+        $day = CarbonImmutable::now('UTC')->startOfDay();
+        $manifest = $this->storeBackup($backupId, 'verified archive', CarbonImmutable::now('UTC'));
+
+        $this->assertTrue($this->objects->hasVerifiedBackupForDay($day));
+        $manifest['sha256'] = str_repeat('0', 64);
+        $this->objects->publishManifest($manifest);
+
+        $this->assertFalse($this->objects->hasVerifiedBackupForDay($day));
+    }
+
+    public function test_prune_preserves_the_last_valid_archive_when_a_newer_archive_is_corrupted(): void
+    {
+        $oldId = (string) Str::uuid();
+        $newId = (string) Str::uuid();
+        $old = $this->storeBackup($oldId, 'older valid archive', CarbonImmutable::now('UTC')->subDays(10));
+        $new = $this->storeBackup($newId, 'newer archive', CarbonImmutable::now('UTC'));
+
+        $this->assertTrue($this->objects->hasVerifiedBackupForDay(CarbonImmutable::now('UTC')->startOfDay()));
+        Storage::disk('backup_r2')->put($new['artifact_key'], str_repeat('x', $new['size_bytes']));
+
+        $this->objects->prune();
+
+        $this->assertTrue(Storage::disk('backup_r2')->exists($old['artifact_key']));
+        $this->assertTrue(Storage::disk('backup_r2')->exists($this->objects->manifestKey($oldId)));
+    }
+
     public function test_retention_keeps_the_newest_verified_backup_and_removes_expired_older_objects(): void
     {
         $oldId = (string) Str::uuid();
@@ -135,6 +188,28 @@ class BackupObjectStoreTest extends TestCase
         $this->objects->publishManifest($manifest);
 
         $this->assertNull($this->objects->manifest($backupId));
+    }
+
+    public function test_restore_download_rejects_ciphertext_that_does_not_match_the_manifest_ac_3_ac_8(): void
+    {
+        $backupId = (string) Str::uuid();
+        $manifest = $this->storeBackup($backupId, 'verified archive', CarbonImmutable::now('UTC'));
+        $destinationPath = tempnam(sys_get_temp_dir(), 'backup-restore-');
+        config([
+            'backup.restore_disk' => 'backup_r2_restore',
+            'filesystems.disks.backup_r2_restore.endpoint' => 'https://r2.example.test',
+        ]);
+        Storage::fake('backup_r2_restore');
+        Storage::disk('backup_r2_restore')->put($manifest['artifact_key'], 'corrupted archive');
+
+        try {
+            $this->objects->downloadAndVerifyArchive($manifest, $destinationPath);
+            $this->fail('A restore archive with a different digest was accepted.');
+        } catch (BackupFailure $failure) {
+            $this->assertSame('checksum', $failure->category);
+        } finally {
+            unlink($destinationPath);
+        }
     }
 
     private function storeBackup(string $backupId, string $contents, CarbonImmutable $completedAt): array

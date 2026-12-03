@@ -35,3 +35,9 @@ _Steps derived from the feature acceptance criteria. Run against disposable data
 - [ ] Confirm R2 Standard storage and the GitHub Actions workflow remain within included allowances, with no automatic paid upgrade → **AC-11**
 - [ ] Measure Neon public transfer and total dump, encryption, and upload duration before account sync. Hold sync if daily exports approach 5 GB per month or exceed the 90 second backup deadline → **AC-11**
 - [ ] Confirm missed or delayed GitHub schedules are treated as best effort, not as a guaranteed 24 hour recovery point → **AC-4**, **AC-11**
+
+## Manual workflow dispatch
+
+- [ ] Dispatch the backup workflow before 03:17 UTC with no verified manifest for the current UTC day → it fails and reports that the backup is not due and no verified backup exists → **AC-4**, **AC-5**, **AC-10**
+- [ ] Dispatch the backup workflow when a verified manifest exists for the current UTC day → it succeeds only when the system tick response sets `backup_verified` to `true` and `backup_day` matches today's UTC date → **AC-4**, **AC-5**, **AC-10**
+- [ ] Return a completed system tick response without verification proof or with a different `backup_day` → the workflow fails → **AC-5**, **AC-10**

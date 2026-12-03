@@ -68,6 +68,23 @@ This runbook covers the first backup setup, manual checks, and operator restore 
 6. Record the start and finish time, duration, backup UUID, manifest version, encrypted size, key identifier, migration match, and smoke check result. Do not record credentials, key material, account data, or SQL output.
 7. Repeat a complete restore drill monthly. Each drill targets backend readiness within four hours of its recorded start.
 
+### Initial recovery drill record
+
+- Date: `2026-12-01`
+- Backup: `f8947f3d-60a3-4804-9be5-711e28912c4d`, manifest version `1`, encrypted size `21691` bytes, key identifier `focus-backup-2026-12-01-v1`.
+- Target: `focus_restore_drill_20261201` in Neon project `elixer-focus-db`, branch `main`; the source database was `neondb`.
+- Restore: started `2026-12-01T22:12:43Z`, completed `2026-12-01T22:12:56Z`, elapsed `13` seconds.
+- Result: `outcome=restored`; schema migration match and database smoke checks passed. No production connection cutover or auth migration was performed.
+- Next monthly drill due: `2027-01-01`; use a fresh verified backup and a new empty target.
+
+### Initial cost and schedule check
+
+- Date: `2026-12-01`.
+- Neon: Free plan; billing period `2026-12-01` through `2027-01-01`; project usage showed `950.6 kB` network transfer.
+- R2: the archive was `21.69 kB` and the manifest was `579 B`, both in Standard storage. The metrics page showed `2.79 kB` average storage over the last 24 hours; this is an average, not the current retained object total.
+- Current observed usage is well below the `5 GB` Neon transfer and `10 GB` R2 storage allowances. Recheck actual usage before enabling account sync.
+- `SYSTEM_TICK_SECRET` is set in the backend and GitHub Actions, and `SYSTEM_TICK_URL` is set in GitHub Actions. The backend deployment is healthy; the first scheduled workflow run is not yet verified. The next run is scheduled for `2026-12-02T03:17:00Z`.
+
 ## Hold the zero cost rollout gate
 
 Before enabling account sync, review actual Neon public transfer and R2 Standard storage use in their provider dashboards. A full export transfers the database each time, so estimate monthly Neon transfer as the current database size multiplied by the number of daily exports, then compare it with actual usage and the 5 GB monthly Free allowance. In Neon, measure the database with `SELECT pg_size_pretty(pg_database_size(current_database()));`. Estimate R2 storage from the retained archive set, including the newest protected copy and any recent orphan, and compare it with the 10 GB month free storage allowance.

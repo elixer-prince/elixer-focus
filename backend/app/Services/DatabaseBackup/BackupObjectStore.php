@@ -3,6 +3,8 @@
 namespace App\Services\DatabaseBackup;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use JsonException;
@@ -29,7 +31,7 @@ class BackupObjectStore
         }
 
         try {
-            app(R2ObjectClient::class)->putStream($key, $stream);
+            $this->disk()->writeStream($key, $stream);
         } catch (BackupFailure $failure) {
             throw $failure;
         } catch (Throwable) {
@@ -73,7 +75,7 @@ class BackupObjectStore
         try {
             $key = $this->manifestKey($manifest['backup_id']);
             $contents = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-            app(R2ObjectClient::class)->putString($key, $contents);
+            $this->disk()->put($key, $contents);
 
             if (! $this->disk()->exists($key) || $this->disk()->get($key) !== $contents) {
                 throw new BackupFailure('storage', true);
@@ -106,7 +108,13 @@ class BackupObjectStore
         try {
             $contents = $disk->get($key);
             $manifest = is_string($contents) ? json_decode($contents, true, 512, JSON_THROW_ON_ERROR) : null;
-        } catch (JsonException) {
+        } catch (JsonException $exception) {
+            Log::warning('Corrupted backup manifest skipped during JSON parsing.', [
+                'backup_id' => $backupId,
+                'manifest_key' => $key,
+                'error' => $exception->getMessage(),
+            ]);
+
             return null;
         } catch (Throwable) {
             throw new BackupFailure('storage', true);
@@ -139,17 +147,12 @@ class BackupObjectStore
 
     public function hasVerifiedBackupForDay(CarbonImmutable $day): bool
     {
+        $disk = $this->disk();
+
         foreach ($this->manifests() as $manifest) {
             if (CarbonImmutable::parse($manifest['completed_at'])->utc()->isSameDay($day)) {
-                try {
-                    if (
-                        $this->disk()->exists($manifest['artifact_key'])
-                        && $this->disk()->size($manifest['artifact_key']) === $manifest['size_bytes']
-                    ) {
-                        return true;
-                    }
-                } catch (Throwable) {
-                    throw new BackupFailure('storage', true);
+                if ($this->archiveMatchesManifest($manifest, $disk)) {
+                    return true;
                 }
             }
         }
@@ -232,15 +235,8 @@ class BackupObjectStore
         $verified = [];
 
         foreach ($this->manifests() as $manifest) {
-            try {
-                if (
-                    $disk->exists($manifest['artifact_key'])
-                    && $disk->size($manifest['artifact_key']) === $manifest['size_bytes']
-                ) {
-                    $verified[] = $manifest;
-                }
-            } catch (Throwable) {
-                throw new BackupFailure('storage', true);
+            if ($this->archiveMatchesManifest($manifest, $disk)) {
+                $verified[] = $manifest;
             }
         }
 
@@ -380,7 +376,11 @@ class BackupObjectStore
 
     private function disk(bool $restore = false): mixed
     {
-        return Storage::disk(config($restore ? 'backup.restore_disk' : 'backup.disk'));
+        $diskName = config($restore ? 'backup.restore_disk' : 'backup.disk');
+        $diskConfig = config("filesystems.disks.{$diskName}");
+        R2Endpoint::validate(is_array($diskConfig) ? ($diskConfig['endpoint'] ?? null) : null);
+
+        return Storage::disk($diskName);
     }
 
     /** @param resource $stream
@@ -411,5 +411,72 @@ class BackupObjectStore
         }
 
         return [$bytes, hash_final($context)];
+    }
+
+    private function archiveMatchesManifest(array $manifest, mixed $disk): bool
+    {
+        try {
+            $cacheKey = 'database-backup:verified-etag:'.$manifest['backup_id'];
+            $head = app(R2ObjectClient::class)->headObject($manifest['artifact_key']);
+
+            if ($head === null || $head['size_bytes'] !== $manifest['size_bytes']) {
+                Cache::forget($cacheKey);
+
+                return false;
+            }
+
+            $cachedEtag = Cache::get($cacheKey);
+
+            if (
+                is_array($cachedEtag)
+                && ($cachedEtag['sha256'] ?? null) === $manifest['sha256']
+                && is_string($cachedEtag['etag'] ?? null)
+                && hash_equals($cachedEtag['etag'], $head['etag'])
+            ) {
+                return true;
+            }
+
+            $stream = $disk->readStream($manifest['artifact_key']);
+
+            if (! is_resource($stream)) {
+                throw new BackupFailure('storage', true);
+            }
+
+            try {
+                [$bytes, $digest] = $this->hashStream($stream);
+            } finally {
+                fclose($stream);
+            }
+
+            if ($bytes !== $manifest['size_bytes'] || ! hash_equals($manifest['sha256'], $digest)) {
+                Cache::forget($cacheKey);
+
+                return false;
+            }
+
+            $currentHead = app(R2ObjectClient::class)->headObject($manifest['artifact_key']);
+
+            if (
+                $currentHead === null
+                || $currentHead['size_bytes'] !== $manifest['size_bytes']
+                || ! hash_equals($head['etag'], $currentHead['etag'])
+            ) {
+                Cache::forget($cacheKey);
+
+                return false;
+            }
+
+            Cache::put(
+                $cacheKey,
+                ['etag' => $currentHead['etag'], 'sha256' => $manifest['sha256']],
+                now()->addDays(max(1, (int) config('backup.retention_days', 30) + 1)),
+            );
+
+            return true;
+        } catch (BackupFailure $failure) {
+            throw $failure;
+        } catch (Throwable) {
+            throw new BackupFailure('storage', true);
+        }
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services\DatabaseBackup;
 
+use Aws\Exception\AwsException;
 use Aws\S3\MultipartUploader;
 use Aws\S3\S3Client;
 use Aws\S3\S3ClientInterface;
@@ -52,6 +53,34 @@ class R2ObjectClient
         }
     }
 
+    public function headObject(string $key): ?array
+    {
+        try {
+            $result = $this->client()->headObject([
+                'Bucket' => $this->bucket(),
+                'Key' => $key,
+            ]);
+            $sizeBytes = $result['ContentLength'] ?? null;
+            $etag = $result['ETag'] ?? null;
+
+            if (! is_int($sizeBytes) || ! is_string($etag) || $etag === '') {
+                throw new BackupFailure('storage', true);
+            }
+
+            return ['size_bytes' => $sizeBytes, 'etag' => trim($etag, '"')];
+        } catch (AwsException $exception) {
+            if ($exception->getStatusCode() === 404) {
+                return null;
+            }
+
+            throw new BackupFailure('storage', true);
+        } catch (BackupFailure $failure) {
+            throw $failure;
+        } catch (Throwable) {
+            throw new BackupFailure('storage', true);
+        }
+    }
+
     public static function putObjectArguments(string $bucket, string $key, mixed $body): array
     {
         return [
@@ -83,11 +112,13 @@ class R2ObjectClient
             throw new BackupFailure('configuration', false);
         }
 
+        $endpoint = R2Endpoint::validate($config['endpoint']);
+
         try {
             $this->client = new S3Client([
                 'version' => 'latest',
                 'region' => $config['region'],
-                'endpoint' => $config['endpoint'],
+                'endpoint' => $endpoint,
                 'use_path_style_endpoint' => $config['use_path_style_endpoint'] ?? false,
                 'credentials' => [
                     'key' => $config['key'],
