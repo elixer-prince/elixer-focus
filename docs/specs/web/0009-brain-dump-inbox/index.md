@@ -1,11 +1,11 @@
 # 0009. Brain dump inbox
 
-**Date**: 2026-11-26
-**Status**: Accepted
+**Date**: 2026-12-04
+**Status**: In Progress
 
 ## Summary
 
-The Brain dump page gives you a quick place to write unstructured thoughts when you feel overwhelmed. Thoughts stay separate from dated Journal notes and Tasks, and remain in the browser until account sync is designed. The first version uses the current app style and adds the missing page links to mobile navigation without redesigning the mobile menu.
+The Brain dump page gives you a quick place to write unstructured thoughts when you feel overwhelmed. Thoughts stay separate from dated Journal notes and Tasks, and remain in the browser until account sync is designed. The list shows the most recently edited thought first, so a thought you revisit and change rises back to the top. The page uses the current app style and adds the missing page links to mobile navigation without redesigning the mobile menu.
 
 ## Requirements
 
@@ -21,9 +21,9 @@ The Brain dump page gives you a quick place to write unstructured thoughts when 
 - **AC-2**: Desktop and mobile navigation show the same page links in the same order: Home (`/`), Journal (`/my/journal`), Brain dump (`/my/brain-dump`), Calendar (`/my/calendar`), Tasks (`/my/tasks`), and Profile (`/my/profile`). Brain dump appears after Journal. The mobile menu otherwise keeps its current appearance and behavior.
 - **AC-3**: Each saved thought is an independent `BrainDumpThought` with a unique ID, plain text content, creation and update timestamps, a latest mutation ID, and nullable `userId`. Records persist in a versioned Zustand store in the current browser profile and survive reloads. New records have `userId: null`; no account login or backend is required.
 - **AC-4**: The capture form has one multiline plain text field and an explicit Add button. Enter inserts a line break. The saved value is trimmed at its edges, keeps internal spaces and line breaks, has no per thought length limit, and cannot be empty or whitespace only. Duplicate text is allowed. A successful Add creates one thought, clears and refocuses the field, clears an active search, and makes the new thought visible at the top. A failed save keeps the draft available.
-- **AC-5**: The list loads all saved thoughts without pagination, shows full content and a relative creation time, and sorts by `createdAt` descending. Editing a thought does not change its position. With no saved thoughts, the page shows short guidance below the capture form.
-- **AC-6**: Once at least one thought exists, search filters as the user types using a case insensitive substring match against thought content. Leading and trailing query spaces are ignored, internal spaces are preserved, and result order remains unchanged. When no thought matches, the page explains that and offers a clear search action. Search is hidden when there are no saved thoughts.
-- **AC-7**: Each thought has an explicit Edit action. Editing replaces its text with an inline multiline field that grows to 8 visible lines before scrolling internally. Changes save after one second of inactivity and immediately when focus leaves the editor. There is no cancel action or success indicator. Empty edits are rejected, keep the editor open with accessible feedback, and leave the saved thought unchanged. A successful edit updates `updatedAt`, not `createdAt`. A thought remains visible while being edited, then the active search is applied again when editing ends.
+- **AC-5**: The list loads all saved thoughts without pagination, shows full content and a relative creation time, and sorts by `updatedAt` descending (most recently edited first), with ties broken by `createdAt` descending and then by `id` descending. Editing a thought moves it to the top of the list. With no saved thoughts, the page shows short guidance below the capture form.
+- **AC-6**: Once at least one thought exists, search filters as the user types using a case insensitive substring match against thought content. Leading and trailing query spaces are ignored, internal spaces are preserved, and result order follows the list order (most recently edited first). When no thought matches, the page explains that and offers a clear search action. Search is hidden when there are no saved thoughts.
+- **AC-7**: Each thought has an explicit Edit action. Editing replaces its text with an inline multiline field that grows to 8 visible lines before scrolling internally. Changes save after one second of inactivity and immediately when focus leaves the editor. There is no cancel action or success indicator. Empty edits are rejected, keep the editor open with accessible feedback, and leave the saved thought unchanged. A successful edit updates `updatedAt`, not `createdAt`, and moves the thought to the top of the list. A thought remains visible while being edited, then the active search is applied again when editing ends.
 - **AC-8**: Each thought has an explicit Delete action. It opens the shared Modal with a short preview and Cancel and Delete actions. Cancel leaves the thought unchanged; confirming permanently deletes it, with no archive or undo. A failed delete leaves the thought in the list and reports the error.
 - **AC-9**: On browsers with Web Locks and `BroadcastChannel`, all writes go through a feature owned coordinator. It serializes commands, reads the latest persisted state, persists changes before updating stores or broadcasting, and keeps supported same origin tabs in sync. Each edit carries an `updatedAt` timestamp and stable command ID. A repeated command ID is ignored, an edit with an older timestamp is ignored, and equal timestamps are resolved by the lexicographically greater command ID. An edit that loses is reported as superseded and the editor shows the latest saved text with a brief notice. If the coordinating tab closes while a write awaits its result, retrying the pending action cannot replace a newer edit. Edits are not merged.
 - **AC-10**: If another tab deletes a thought while it is being edited, the current tab keeps the draft and explains that the saved thought was removed. The user can save the draft as a new thought with a fresh ID or discard it. An edit never silently recreates the deleted thought.
@@ -66,7 +66,7 @@ Persist `thoughts: BrainDumpThought[]` under the `brain-dump-storage` key with t
 | --- | --- | --- |
 | No record | Add nonblank text | Trim edges, create one record, persist it, then show it in the list. |
 | Saved thought | Select Edit | Show an inline draft. The saved record remains the source of truth until a write succeeds. |
-| Editing draft | One second pause or focus leaves | Save nonblank text and update `updatedAt`. Keep `createdAt` and list position unchanged. |
+| Editing draft | One second pause or focus leaves | Save nonblank text and update `updatedAt`. Keep `createdAt` unchanged and move the thought to the top of the list. |
 | Editing draft | Text becomes blank | Keep the saved record unchanged, show validation, and keep the editor open. |
 | Saved thought | Select Delete | Open a confirmation modal. Cancel returns to the saved thought; confirm removes it permanently. |
 | Editing draft | Another tab deletes the record | Keep an orphan draft with a notice. The user can save it as a new thought or discard it. |
@@ -81,12 +81,12 @@ There are no HTTP endpoints. Reads come from the feature store, and all writes u
 
 | Local action | Method | Key inputs | Key outputs | Auth | Key errors |
 | --- | --- | --- | --- | --- | --- |
-| `readThoughts` | Read | None | `ready` with records ordered by `createdAt` descending, or a read error state | None, current browser profile | Local storage read or parse failure |
+| `readThoughts` | Read | None | `ready` with records ordered by `updatedAt` descending (ties by `createdAt` descending, then `id` descending), or a read error state | None, current browser profile | Local storage read or parse failure |
 | `retryReadThoughts` | Retry | None | Same `ready` or read error result as `readThoughts` | None, current browser profile | Local storage unavailable or malformed data |
 | `addThought` | Create | `content: string`; stable thought ID and command ID | New `BrainDumpThought` and command result | None, current browser profile | Empty content, local storage write failure |
 | `updateThought` | Update | `id: string`, `content: string`, `updatedAt: number`, stable command ID | Updated, superseded, already applied, or deleted elsewhere result | None, current browser profile | Empty content, record deleted elsewhere, local storage write failure |
 | `deleteThought` | Delete | `id: string`, stable command ID | Updated thought list and command result | None, current browser profile | Local storage write failure |
-| Search | Local read | `searchQuery: string` | Matching thoughts in creation order | None, current browser profile | No matches, shown as an empty state |
+| Search | Local read | `searchQuery: string` | Matching thoughts in list order (most recently edited first) | None, current browser profile | No matches, shown as an empty state |
 
 Search is derived in the page and is not persisted. A draft deleted in another tab uses `addThought` with a new UUID if the user chooses Save as new. No account authorization, API version, backend endpoint, or external provider is part of this feature.
 
@@ -100,7 +100,7 @@ Search is derived in the page and is not persisted. A draft deleted in another t
 | Edit a thought | New `content`, `updatedAt`, and `lastMutationId` | Inline draft, `getCurrentTimestamp()` when the command is created, and its stable command ID |
 | Retry a read | Ready records or read error state | The same `brain-dump-storage` value; a failed parse never substitutes an empty list |
 | Own a thought | `userId` | `null` until a separate account sync design provides the signed in user's ID |
-| Order the list | Creation order | `createdAt`, descending; edits do not change it |
+| Order the list | List order | `updatedAt`, descending; ties broken by `createdAt`, descending, then `id`, descending; editing a thought moves it to the top |
 | Show capture time | Relative time label | `formatRelativeTime(createdAt)` |
 | Filter the list | Search query and matches | Local input state, trimmed at the edges, lowercased, and matched as a substring against `content` |
 | Show sync notice | Coordination availability | Feature coordinator checks for Web Locks and `BroadcastChannel` |
@@ -110,7 +110,8 @@ Search is derived in the page and is not persisted. A draft deleted in another t
 **Key invariants**:
 
 - A thought has a unique ID and one nonblank text body. Duplicate bodies are valid separate captures.
-- `createdAt` does not change after creation. A successful edit updates `updatedAt` and leaves the thought in its original list position.
+- `createdAt` does not change after creation. A successful edit updates `updatedAt` and moves the thought to the top of the list. The list is ordered by `updatedAt` descending, with ties broken by `createdAt` descending and then by `id` descending.
+- The reorder applies only after the coordinator accepts the edit. A superseded edit refreshes to the latest saved text and the list reflects the latest accepted `updatedAt` order, so a thought never keeps a position that no accepted state justifies.
 - `userId` remains null until account ownership is designed. Local thoughts are not synced to a server or another device.
 - Add, edit, and delete read the latest persisted state under the feature lock, persist before store updates and broadcasts, and process one command at a time.
 - Every dispatched write has a stable command ID. Add also has a stable thought ID, so a retry after coordinator handoff cannot create a second record. An edit stores its latest command ID and timestamp on the thought. Repeating that ID is a no op, an older timestamp cannot replace a newer edit, and equal timestamps use the lexicographically greater command ID. Delete by ID is safe to repeat. The system does not merge text.
@@ -128,7 +129,7 @@ Thoughts are private to the current browser profile. No sign in is required, no 
 
 - Happy path: capture two thoughts, reload, and confirm both remain in creation order with full text and relative times; verifies **AC-3**, **AC-4**, and **AC-5**.
 - Validation and search: reject whitespace only input, preserve inner line breaks, allow duplicate text, filter case insensitively, trim query edges, clear a no matches state, and clear search after a successful Add; verifies **AC-4** and **AC-6**.
-- Edit and delete: autosave after the pause and on blur, keep blank edits open without changing saved content, preserve creation order, cancel a delete, and permanently remove a confirmed delete; verifies **AC-5**, **AC-7**, and **AC-8**.
+- Edit and delete: autosave after the pause and on blur, keep blank edits open without changing saved content, move an edited thought to the top of the list, cancel a delete, and permanently remove a confirmed delete; verifies **AC-5**, **AC-7**, and **AC-8**.
 - Cross tab behavior: create, edit, and delete from two tabs; confirm persist before broadcast, the latest timestamped edit wins, retry after coordinator handoff does not duplicate or overwrite a newer edit, and a remotely deleted edit remains available to save as new; verifies **AC-9** and **AC-10**.
 - Retry and conflict behavior: replay an Add and an edit after coordinator handoff, confirm no duplicate record or stale edit, and verify equal timestamp ties use the lexicographically greater command ID; verifies **AC-3** and **AC-9**.
 - Storage behavior: simulate localStorage read, parse, and write errors; confirm the read error blocks writes without replacing stored data, while write errors preserve the draft and do not appear saved; verifies **AC-11** and **AC-12**.
@@ -143,6 +144,7 @@ Follow the Skateboard approach by first shipping the smallest usable whole: a re
 2. [x] Wire the `/my/brain-dump` route and build the current style page with capture, empty guidance, full ordered list, relative times, and permanent delete confirmation. Update desktop and mobile navigation so both use the same ordered page links, and test the route and link list. Satisfies **AC-1**, **AC-2**, **AC-4**, **AC-5**, **AC-8**, and **AC-14**.
 3. [x] Add live client side search, inline autosaving edits, blank validation, and the search and edit empty states. Cover debounce, blur, focus, and filtering behavior in component tests. Satisfies **AC-6**, **AC-7**, and **AC-14**.
 4. [x] Add remote deletion draft recovery, local storage write failure handling, single tab warning behavior, and the cross tab handoff and retry cases. Run the focused feature tests and verify no server requests are made. Satisfies **AC-9**, **AC-10**, **AC-12**, **AC-13**, and **AC-14**.
+5. [x] Order the list by `updatedAt` descending (ties by `createdAt` descending, then `id` descending) so an edited thought moves to the top; update the shared sort helper, the read and search order, and the focused coordinator and component tests. Satisfies **AC-5**, **AC-6**, and **AC-7**.
 
 ## Consequences
 
@@ -161,6 +163,7 @@ Follow the Skateboard approach by first shipping the smallest usable whole: a re
 - The latest timestamped edit wins without merging. A simultaneous tie uses command ID order, so one tab can replace another tab's text.
 - A malformed stored value blocks the inbox until it can be read or repaired. The first version preserves the raw value but has no in app repair tool.
 - Loading every thought keeps the first version simple but may need pagination or virtualization if actual use grows.
+- Ordering by `updatedAt` means a thought jumps to the top the moment you edit it, which can be surprising when you are reading an older thought and change a word.
 
 **Neutral**:
 
@@ -172,4 +175,5 @@ Follow the Skateboard approach by first shipping the smallest usable whole: a re
 - [ ] Design the broader mobile navigation appearance and behavior as a separate feature. This spec only adds the missing page links and aligns their order.
 - [ ] Design account sync and a safe migration for browser local thoughts before assigning `userId` or sending text to the backend.
 - [ ] Revisit IndexedDB if localStorage quota errors or observed collection size justify a different storage layer.
+- [ ] Consider a small visible cue for the edit based order, such as an edited marker when `updatedAt` is newer than `createdAt` or a sorted by last edited label, so a thought that rises to the top has a visible reason. This is a separate feature; the ordering change ships without it.
 - [x] Coordinate the `/my/` URL structure for personal pages with this `/my/brain-dump` route. Spec [0012](../0012-personal-url-structure.md) defines the canonical paths and legacy redirects.

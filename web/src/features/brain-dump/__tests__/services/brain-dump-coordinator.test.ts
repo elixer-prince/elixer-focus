@@ -140,7 +140,7 @@ describe("brain dump command rules", () => {
     ).toEqual({ success: false, error: "Thought cannot be empty." });
   });
 
-  it("keeps creation order and resolves equal time edits by command ID", () => {
+  it("moves an edited thought to the top and resolves equal time edits by command ID", () => {
     const thought = makeThought();
     const update: BrainDumpCommand = {
       type: "update",
@@ -168,6 +168,45 @@ describe("brain dump command rules", () => {
       thought: { content: "Newest text" },
     });
     expect(superseded.changed).toBe(false);
+  });
+
+  it("orders by updatedAt then createdAt then id descending", () => {
+    const older = makeThought({
+      id: "thought-a",
+      createdAt: 100,
+      updatedAt: 100,
+    });
+    const newerEdit = makeThought({
+      id: "thought-b",
+      createdAt: 200,
+      updatedAt: 300,
+    });
+    const tieCreated = makeThought({
+      id: "thought-c",
+      createdAt: 200,
+      updatedAt: 300,
+    });
+    const tieId = makeThought({
+      id: "thought-d",
+      createdAt: 200,
+      updatedAt: 300,
+    });
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        state: { thoughts: [older, newerEdit, tieCreated, tieId] },
+        version: 1,
+      }),
+    );
+
+    expect(readBrainDumpThoughts()).toEqual({ success: true });
+    expect(useBrainDumpStore.getState().thoughts.map(({ id }) => id)).toEqual([
+      "thought-d",
+      "thought-c",
+      "thought-b",
+      "thought-a",
+    ]);
   });
 
   it("does not recreate a thought deleted in another tab", () => {

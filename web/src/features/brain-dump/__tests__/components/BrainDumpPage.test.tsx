@@ -151,6 +151,78 @@ describe("BrainDumpPage", () => {
     expect(search).toHaveFocus();
   });
 
+  it("ticks the relative time label while the page stays open", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-04T12:00:00Z"));
+    const createdAt = Date.now() - 2 * 60 * 1000;
+    seedThoughts([makeThought({ createdAt, updatedAt: createdAt })]);
+    render(<BrainDumpPage />);
+
+    expect(screen.getByText("2m ago")).toBeInTheDocument();
+
+    await act(async () => {
+      vi.advanceTimersByTime(2 * 60 * 1000);
+    });
+
+    expect(screen.getByText("4m ago")).toBeInTheDocument();
+  });
+
+  it("keeps a thought in place during the mid edit autosave and moves it to the top after editing ends", async () => {
+    const older = makeThought({
+      id: "thought-a",
+      content: "Older thought",
+      createdAt: 100,
+      updatedAt: 100,
+    });
+    const newer = makeThought({
+      id: "thought-b",
+      content: "Newer thought",
+      createdAt: 200,
+      updatedAt: 200,
+    });
+    seedThoughts([newer, older]);
+    vi.useFakeTimers();
+    render(<BrainDumpPage />);
+
+    const isBefore = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect(
+      isBefore(
+        screen.getByText("Newer thought"),
+        screen.getByText("Older thought"),
+      ),
+    ).toBe(true);
+
+    const editButtons = screen.getAllByRole("button", { name: "Edit" });
+    fireEvent.click(editButtons[1]);
+    const editor = screen.getByRole("textbox", { name: "Edit thought" });
+    fireEvent.change(editor, { target: { value: "Older thought edited" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+
+    expect(screen.getByText("Older thought edited")).toBeVisible();
+    expect(
+      isBefore(
+        screen.getByText("Newer thought"),
+        screen.getByText("Older thought edited"),
+      ),
+    ).toBe(true);
+
+    await act(async () => {
+      fireEvent.blur(editor);
+      await Promise.resolve();
+    });
+
+    expect(
+      isBefore(
+        screen.getByText("Older thought edited"),
+        screen.getByText("Newer thought"),
+      ),
+    ).toBe(true);
+  });
+
   it("keeps blank edits open and ties validation to the editor", () => {
     const thought = makeThought();
     seedThoughts([thought]);

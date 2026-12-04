@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import type { BrainDumpThought } from "@/features/brain-dump/types/brain-dump";
 import { formatRelativeTime } from "@/utils/date";
 
@@ -64,12 +64,27 @@ const ThoughtCard = ({
       {!isEditing && thought && (
         <>
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-            <time
-              className="text-base-content/60 text-sm"
-              dateTime={new Date(thought.createdAt).toISOString()}
-            >
-              {formatRelativeTime(thought.createdAt)}
-            </time>
+            <div className="flex items-start gap-2">
+              <time
+                className="text-base-content/60 text-sm"
+                dateTime={new Date(thought.createdAt).toISOString()}
+                title={new Date(thought.createdAt).toLocaleString()}
+              >
+                {formatRelativeTime(thought.createdAt)}
+              </time>
+              {thought.updatedAt > thought.createdAt && (
+                <Badge
+                  color="secondary"
+                  size="sm"
+                  title={`Edited ${new Date(thought.updatedAt).toLocaleString()}`}
+                >
+                  Edited{" "}
+                  <time dateTime={new Date(thought.updatedAt).toISOString()}>
+                    {formatRelativeTime(thought.updatedAt)}
+                  </time>
+                </Badge>
+              )}
+            </div>
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
@@ -107,6 +122,7 @@ const ThoughtCard = ({
             <time
               className="text-base-content/60 block text-sm"
               dateTime={new Date(thought.createdAt).toISOString()}
+              title={new Date(thought.createdAt).toLocaleString()}
             >
               {formatRelativeTime(thought.createdAt)}
             </time>

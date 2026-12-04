@@ -48,7 +48,9 @@ const BrainDumpPage = () => {
   );
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
+  const [, setNow] = useState(Date.now());
   const editTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const displayOrderRef = useRef<string[] | null>(null);
   const captureRef = useRef<HTMLTextAreaElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
 
@@ -66,6 +68,11 @@ const BrainDumpPage = () => {
     },
     [],
   );
+
+  useEffect(() => {
+    const intervalId = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(intervalId);
+  }, []);
 
   const clearEditTimer = useCallback((id: string) => {
     const timer = editTimers.current.get(id);
@@ -259,7 +266,29 @@ const BrainDumpPage = () => {
   };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const visibleThoughts = thoughts.filter(
+  const editingCount = Object.keys(editingDrafts).length;
+  if (editingCount > 0 && displayOrderRef.current === null) {
+    displayOrderRef.current = thoughts.map((thought) => thought.id);
+  } else if (editingCount === 0 && displayOrderRef.current !== null) {
+    displayOrderRef.current = null;
+  }
+  const orderedThoughts = (() => {
+    const order = displayOrderRef.current;
+    if (!order) return thoughts;
+    const byId = new Map(thoughts.map((thought) => [thought.id, thought]));
+    const pinned: BrainDumpThought[] = [];
+    const seen = new Set<string>();
+    for (const id of order) {
+      const thought = byId.get(id);
+      if (thought) {
+        pinned.push(thought);
+        seen.add(id);
+      }
+    }
+    const added = thoughts.filter((thought) => !seen.has(thought.id));
+    return [...added, ...pinned];
+  })();
+  const visibleThoughts = orderedThoughts.filter(
     (thought) =>
       editingDrafts[thought.id] ||
       !normalizedQuery ||

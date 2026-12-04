@@ -70,7 +70,12 @@ const validateThought = (value: unknown): BrainDumpThought => {
 };
 
 const sortThoughts = (thoughts: BrainDumpThought[]) =>
-  [...thoughts].sort((a, b) => b.createdAt - a.createdAt);
+  [...thoughts].sort(
+    (a, b) =>
+      b.updatedAt - a.updatedAt ||
+      b.createdAt - a.createdAt ||
+      b.id.localeCompare(a.id),
+  );
 
 export const readStoredBrainDumpThoughts = (): BrainDumpThought[] => {
   const raw = localStorage.getItem(STORAGE_KEY);

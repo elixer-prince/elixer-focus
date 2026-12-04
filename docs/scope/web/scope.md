@@ -48,7 +48,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 10  | Journal                            | Slice 3 (pages)       | done        |
 | 11  | Profile                            | Slice 3 (pages)       | done        |
 | 12  | Calendar                           | Slice 3 (pages)       | done        |
-| 13  | Brain dump (Bin)                   | Slice 3 (pages)       | done        |
+| 13  | Brain dump (Bin)                   | Slice 3 (pages)       | in-progress |
+| 52 | Brain dump edited timestamps | Slice 3 (pages) | done |
 | 48  | Mobile navigation redesign         | Slice 3 (pages)       | done        |
 | 49  | Personal URL structure             | Slice 3 (pages)       | done        |
 | 19  | Subtasks (nested)                  | Slice 3 (pages)       | done        |
@@ -477,7 +478,7 @@ Sleep integration depends on Sleep Schedule feature 47 and its contract in [spec
 
 code in `web/src/app/routes/my/Calendar.tsx`
 
-### 13. Brain dump (Bin) · done
+### 13. Brain dump (Bin) · in-progress
 
 Placeholder route; implement a brain dump inbox for quick capture.
 
@@ -490,8 +491,24 @@ Placeholder route; implement a brain dump inbox for quick capture.
   - [x] Build the route, capture and list flow, delete confirmation, and matching desktop and mobile links (AC-1, AC-2, AC-4, AC-5, AC-8, AC-14)
   - [x] Add live search and inline autosaving edits (AC-6, AC-7, AC-14)
   - [x] Complete cross tab conflict and remote deletion recovery behavior (AC-9, AC-10, AC-12, AC-13)
+  - [x] Order the list by updatedAt descending so an edited thought moves to the top (AC-5, AC-6, AC-7)
 
 code in `web/src/app/routes/my/BrainDump.tsx`
+
+### 52. Brain dump edited timestamps · done · from spec 0015
+
+Show a created time on each thought and, once it has been edited, an `Edited` badge with a relative edited time that ages; hovering either time reveals the exact date and time.
+
+**Done when:** an edited thought shows an edited badge with recency, and both times reveal exact values.
+
+- [x] Design it (spec): `/architect brain dump edited timestamps`
+      Spec: [0015](../../specs/web/0015-brain-dump-edited-timestamps.md)
+- [x] Build it: `/develop brain dump edited timestamps`
+  - [x] Show the created time with an exact hover value (AC-1, AC-5)
+  - [x] Add the aging `Edited` badge when updatedAt is newer than createdAt (AC-2, AC-3, AC-5)
+  - [x] Keep the editor header on the created time and add component tests (AC-1, AC-2, AC-3, AC-4, AC-5)
+
+code in `web/src/features/brain-dump/components/ThoughtCard.tsx`
 
 ### 48. Mobile navigation redesign · done · from spec 0010
 
