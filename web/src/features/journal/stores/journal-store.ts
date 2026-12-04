@@ -21,10 +21,11 @@ type JournalActions = {
     content: string,
     noteType: "quick" | "reflection",
     sessionId?: string | null,
+    mood?: string | null,
   ) => JournalNote;
   updateNote: (
     noteId: string,
-    updates: { title?: string; content?: string },
+    updates: { title?: string; content?: string; mood?: string | null },
   ) => void;
   deleteNote: (noteId: string) => void;
   getStreak: () => number;
@@ -83,6 +84,7 @@ export const useJournalStore = create<JournalStore>()(
         content,
         noteType,
         sessionId = null,
+        mood = null,
       ) => {
         if (noteType === "reflection" && sessionId) {
           const existing = get().notes.find(
@@ -99,6 +101,7 @@ export const useJournalStore = create<JournalStore>()(
           userId: null,
           title,
           content,
+          mood,
           sessionId,
           noteType,
           createdAt: now,
@@ -116,6 +119,7 @@ export const useJournalStore = create<JournalStore>()(
           if (note) {
             if (updates.title !== undefined) note.title = updates.title;
             if (updates.content !== undefined) note.content = updates.content;
+            if (updates.mood !== undefined) note.mood = updates.mood;
             note.updatedAt = getCurrentTimestamp();
           }
         });

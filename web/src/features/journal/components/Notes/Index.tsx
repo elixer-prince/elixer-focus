@@ -203,6 +203,7 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
                 <div className="mb-2 flex items-start justify-between">
                   <div className="flex-1">
                     <h4 className="text-base-content font-medium">
+                      {note.mood && <span className="mr-2">{note.mood}</span>}
                       {note.title}
                     </h4>
                     <div className="mt-1 flex items-center gap-2">

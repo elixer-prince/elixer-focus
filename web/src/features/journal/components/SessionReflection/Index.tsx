@@ -27,6 +27,7 @@ const SessionReflection = ({
   const reflection = useReflectionDraft();
   const trackedIntervals = useTrackedIntervals();
   const [localReflection, setLocalReflection] = useState(reflection);
+  const [localMood, setLocalMood] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
 
   const overrunInterval = trackedIntervals.find(
@@ -56,16 +57,16 @@ const SessionReflection = ({
 
   const handleSave = () => {
     if (localReflection.trim()) {
-      requestReflectionResolution(session.id, localReflection, true);
+      requestReflectionResolution(session.id, localReflection, true, localMood);
       toast.success("Reflection saved to journal");
     } else {
-      requestReflectionResolution(session.id, "", false);
+      requestReflectionResolution(session.id, "", false, localMood);
     }
     onClose();
   };
 
   const handleSkip = () => {
-    requestReflectionResolution(session.id, localReflection, false);
+    requestReflectionResolution(session.id, localReflection, false, localMood);
     onClose();
   };
 
@@ -128,6 +129,22 @@ const SessionReflection = ({
             </p>
           </div>
         )}
+
+        <div className="mb-3 flex flex-wrap gap-2">
+          {["😊", "😐", "😔", "😤", "😴", "🎯", "🔥", "✨"].map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              aria-label={`Mood ${emoji}`}
+              onClick={() => setLocalMood(emoji)}
+              className={`rounded-lg p-2 text-xl transition ${
+                localMood === emoji ? "bg-primary/20" : "hover:bg-base-200"
+              }`}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
 
         <textarea
           className="textarea textarea-bordered textarea-primary mb-4 w-full"
