@@ -157,6 +157,12 @@ MCP servers: Laravel Boost (recommended)
 - [web/src/features/calendar/AGENTS.md](web/src/features/calendar/AGENTS.md): Calendar planning, recurrence, and persistence conventions.
 - [web/src/features/tasks/AGENTS.md](web/src/features/tasks/AGENTS.md): Task matrix, subtasks, due dates, and completion archive conventions.
 - [web/src/features/brain-dump/AGENTS.md](web/src/features/brain-dump/AGENTS.md): Brain dump capture, local persistence, search, editing, and cross tab coordination.
+- [web/src/features/music-player/AGENTS.md](web/src/features/music-player/AGENTS.md): Music player store versioning, default song merging, and YouTube autoplay handling.
+- [web/src/features/settings/theme/AGENTS.md](web/src/features/settings/theme/AGENTS.md): Theme settings page, theme registry source, and selection behavior.
+- [web/src/features/settings/timer/AGENTS.md](web/src/features/settings/timer/AGENTS.md): Timer settings drafts, validation, coordinator writes, and idle only auto apply.
+- [web/src/features/countdown-timer/AGENTS.md](web/src/features/countdown-timer/AGENTS.md): Countdown timer coordinator, session stores, tab throttling, notifications, and focus ring conventions.
+- [web/src/features/journal/AGENTS.md](web/src/features/journal/AGENTS.md): Journal entries, notes, Markdown editor, reflection modal, and streak conventions.
+- [web/src/features/ui/navigation/AGENTS.md](web/src/features/ui/navigation/AGENTS.md): Navigation link sources, mobile drawer, and z index layering.
 - [web/AGENTS.md](web/AGENTS.md): Web workspace React, composition, and interface guidance.
 - [web/src/features/auth/AGENTS.md](web/src/features/auth/AGENTS.md): Web auth state, API, and token storage boundaries.
 - [web/src/features/profile/AGENTS.md](web/src/features/profile/AGENTS.md): Profile store, calculation, component, and test conventions.
