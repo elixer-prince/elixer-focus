@@ -15,12 +15,16 @@ export type BrainDumpStoreState = {
   readStatus: BrainDumpReadStatus;
   readError: string | null;
   crossTabSupported: boolean;
+  captureDraft: string;
 };
 
 const persistenceOptions = createPersistOptions<BrainDumpStoreState>({
   name: "brain-dump-storage",
   version: 1,
-  partialize: (state) => ({ thoughts: state.thoughts }),
+  partialize: (state) => ({
+    thoughts: state.thoughts,
+    captureDraft: state.captureDraft,
+  }),
   migrate: simpleMigrate<BrainDumpStoreState>,
 });
 
@@ -35,6 +39,7 @@ export const useBrainDumpStore = create<BrainDumpStoreState>()(
         readStatus: "loading",
         readError: null,
         crossTabSupported: false,
+        captureDraft: "",
       }),
     ),
     {
@@ -72,3 +77,10 @@ export const useBrainDumpReadError = () =>
 
 export const useBrainDumpCrossTabSupported = () =>
   useBrainDumpStore((state) => state.crossTabSupported);
+
+export const useBrainDumpCaptureDraft = () =>
+  useBrainDumpStore((state) => state.captureDraft);
+
+export const setBrainDumpCaptureDraft = (draft: string) => {
+  useBrainDumpStore.setState({ captureDraft: draft });
+};

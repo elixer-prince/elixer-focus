@@ -143,6 +143,8 @@ export {
   useBrainDumpReadStatus,
   useBrainDumpReadError,
   useBrainDumpCrossTabSupported,
+  useBrainDumpCaptureDraft,
+  setBrainDumpCaptureDraft,
 } from "@/features/brain-dump/stores/brain-dump-store";
 export {
   startBrainDumpCoordinator,

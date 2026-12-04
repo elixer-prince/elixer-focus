@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui";
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { useBrainDumpCaptureDraft, setBrainDumpCaptureDraft } from "@/stores";
 
 type ThoughtCaptureProps = {
   canSave: boolean;
@@ -9,7 +10,7 @@ type ThoughtCaptureProps = {
 
 const ThoughtCapture = forwardRef<HTMLTextAreaElement, ThoughtCaptureProps>(
   ({ canSave, onAdd, onAdded }, ref) => {
-    const [content, setContent] = useState("");
+    const content = useBrainDumpCaptureDraft();
     const [error, setError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -33,13 +34,18 @@ const ThoughtCapture = forwardRef<HTMLTextAreaElement, ThoughtCaptureProps>(
       setIsSaving(true);
       try {
         if (await onAdd(content)) {
-          setContent("");
+          setBrainDumpCaptureDraft("");
           onAdded();
           textareaRef.current?.focus();
         }
       } finally {
         setIsSaving(false);
       }
+    };
+
+    const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+      setError(null);
+      setBrainDumpCaptureDraft(event.target.value);
     };
 
     const describedBy = error
@@ -61,10 +67,7 @@ const ThoughtCapture = forwardRef<HTMLTextAreaElement, ThoughtCaptureProps>(
             name="thought"
             rows={4}
             value={content}
-            onChange={(event) => {
-              setContent(event.target.value);
-              setError(null);
-            }}
+            onChange={handleChange}
             aria-invalid={Boolean(error)}
             aria-describedby={describedBy}
             autoComplete="off"
