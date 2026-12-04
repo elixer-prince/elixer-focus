@@ -51,6 +51,12 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
       ? notes
       : notes.filter((note) => note.noteType === noteFilter);
 
+  const noteCounts = {
+    all: notes.length,
+    reflection: notes.filter((n) => n.noteType === "reflection").length,
+    quick: notes.filter((n) => n.noteType === "quick").length,
+  };
+
   const handleCreateNote = () => {
     if (!entry || !newTitle.trim()) return;
     createNote(entry.id, newTitle.trim(), newContent.trim(), "quick");
@@ -113,6 +119,9 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
             onClick={() => setNoteFilter(value)}
           >
             {label}
+            <span className="ml-2 text-xs opacity-70">
+              ({noteCounts[value]})
+            </span>
           </Button>
         ))}
       </div>

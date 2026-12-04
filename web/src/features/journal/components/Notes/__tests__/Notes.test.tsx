@@ -209,18 +209,20 @@ describe("Notes component", () => {
     expect(screen.getByText("Test Note")).toBeInTheDocument();
     expect(screen.getByText("Reflection note")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Reflection notes" }));
+    await user.click(
+      screen.getByRole("button", { name: /Reflection notes\(/ }),
+    );
 
     expect(screen.getByText("Reflection note")).toBeInTheDocument();
     expect(screen.queryByText("Test Note")).not.toBeInTheDocument();
     expect(screen.getByText("Notes (1)")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Quick notes" }));
+    await user.click(screen.getByRole("button", { name: /Quick notes\(/ }));
 
     expect(screen.getByText("Test Note")).toBeInTheDocument();
     expect(screen.queryByText("Reflection note")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "All notes" }));
+    await user.click(screen.getByRole("button", { name: /All notes\(/ }));
 
     expect(screen.getByText("Test Note")).toBeInTheDocument();
     expect(screen.getByText("Reflection note")).toBeInTheDocument();
@@ -230,7 +232,9 @@ describe("Notes component", () => {
     const user = userEvent.setup();
     renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />);
 
-    await user.click(screen.getByRole("button", { name: "Reflection notes" }));
+    await user.click(
+      screen.getByRole("button", { name: /Reflection notes\(/ }),
+    );
 
     expect(
       screen.getByText("No reflection notes for this day."),
