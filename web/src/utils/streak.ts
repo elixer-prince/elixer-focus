@@ -17,14 +17,22 @@ export const calculateFocusSessionStreak = (sessions: CompletedSession[]) => {
 
   if (focusDays.size === 0) return 0;
 
-  let mostRecentDay = -Infinity;
-  for (const day of focusDays) {
-    mostRecentDay = Math.max(mostRecentDay, day);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  let currentDay: Date;
+  if (focusDays.has(today.getTime())) {
+    currentDay = today;
+  } else if (focusDays.has(yesterday.getTime())) {
+    currentDay = yesterday;
+  } else {
+    return 0;
   }
 
-  const currentDay = new Date(mostRecentDay);
   let streak = 0;
-
   while (focusDays.has(currentDay.getTime())) {
     streak++;
     currentDay.setDate(currentDay.getDate() - 1);

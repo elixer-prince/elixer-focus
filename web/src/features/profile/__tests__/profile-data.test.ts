@@ -29,12 +29,19 @@ const createTask = (
   completedAt,
 });
 
+const dayStart = (offsetFromToday: number) => {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + offsetFromToday);
+  return date.getTime();
+};
+
 describe("profile data", () => {
   it("AC-2, AC-8: calculates focus hours and completed tasks from store data", () => {
     const sessions = [
-      createSession("focus-1", "Focus", 1, 3600),
-      createSession("focus-2", "Focus", 2, 1800),
-      createSession("break", "Short Break", 3, 900),
+      createSession("focus-1", "Focus", dayStart(0), 3600),
+      createSession("focus-2", "Focus", dayStart(0) + 1, 1800),
+      createSession("break", "Short Break", dayStart(0) + 2, 900),
     ];
     const tasks = [
       createTask("done-1", true),
@@ -49,29 +56,29 @@ describe("profile data", () => {
     });
   });
 
-  it("AC-2: counts consecutive local days from the most recent focus day", () => {
+  it("AC-2: counts consecutive local days ending today", () => {
     const sessions = [
-      createSession("day-1", "Focus", new Date(2026, 0, 1, 9).getTime()),
-      createSession("day-3", "Focus", new Date(2026, 0, 3, 9).getTime()),
-      createSession("day-4", "Focus", new Date(2026, 0, 4, 9).getTime()),
-      createSession("break", "Short Break", new Date(2026, 0, 5, 9).getTime()),
+      createSession("day-1", "Focus", dayStart(-1)),
+      createSession("day-2", "Focus", dayStart(0)),
+      createSession("break", "Short Break", dayStart(0) + 1),
     ];
 
     expect(calculateCurrentStreak(sessions)).toBe(2);
   });
 
+  it("AC-2: resets to zero when the most recent focus day is older than yesterday", () => {
+    const sessions = [
+      createSession("day-2", "Focus", dayStart(-2)),
+      createSession("day-3", "Focus", dayStart(-3)),
+    ];
+
+    expect(calculateCurrentStreak(sessions)).toBe(0);
+  });
+
   it("AC-2: counts sessions on either side of local midnight separately", () => {
     const sessions = [
-      createSession(
-        "before-midnight",
-        "Focus",
-        new Date(2026, 0, 1, 23, 59).getTime(),
-      ),
-      createSession(
-        "after-midnight",
-        "Focus",
-        new Date(2026, 0, 2, 0, 1).getTime(),
-      ),
+      createSession("before-midnight", "Focus", dayStart(-1) + 23 * 3600_000),
+      createSession("after-midnight", "Focus", dayStart(0)),
     ];
 
     expect(calculateCurrentStreak(sessions)).toBe(2);
@@ -80,7 +87,7 @@ describe("profile data", () => {
   it("AC-2: returns a zero streak when there are no focus sessions", () => {
     expect(
       calculateCurrentStreak([
-        createSession("break", "Long Break", new Date(2026, 0, 1).getTime()),
+        createSession("break", "Long Break", dayStart(0)),
       ]),
     ).toBe(0);
     expect(calculateCurrentStreak([])).toBe(0);
