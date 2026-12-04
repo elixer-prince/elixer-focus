@@ -1,14 +1,35 @@
-import { allThemes } from "@/config/themes";
+import { allThemes, type ThemeInfo } from "@/config/themes";
 import ThemeLabel from "@/features/settings/theme/components/ThemeLabel";
 import { useState } from "react";
 import toast from "react-hot-toast";
 
+type ThemeGroup = {
+  key: "default" | "premium";
+  label: string;
+  themes: ThemeInfo[];
+};
+
+const groupThemes = (themes: ThemeInfo[]): ThemeGroup[] => [
+  {
+    key: "default",
+    label: "Default themes",
+    themes: themes.filter((theme) => theme.category !== "premium"),
+  },
+  {
+    key: "premium",
+    label: "Premium themes",
+    themes: themes.filter((theme) => theme.category === "premium"),
+  },
+];
+
 const ThemeSettings = () => {
   const [searchQuery, setSearchQuery] = useState("");
 
-  const filteredThemes = allThemes.filter((theme) =>
+  const allFiltered = allThemes.filter((theme) =>
     theme.label.toLowerCase().includes(searchQuery.toLowerCase()),
   );
+
+  const groups = groupThemes(allFiltered);
 
   const handleThemeChange = (themeName: string) => {
     toast.success(`Theme changed to ${themeName}`);
@@ -49,7 +70,7 @@ const ThemeSettings = () => {
         />
       </div>
 
-      {filteredThemes.length === 0 ? (
+      {groups.every((group) => group.themes.length === 0) ? (
         <p
           className="border-base-300 text-base-content/70 rounded-box border border-dashed p-6 text-center"
           role="status"
@@ -57,20 +78,30 @@ const ThemeSettings = () => {
           No themes match your search.
         </p>
       ) : (
-        <fieldset>
-          <legend className="mb-4 font-semibold">Available themes</legend>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {filteredThemes.map((theme) => (
-              <ThemeLabel
-                key={theme.value}
-                value={theme.value}
-                onThemeChange={handleThemeChange}
-              >
-                {theme.label}
-              </ThemeLabel>
-            ))}
-          </div>
-        </fieldset>
+        <>
+          {groups.map((group) => (
+            <section key={group.key} className={"mb-8"}>
+              <fieldset className={"border-none p-0"}>
+                <legend className={"mb-4 font-semibold"}>{group.label}</legend>
+                <div
+                  className={
+                    "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+                  }
+                >
+                  {group.themes.map((theme) => (
+                    <ThemeLabel
+                      key={theme.value}
+                      value={theme.value}
+                      onThemeChange={handleThemeChange}
+                    >
+                      {theme.label}
+                    </ThemeLabel>
+                  ))}
+                </div>
+              </fieldset>
+            </section>
+          ))}
+        </>
       )}
     </section>
   );
