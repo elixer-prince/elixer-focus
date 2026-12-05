@@ -16,9 +16,9 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 3   | CI/CD improvements               | Foundation  | done        |
 | 4   | Production database              | Foundation  | done        |
 | 7   | Account data backup and recovery | Foundation  | done        |
-| 5   | Production web sign in            | Slice 1     | done        |
-| 8   | Shared user accounts              | Slice 2     | planned     |
-| 6   | Account data sync                 | Slice 3     | planned     |
+| 5   | Production web sign in           | Slice 1     | done        |
+| 8   | Shared user accounts             | Slice 2     | planned     |
+| 6   | Account data sync                | Slice 3     | planned     |
 
 ## Foundations
 
