@@ -44,8 +44,7 @@ The Laravel application in this workspace provides the PHP API for the web and m
 
 - The Composer `setup` script runs `php artisan migrate --force`. Confirm the selected database before running it, especially while the Sanctum token table migration is meant to remain unapplied to persistent databases.
 - The public `/api/health` route does not require the database. Confirm `CORS_ALLOWED_ORIGINS` includes the exact hosted frontend origin before deployment; wildcard origins and credentialed cookies are disabled.
-- Railway runs this service from its Docker image, so `startCommand` must use `/bin/sh -c` to expand `$PORT` before invoking `php artisan serve`; use `exec` so PHP receives signals directly.
-- The Auth API is implemented but disabled by default through `AUTH_API_ENABLED`; its routes return `503` until enabled. Keep hosted auth disabled until backup and restore are verified, and run the queue worker and Laravel scheduler for email and retention jobs.
+- Production runs on Render Free from `backend/Dockerfile` (Apache on `$PORT`). There is no worker or scheduler service: cron-job.org calls `POST /api/system/tick` every minute, which drains the database queue and runs `schedule:run` under a shared cache lock. The Auth API is gated by `AUTH_API_ENABLED`; its routes return `503` until enabled.
 - `backup:database` uses the dedicated direct `DB_BACKUP_URL`; restore credentials and `DB_RESTORE_URL` are temporary operator inputs, not persistent scheduled service variables.
 - `composer test` clears Laravel's configuration before running the PHPUnit suite.
 

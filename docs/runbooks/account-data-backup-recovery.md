@@ -103,7 +103,7 @@ This section records the completed operator evidence for feature 7 (account data
 - No production connection cutover was performed and hosted authentication remains disabled.
 
 ### Auth and sync gates
-- The backup gate passed on `2026-12-05` with a verified scheduled backup, and `AUTH_API_ENABLED` was set to `true` for the Railway alpha site test afterwards. The Render cutover and broader rollout gates in the production web sign in plan still apply.
+- The backup gate passed on `2026-12-05` with a verified scheduled backup, and `AUTH_API_ENABLED` was set to `true` for the alpha site test afterwards. The Render Free cutover completed the same day; the GitHub workflow's `SYSTEM_TICK_URL` and `SYSTEM_TICK_SECRET` now target Render.
 - Account data sync is not enabled and does not rely on Neon as the only copy of valuable data.
 - Keep the sync gate closed until its separate readiness requirements are met.
 
