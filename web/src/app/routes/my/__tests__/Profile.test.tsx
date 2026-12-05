@@ -71,7 +71,7 @@ describe("Profile route", () => {
         id: "focus-session",
         sessionType: "Focus",
         durationInSeconds: 7200,
-        completedAt: new Date(2026, 0, 1, 10).getTime(),
+        completedAt: new Date(new Date().setHours(10, 0, 0, 0)).getTime(),
       },
     ];
     profileMocks.tasks = [
@@ -79,7 +79,7 @@ describe("Profile route", () => {
         id: "completed-task",
         title: "Plan the week",
         isCompleted: true,
-        completedAt: new Date(2026, 0, 1, 11).getTime(),
+        completedAt: new Date(new Date().setHours(11, 0, 0, 0)).getTime(),
       },
     ];
 
@@ -93,6 +93,9 @@ describe("Profile route", () => {
     expect(
       within(stats).getByText("Current streak").parentElement,
     ).toHaveTextContent("1");
+    expect(
+      within(stats).getByText("Highest streak").parentElement,
+    ).toHaveTextContent("1");
     expect(screen.getByText("Plan the week")).toBeInTheDocument();
     expect(screen.getByText("Focus session")).toBeInTheDocument();
     const activity = screen.getByRole("list", { name: "Recent activity" });
@@ -102,7 +105,10 @@ describe("Profile route", () => {
         .getByText("Focus session")
         .closest("li")
         ?.querySelector("time"),
-    ).toHaveAttribute("datetime", new Date(2026, 0, 1, 10).toISOString());
+    ).toHaveAttribute(
+      "datetime",
+      new Date(new Date().setHours(10, 0, 0, 0)).toISOString(),
+    );
     expect(screen.getAllByText("Unlocked")).toHaveLength(2);
     expect(placeholders.map((bar) => bar.getAttribute("value"))).toEqual([
       "78",

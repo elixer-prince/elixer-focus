@@ -2,7 +2,10 @@ import type { CompletedSession } from "@/features/countdown-timer/types/complete
 import type { TrackedInterval } from "@/features/countdown-timer/types/tracked-interval";
 import type { Task } from "@/features/tasks/types/task";
 import { getTrackedIntervalElapsedSeconds } from "@/features/countdown-timer/utils/tracked-intervals";
-import { calculateFocusSessionStreak } from "@/utils/streak";
+import {
+  calculateFocusSessionStreak,
+  calculateHighestStreak,
+} from "@/utils/streak";
 
 export const calculateCurrentStreak = calculateFocusSessionStreak;
 
@@ -10,6 +13,7 @@ export type ProfileStats = {
   totalFocusHours: number;
   completedTasks: number;
   currentStreak: number;
+  highestStreak: number;
 };
 
 export type ProfileActivity = {
@@ -39,6 +43,7 @@ export const calculateProfileStats = (
     totalFocusHours: totalFocusSeconds / 3600,
     completedTasks: tasks.filter((task) => task.isCompleted).length,
     currentStreak: calculateCurrentStreak(sessions),
+    highestStreak: calculateHighestStreak(sessions),
   };
 };
 

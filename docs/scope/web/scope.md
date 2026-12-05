@@ -48,6 +48,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 44  | Music player dedup migration fix   | Slice 2 (settings)    | done        |
 | 10  | Journal                            | Slice 3 (pages)       | done        |
 | 11  | Profile                            | Slice 3 (pages)       | done        |
+| 54  | Profile highest streak             | Slice 3 (pages)       | done        |
 | 12  | Calendar                           | Slice 3 (pages)       | done        |
 | 13  | Brain dump (Bin)                   | Slice 3 (pages)       | in-progress |
 | 52 | Brain dump edited timestamps | Slice 3 (pages) | done |
@@ -473,6 +474,19 @@ Social media style profile page with identity info, productivity stats, characte
   - [x] Activity feed with task completion time migration, badges, theme display, and page wiring (AC-4, AC-5, AC-9)
 
 code in `web/src/app/routes/my/Profile.tsx`
+
+### 54. Profile highest streak · done
+
+Display the user's all-time highest focus streak alongside the current streak on the profile page. The highest streak is the maximum number of consecutive days with focus sessions ever achieved.
+
+**Done when:** the profile stats row shows both current streak and highest streak, computed from session history.
+
+- [x] Build it: `/develop profile highest streak`
+  - [x] Add `calculateHighestStreak` utility function that finds the longest consecutive streak in session history
+  - [x] Add `highestStreak` to `ProfileStats` type and compute it in `calculateProfileStats`
+  - [x] Update `ProfileStats` component to display both current and highest streak
+
+code in `web/src/utils/streak.ts`, `web/src/features/profile/utils/profile-data.ts`, `web/src/features/profile/components/ProfileStats.tsx`
 
 ### 12. Calendar · done
 
