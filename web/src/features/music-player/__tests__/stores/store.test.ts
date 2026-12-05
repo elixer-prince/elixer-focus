@@ -451,7 +451,7 @@ describe("Music Player Store", () => {
       expect(mergedSongs[1].id).toBe("sF80I-TQiW0");
       // Missing defaults are appended
       expect(mergedSongs.map((s) => s.id)).toContain("CFGLoQIhmow");
-      expect(mergedSongs.map((s) => s.id)).toContain("2ojMshIhLmw");
+      expect(mergedSongs.map((s) => s.id)).toContain("ihe1QbeGt7U");
       expect(mergedSongs.map((s) => s.id)).toContain("M5QY2_8704o");
     });
 

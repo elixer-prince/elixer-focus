@@ -259,6 +259,9 @@ code in `web/src/features/countdown-timer/`, `web/src/features/journal/`, `web/s
 
 Play from a predefined list or a YouTube link; Spotify integration; volume and playback controls.
 
+- [x] Build it: `/develop add lofi songs`
+  - [x] Add five user supplied lo fi mixes to the recommended defaults (store merge extends existing playlists on restore)
+
 code in `web/src/features/music-player/`
 
 ### 7. Task matrix (Eisenhower) · existing

@@ -24,15 +24,39 @@ export const defaultSongs: Song[] = [
     isRecommended: true,
   },
   {
-    id: "2ojMshIhLmw",
-    title: "Linkin Park Lofi Mix",
-    src: "https://www.youtube.com/watch?v=2ojMshIhLmw",
-    isRecommended: true,
-  },
-  {
     id: "ihe1QbeGt7U",
     title: "Linkin Park Lofi Mix VOL 2",
     src: "https://www.youtube.com/watch?v=ihe1QbeGt7U",
+    isRecommended: true,
+  },
+  {
+    id: "xVhRsq4ukjo",
+    title: "Lofi Reggae Dub Mix",
+    src: "https://www.youtube.com/watch?v=xVhRsq4ukjo",
+    isRecommended: true,
+  },
+  {
+    id: "JG_tejZUBJ0",
+    title: "Island Dream Lofi Mix",
+    src: "https://www.youtube.com/watch?v=JG_tejZUBJ0",
+    isRecommended: true,
+  },
+  {
+    id: "tDNdF7_xB6Y",
+    title: "African Lofi Groovy Mix",
+    src: "https://www.youtube.com/watch?v=tDNdF7_xB6Y",
+    isRecommended: true,
+  },
+  {
+    id: "uX6jCay0c6I",
+    title: "Deep Work Music",
+    src: "https://www.youtube.com/watch?v=uX6jCay0c6I",
+    isRecommended: true,
+  },
+  {
+    id: "dA--VFiTuDA",
+    title: "Ultra Focus Gamma Waves",
+    src: "https://www.youtube.com/watch?v=dA--VFiTuDA",
     isRecommended: true,
   },
   {
