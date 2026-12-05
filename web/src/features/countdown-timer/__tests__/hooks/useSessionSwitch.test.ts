@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   incrementCurrentSessionCountMock: vi.fn(),
   resetCurrentSessionCountMock: vi.fn(),
   dispatchTimerCommand: vi.fn(),
+  clearAdaptiveBreakOverrideMock: vi.fn(),
 }));
 
 vi.mock("@/features/countdown-timer/hooks/useCountdownContext", () => ({
@@ -40,6 +41,7 @@ vi.mock("@/hooks/usePageTitle", () => ({
 
 vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
   useTimerRunning: mocks.useTimerRunning,
+  useClearAdaptiveBreakOverride: () => mocks.clearAdaptiveBreakOverrideMock,
 }));
 
 vi.mock("@/features/countdown-timer/stores/session-history-store", () => ({
@@ -92,6 +94,22 @@ describe("useSessionSwitch", () => {
       expect(mocks.setCurrentSessionTypeMock).toHaveBeenCalledWith("Focus");
       expect(mocks.resetTimerStorage).toHaveBeenCalledWith(25, false);
       expect(mocks.resetPageTitle).toHaveBeenCalled();
+      expect(mocks.clearAdaptiveBreakOverrideMock).toHaveBeenCalled();
+    });
+
+    it("should keep the adaptive break override when switching to a Short Break", () => {
+      mocks.useCurrentSessionType.mockReturnValue("Focus");
+
+      const { result } = renderHook(() => useSessionSwitch());
+
+      act(() => {
+        result.current.autoSwitchSessionType();
+      });
+
+      expect(mocks.setCurrentSessionTypeMock).toHaveBeenCalledWith(
+        "Short Break",
+      );
+      expect(mocks.clearAdaptiveBreakOverrideMock).not.toHaveBeenCalled();
     });
 
     it("should switch from Long Break to Focus and reset session count", () => {

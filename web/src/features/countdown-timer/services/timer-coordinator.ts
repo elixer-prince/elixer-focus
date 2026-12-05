@@ -44,6 +44,7 @@ type TimerSnapshot = {
   sessionProgressInSeconds: number;
   timerEndTime: number | null;
   timerPausedRemainingTime: number | null;
+  adaptiveBreakOverride: number | null;
 };
 
 type TimerCoordinatorMessage =
@@ -97,6 +98,7 @@ const getSnapshot = (): TimerSnapshot => {
     timerPausedRemainingTime: getFromLocalStorage<number>(
       "timerPausedRemainingTime",
     ),
+    adaptiveBreakOverride: timer.adaptiveBreakOverride,
   };
 };
 
@@ -131,7 +133,6 @@ const resetTimerForSession = (
   startIdle: boolean,
 ) => {
   const timer = useCountdownTimerStore.getState();
-  const session = useSessionStore.getState();
   const duration = getDurationForSession(sessionType);
   timer.setTimerRunning(false);
   timer.setTimerPaused(true);
@@ -142,7 +143,10 @@ const resetTimerForSession = (
   saveToLocalStorage("timerEndTime", null);
   saveToLocalStorage("timerPausedRemainingTime", null);
 
-  if (session.timerMode === "adaptive" && sessionType === "Short Break") {
+  // The override carries the computed Adaptive break for the whole Short
+  // Break session. It is cleared once the timer moves on to any other
+  // session so idle sync, reloads, and other tabs keep the break length.
+  if (sessionType !== "Short Break") {
     timer.clearAdaptiveBreakOverride();
   }
 
@@ -482,6 +486,7 @@ const applyRemoteSnapshot = async (snapshot: TimerSnapshot) => {
     timerPaused: snapshot.timerPaused,
     remainingTimeInSeconds: snapshot.remainingTimeInSeconds,
     sessionProgressInSeconds: snapshot.sessionProgressInSeconds,
+    adaptiveBreakOverride: snapshot.adaptiveBreakOverride ?? null,
   });
   saveToLocalStorage("timerEndTime", snapshot.timerEndTime);
   saveToLocalStorage(

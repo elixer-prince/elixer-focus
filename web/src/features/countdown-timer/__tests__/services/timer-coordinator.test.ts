@@ -41,6 +41,7 @@ const setInitialStoreState = () => {
     sessionProgressInSeconds: 0,
     timerRunId: null,
     activeRunDurationInSeconds: null,
+    adaptiveBreakOverride: null,
   });
   useSessionStore.setState({
     focusDuration: 25,
@@ -238,6 +239,98 @@ describe("timer coordinator", () => {
     });
     expect(useSessionStore.getState().sessionCountLimit).toBe(6);
     expect(getFromLocalStorage<number>("timerEndTime")).toBe(timerEndTime);
+  });
+
+  it("applies the adaptive break override from a state broadcast", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: () => new Promise<void>(() => undefined),
+      },
+    });
+    stopCoordinator = startTimerCoordinator();
+
+    channels[0].onmessage?.({
+      data: {
+        type: "state",
+        snapshot: {
+          timerRunning: false,
+          timerPaused: true,
+          remainingTimeInSeconds: 200,
+          sessionProgressInSeconds: 0,
+          timerEndTime: null,
+          timerPausedRemainingTime: null,
+          adaptiveBreakOverride: 200 / 60,
+        },
+      },
+    } as MessageEvent);
+
+    await waitFor(() =>
+      expect(getTimerCoordinatorStatus().isCoordinator).toBe(false),
+    );
+    expect(useCountdownTimerStore.getState().adaptiveBreakOverride).toBeCloseTo(
+      200 / 60,
+    );
+  });
+
+  it("treats a state broadcast without an adaptive break override as none", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: () => new Promise<void>(() => undefined),
+      },
+    });
+    useCountdownTimerStore.setState({ adaptiveBreakOverride: 200 / 60 });
+    stopCoordinator = startTimerCoordinator();
+
+    channels[0].onmessage?.({
+      data: {
+        type: "state",
+        snapshot: {
+          timerRunning: false,
+          timerPaused: true,
+          remainingTimeInSeconds: 200,
+          sessionProgressInSeconds: 0,
+          timerEndTime: null,
+          timerPausedRemainingTime: null,
+        },
+      },
+    } as MessageEvent);
+
+    await waitFor(() =>
+      expect(getTimerCoordinatorStatus().isCoordinator).toBe(false),
+    );
+    expect(useCountdownTimerStore.getState().adaptiveBreakOverride).toBeNull();
+  });
+
+  it("broadcasts the adaptive break override in state messages", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: (_name: string, callback: () => Promise<void>) => callback(),
+      },
+    });
+    stopCoordinator = startTimerCoordinator();
+    await waitFor(() => expect(getTimerCoordinatorStatus().ready).toBe(true));
+
+    useCountdownTimerStore.setState({ adaptiveBreakOverride: 200 / 60 });
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "adaptive" });
+
+    await waitFor(() => {
+      const states = channels[0].messages.filter(
+        (message) => (message as { type?: string }).type === "state",
+      );
+      expect(states.at(-1)).toEqual(
+        expect.objectContaining({
+          snapshot: expect.objectContaining({
+            adaptiveBreakOverride: 200 / 60,
+          }),
+        }),
+      );
+    });
   });
 
   it("uses the last session count command processed by the coordinator", async () => {
@@ -576,6 +669,46 @@ describe("timer coordinator", () => {
     expect(useSessionStore.getState().currentSessionType).toBe("Short Break");
     expect(useCountdownTimerStore.getState().remainingTimeInSeconds).toBe(200);
     expect(useSessionHistoryStore.getState().lastCompletedSession).toBeNull();
+  });
+
+  it("keeps the adaptive break override until the Short Break session ends", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useSessionStore.setState({ timerMode: "adaptive" });
+    useCountdownTimerStore.setState({
+      sessionProgressInSeconds: 600,
+      timerRunId: "active-run",
+      activeRunDurationInSeconds: 1_500,
+    });
+
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "end-focus" });
+
+    // 10 minutes at one third = 200 seconds = 3.33 minutes. The override must
+    // survive the reset so idle sync, reloads, and other tabs keep the break.
+    expect(useCountdownTimerStore.getState().adaptiveBreakOverride).toBeCloseTo(
+      200 / 60,
+    );
+
+    dispatchTimerCommand({
+      type: "resolve-reflection",
+      sessionId: "active-run",
+      draft: "",
+      save: false,
+      mood: null,
+      imageUrls: [],
+    });
+    expect(useCountdownTimerStore.getState().adaptiveBreakOverride).toBeCloseTo(
+      200 / 60,
+    );
+
+    dispatchTimerCommand({ type: "skip" });
+    expect(useSessionStore.getState().currentSessionType).toBe("Focus");
+    expect(useCountdownTimerStore.getState().adaptiveBreakOverride).toBeNull();
   });
 
   it("recovers an expired adaptive Focus session onto the proportional Short Break", () => {

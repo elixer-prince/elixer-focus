@@ -2,6 +2,7 @@ import { useTimerSettingsContext } from "@/features/settings/timer/hooks/useTime
 import useValidation from "@/features/settings/timer/hooks/useValidation";
 import { dispatchTimerCommand } from "@/features/countdown-timer/services/timer-coordinator";
 import {
+  useAdaptiveBreakOverride,
   useSetRemainingTimeInSeconds,
   useSetStartTimeInMinutes,
   useTimerPaused,
@@ -14,6 +15,7 @@ import {
   useSetLongBreakDuration,
   useSetShortBreakDuration,
   useSetTimerMode,
+  useTimerMode,
 } from "@/features/countdown-timer/stores/session-store";
 import { convertMinutesToSeconds } from "@/utils/conversion";
 import toast from "react-hot-toast";
@@ -27,6 +29,8 @@ const useHandleSave = () => {
 
   const timerRunning = useTimerRunning();
   const timerPaused = useTimerPaused();
+  const timerMode = useTimerMode();
+  const adaptiveBreakOverride = useAdaptiveBreakOverride();
   const setStartTimeInMinutes = useSetStartTimeInMinutes();
   const setRemainingTimeInSeconds = useSetRemainingTimeInSeconds();
 
@@ -129,7 +133,12 @@ const useHandleSave = () => {
     if (isTimerIdle) {
       // Determine which duration applies to current session
       let newDuration = focusNum!;
-      if (currentSessionType === "Short Break") newDuration = shortBreakNum!;
+      if (currentSessionType === "Short Break")
+        // An Adaptive Short Break keeps its computed break length
+        newDuration =
+          timerMode === "adaptive" && adaptiveBreakOverride !== null
+            ? adaptiveBreakOverride
+            : shortBreakNum!;
       if (currentSessionType === "Long Break") newDuration = longBreakNum!;
 
       // Update timer stores
@@ -148,6 +157,8 @@ const useHandleSave = () => {
     draftTimerMode,
     timerRunning,
     timerPaused,
+    timerMode,
+    adaptiveBreakOverride,
     validateAndSet,
     validateSessionCountLimit,
     validateAdaptiveBreakRatio,

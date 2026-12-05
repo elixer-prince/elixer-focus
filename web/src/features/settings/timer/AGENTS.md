@@ -27,7 +27,7 @@ Settings page for the countdown timer. Six cards (Mode, Focus, Short Break, Long
 
 ## Gotchas
 
-- Duration changes only auto apply to the timer when it is idle (not running, or paused). A running timer keeps its current duration until the next session starts.
+- Duration changes only auto apply to the timer when it is idle (not running, or paused). A running timer keeps its current duration until the next session starts. An idle Adaptive Short Break keeps its computed `adaptiveBreakOverride` length instead of the saved Short Break duration.
 - The focus session count must go through the coordinator, not a direct store set, or other tabs will not stay in sync.
 - Save is disabled until `hasUnsavedChanges` is true, and Reset only shows while there are unsaved changes.
 

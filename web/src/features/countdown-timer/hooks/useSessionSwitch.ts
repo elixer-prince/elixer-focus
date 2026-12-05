@@ -1,7 +1,10 @@
 import useCountdownTimerStorage from "@/features/countdown-timer/hooks/useCountdownStorage";
 import { dispatchTimerCommand } from "@/features/countdown-timer/services/timer-coordinator";
 import { useLastCompletedSession } from "@/features/countdown-timer/stores/session-history-store";
-import { useTimerRunning } from "@/features/countdown-timer/stores/countdown-store";
+import {
+  useClearAdaptiveBreakOverride,
+  useTimerRunning,
+} from "@/features/countdown-timer/stores/countdown-store";
 import {
   useCurrentSessionCount,
   useCurrentSessionType,
@@ -31,6 +34,7 @@ const useSessionSwitch = () => {
   const resetCurrentSessionCount = useResetCurrentSessionCount();
 
   const timerRunning = useTimerRunning();
+  const clearAdaptiveBreakOverride = useClearAdaptiveBreakOverride();
   const { resetTimerStorage } = useCountdownTimerStorage();
 
   const confirmationMessage =
@@ -56,6 +60,8 @@ const useSessionSwitch = () => {
     sessionDuration: number,
   ) => {
     setCurrentSessionType(sessionType);
+    // The adaptive break override only applies to a Short Break session
+    if (sessionType !== "Short Break") clearAdaptiveBreakOverride();
     resetTimerStorage(sessionDuration, false);
   };
 

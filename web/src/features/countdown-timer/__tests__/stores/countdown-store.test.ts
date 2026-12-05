@@ -143,6 +143,34 @@ describe("Countdown Timer Store", () => {
       expect(parsed.state).toHaveProperty("startTimeInMinutes");
     });
 
+    it("should persist the adaptive break override across reload", async () => {
+      const firstStore = await loadStore();
+
+      const setOverride = renderHook(() =>
+        firstStore.useSetAdaptiveBreakOverride(),
+      ).result;
+
+      act(() => {
+        setOverride.current(200 / 60);
+      });
+
+      const stored = localStorage.getItem("countdown-timer-storage");
+      expect(stored).not.toBeNull();
+      expect(JSON.parse(stored!).state.adaptiveBreakOverride).toBeCloseTo(
+        200 / 60,
+      );
+
+      vi.resetModules();
+      const reloadedStore = await import(
+        "@/features/countdown-timer/stores/countdown-store"
+      );
+
+      expect(
+        renderHook(() => reloadedStore.useAdaptiveBreakOverride()).result
+          .current,
+      ).toBeCloseTo(200 / 60);
+    });
+
     it("should restore countdown state from localStorage on reload", async () => {
       localStorage.clear();
       vi.resetModules();

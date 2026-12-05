@@ -61,6 +61,7 @@ vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
   useTimerPaused: () => false,
   useSetStartTimeInMinutes: () => vi.fn(),
   useSetRemainingTimeInSeconds: () => vi.fn(),
+  useAdaptiveBreakOverride: () => null,
 }));
 
 vi.mock("@/features/countdown-timer/hooks/useAutoSyncTimer", () => ({

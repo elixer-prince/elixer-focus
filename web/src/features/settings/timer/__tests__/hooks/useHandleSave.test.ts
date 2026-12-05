@@ -49,6 +49,8 @@ const mockSetRemainingTimeInSeconds = vi.fn();
 let mockTimerRunning = false;
 let mockTimerPaused = false;
 let mockCurrentSessionType = "Focus";
+let mockTimerMode = "pomodoro";
+let mockAdaptiveBreakOverride: number | null = null;
 
 vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   useCurrentSessionType: () => mockCurrentSessionType,
@@ -57,6 +59,7 @@ vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   useSetLongBreakDuration: () => mockSetLongBreakDuration,
   useSetTimerMode: () => mockSetTimerMode,
   useSetAdaptiveBreakRatio: () => mockSetAdaptiveBreakRatio,
+  useTimerMode: () => mockTimerMode,
 }));
 
 vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
@@ -64,6 +67,7 @@ vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
   useTimerPaused: () => mockTimerPaused,
   useSetStartTimeInMinutes: () => mockSetStartTimeInMinutes,
   useSetRemainingTimeInSeconds: () => mockSetRemainingTimeInSeconds,
+  useAdaptiveBreakOverride: () => mockAdaptiveBreakOverride,
 }));
 
 vi.mock("@/features/settings/timer/hooks/useValidation", () => ({
@@ -107,6 +111,8 @@ describe("useHandleSave", () => {
     mockTimerRunning = false;
     mockTimerPaused = false;
     mockCurrentSessionType = "Focus";
+    mockTimerMode = "pomodoro";
+    mockAdaptiveBreakOverride = null;
     mockContext.draftFocus = "30";
     mockContext.draftSessionCountLimit = "4";
     mockContext.draftShortBreak = "8";
@@ -270,6 +276,22 @@ describe("useHandleSave", () => {
 
     expect(mockSetStartTimeInMinutes).toHaveBeenCalledWith(8);
     expect(mockSetRemainingTimeInSeconds).toHaveBeenCalledWith(8 * 60);
+  });
+
+  it("should keep the computed break when saving during an Adaptive Short Break", () => {
+    mockTimerMode = "adaptive";
+    mockCurrentSessionType = "Short Break";
+    // 200 seconds stored as minutes, matching the override contract
+    mockAdaptiveBreakOverride = 200 / 60;
+
+    const { result } = renderHook(() => useHandleSave());
+
+    act(() => {
+      result.current.handleSave();
+    });
+
+    expect(mockSetStartTimeInMinutes).toHaveBeenCalledWith(200 / 60);
+    expect(mockSetRemainingTimeInSeconds).toHaveBeenCalledWith(200);
   });
 
   it("should update timer with correct duration for long break session", () => {

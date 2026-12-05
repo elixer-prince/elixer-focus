@@ -79,6 +79,7 @@ export const useCountdownTimerStore = create<CountdownTimerStore>()(
         startTimeInMinutes: state.startTimeInMinutes,
         timerRunId: state.timerRunId,
         activeRunDurationInSeconds: state.activeRunDurationInSeconds,
+        adaptiveBreakOverride: state.adaptiveBreakOverride,
       }),
       migrate: simpleMigrate<CountdownTimerStore>,
     }),
