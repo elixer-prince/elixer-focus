@@ -108,10 +108,10 @@ Bring the existing web auth flow to the deployed site using the configured produ
   - [x] Prepare and smoke test Render cutover with the protected queue and schedule trigger
 
 Web auth ships as bearer tokens through the same origin Vercel proxy (web spec 0016). Browser session cookies were implemented then removed after review as premature; that work is tracked under Deferred below.
-- [ ] Verify it: `/check verify production web sign in`
+- [x] Verify it: `/check verify production web sign in`
 - [x] Test it: `/test production web sign in`
 - [x] Review it: `/check review production web sign in`
-- [ ] Document it: `/document production web sign in`
+- [x] Document it: `/document production web sign in`
 
 Decision captured in [the production web sign in plan](../../../.junie/plans/production-web-sign-in.md).
 Code in `backend/` and `web/`.
