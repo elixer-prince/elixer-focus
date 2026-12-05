@@ -94,6 +94,10 @@ vi.mock("@/features/journal/stores/journal-store", () => {
   };
 });
 
+vi.mock("@/features/countdown-timer/stores/session-history-store", () => ({
+  useSessions: () => [{ id: "session-1", sessionType: "Focus" }],
+}));
+
 vi.mock("@/components/ui", () => ({
   Badge: ({
     children,
@@ -204,6 +208,7 @@ describe("Notes component", () => {
         id: "note-2",
         title: "Reflection note",
         noteType: "reflection",
+        sessionId: "session-1" as unknown as null,
       },
     ]);
 
@@ -211,7 +216,7 @@ describe("Notes component", () => {
     expect(screen.getByText("Reflection note")).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("button", { name: /Reflection notes\(/ }),
+      screen.getByRole("button", { name: /Focus reflections\(/ }),
     );
 
     expect(screen.getByText("Reflection note")).toBeInTheDocument();
@@ -234,11 +239,11 @@ describe("Notes component", () => {
     renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />);
 
     await user.click(
-      screen.getByRole("button", { name: /Reflection notes\(/ }),
+      screen.getByRole("button", { name: /Focus reflections\(/ }),
     );
 
     expect(
-      screen.getByText("No reflection notes for this day."),
+      screen.getByText("No focus reflection notes for this day."),
     ).toBeInTheDocument();
     expect(screen.getByText("Notes (0)")).toBeInTheDocument();
   });

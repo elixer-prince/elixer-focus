@@ -5,7 +5,9 @@ import {
   useNotes,
   useUpdateNote,
 } from "@/features/journal/stores/journal-store";
-import type { JournalNote, NoteType } from "@/features/journal/types/journal";
+import { useSessions } from "@/features/countdown-timer/stores/session-history-store";
+import type { JournalNote } from "@/features/journal/types/journal";
+import type { CountdownSession } from "@/features/countdown-timer/types/session";
 import { Badge, Button, Input } from "@/components/ui";
 import { format } from "date-fns";
 import { useRef, useState } from "react";
@@ -15,17 +17,23 @@ type NotesSectionProps = {
   selectedDate: Date;
 };
 
-type NoteFilter = "all" | NoteType;
+type NoteFilter = "all" | "quick" | CountdownSession;
 
 const noteFilters: { value: NoteFilter; label: string }[] = [
   { value: "all", label: "All notes" },
-  { value: "reflection", label: "Reflection notes" },
   { value: "quick", label: "Quick notes" },
+  { value: "Focus", label: "Focus reflections" },
+  { value: "Short Break", label: "Short break reflections" },
+  { value: "Long Break", label: "Long break reflections" },
 ];
 
 const NotesSection = ({ selectedDate }: NotesSectionProps) => {
   const entries = useEntries();
   const allNotes = useNotes();
+  const sessions = useSessions();
+  const sessionTypeById = new Map(
+    sessions.map((session) => [session.id, session.sessionType]),
+  );
   const createNote = useCreateNote();
   const updateNote = useUpdateNote();
   const deleteNote = useDeleteNote();
@@ -53,12 +61,32 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
   const filteredNotes =
     noteFilter === "all"
       ? notes
-      : notes.filter((note) => note.noteType === noteFilter);
+      : noteFilter === "quick"
+        ? notes.filter((note) => note.noteType === "quick")
+        : notes.filter(
+            (note) =>
+              note.noteType === "reflection" &&
+              sessionTypeById.get(note.sessionId ?? "") === noteFilter,
+          );
 
   const noteCounts = {
     all: notes.length,
-    reflection: notes.filter((n) => n.noteType === "reflection").length,
     quick: notes.filter((n) => n.noteType === "quick").length,
+    Focus: notes.filter(
+      (n) =>
+        n.noteType === "reflection" &&
+        sessionTypeById.get(n.sessionId ?? "") === "Focus",
+    ).length,
+    "Short Break": notes.filter(
+      (n) =>
+        n.noteType === "reflection" &&
+        sessionTypeById.get(n.sessionId ?? "") === "Short Break",
+    ).length,
+    "Long Break": notes.filter(
+      (n) =>
+        n.noteType === "reflection" &&
+        sessionTypeById.get(n.sessionId ?? "") === "Long Break",
+    ).length,
   };
 
   const handleCreateNote = () => {
@@ -261,9 +289,9 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
         <p className="text-base-content/40 py-4 text-center text-sm italic">
           {notes.length === 0
             ? 'No notes yet. Click "Add Note" to create one.'
-            : noteFilter === "reflection"
-              ? "No reflection notes for this day."
-              : "No quick notes for this day."}
+            : noteFilter === "quick"
+              ? "No quick notes for this day."
+              : `No ${noteFilter.toLowerCase()} reflection notes for this day.`}
         </p>
       )}
 
