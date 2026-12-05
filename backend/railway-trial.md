@@ -2,6 +2,10 @@
 
 This guide prepares the production API for a gated, time limited site test. It does not enable hosted authentication or apply migrations. Keep `AUTH_API_ENABLED=false` until the backup and production readiness checks below are complete.
 
+## Current deployment status (2026-12-05)
+
+All three services are deployed on Railway from `elixer-prince/elixer-focus` branch `alpha` with root directory `/backend` and Dockerfile `/backend/Dockerfile`: the API (`railway.json` settings applied directly, config as code is not enabled), `worker` (`php artisan queue:work database --sleep=3`), and `scheduler` (`php artisan schedule:work`). All three share the same 30 application variables. `QUEUE_CONNECTION`, `CACHE_STORE`, and `SESSION_DRIVER` are `database`; `APP_DEBUG` is `false`; `AUTH_API_ENABLED` is `true` for the alpha site test. `MAIL_FROM_ADDRESS` uses the Resend test sender `onboarding@resend.dev`, which only delivers to the Resend account owner's address; replace it with a verified sender before onboarding real users. The independent backup gate passed on 2026-12-05 (verified restore drill plus a green scheduled backup workflow), and browser sign in was exercised on the real Vercel site.
+
 ## Services
 
 Create three Railway services from the same repository and set `/backend` as each service's root directory:

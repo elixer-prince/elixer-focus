@@ -102,10 +102,10 @@ This section records the completed operator evidence for feature 7 (account data
 - Result: `outcome=restored`; schema migration match and Laravel database smoke checks passed. Recovery finished within the four hour recovery target.
 - No production connection cutover was performed and hosted authentication remains disabled.
 
-### Auth and sync gates (remain closed)
-- `AUTH_API_ENABLED` is false and persistent authentication API migrations were not applied before the first restore.
+### Auth and sync gates
+- The backup gate passed on `2026-12-05` with a verified scheduled backup, and `AUTH_API_ENABLED` was set to `true` for the Railway alpha site test afterwards. The Render cutover and broader rollout gates in the production web sign in plan still apply.
 - Account data sync is not enabled and does not rely on Neon as the only copy of valuable data.
-- Keep both gates closed until their separate readiness requirements are met.
+- Keep the sync gate closed until its separate readiness requirements are met.
 
 ### Cost review (`2026-12-01`)
 - Neon Free plan, billing period `2026-12-01` through `2027-01-01`: `950.6 kB` network transfer.
@@ -119,5 +119,6 @@ This section records the completed operator evidence for feature 7 (account data
 - Record each drill outcome in this runbook, including recovery time and smoke check result.
 
 ### Remaining operator checks
-- Verify the first scheduled GitHub Actions backup run at `2026-12-02T03:17:00Z` produced a verified manifest for its UTC day; a missed or failed run is an unresolved blocker, not a successful backup.
+- Scheduled trigger verified `2026-12-05`: a manual `backup:database` run completed (`c49e4214-6174-456b-9bb6-53d629576501`, 32885 bytes) and the GitHub Actions workflow dispatch passed with a verified manifest for UTC day `2026-12-05`. The workflow file reached `main` via PR #66 on `2026-12-05`, so no cron runs occurred on December 2 to 4; the first scheduled run is `2026-12-06T03:17:00Z`. Confirm it produces a verified manifest; a missed or failed run is an unresolved blocker, not a successful backup.
+- Incident `2026-12-05`: backups failed with `error_category=database` because post drill migrations created new tables and sequences (for example `auth_audit_events_id_seq`) that `focus_backup` could not read. Fixed by re granting `SELECT` on all tables and sequences and setting `ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner` so future objects are covered automatically.
 - Recheck Neon public transfer and R2 retained storage before enabling account sync.

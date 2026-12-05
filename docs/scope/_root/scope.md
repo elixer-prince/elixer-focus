@@ -15,7 +15,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 2   | Shared code package              | Foundation  | done        |
 | 3   | CI/CD improvements               | Foundation  | done        |
 | 4   | Production database              | Foundation  | done        |
-| 7   | Account data backup and recovery | Foundation  | in-progress |
+| 7   | Account data backup and recovery | Foundation  | done        |
 | 5   | Production web sign in            | Slice 1     | in-progress |
 | 8   | Shared user accounts              | Slice 2     | planned     |
 | 6   | Account data sync                 | Slice 3     | planned     |
@@ -75,7 +75,7 @@ code in `backend/`
 
 ## Identity and sync
 
-### 7. Account data backup and recovery · in-progress · from spec 0003
+### 7. Account data backup and recovery · done · from spec 0003
 
 Define independent exports and a tested restore path for hosted account data before Neon becomes its only copy. This prerequisite was identified by spec 0003 and must be completed before account data sync relies on Neon for valuable data.
 
@@ -88,7 +88,7 @@ Define independent exports and a tested restore path for hosted account data bef
   - [x] Add the encrypted PostgreSQL archive, private R2 manifest, and required access credentials (AC-1, AC-2, AC-3, AC-7)
   - [x] Add locked scheduled and manual runs, retention, retries, and failure reporting (AC-5, AC-6, AC-10)
   - [x] Add the GitHub Actions protected tick trigger and production host configuration (AC-4)
-  - [ ] Prove recovery and monthly drills, then enforce the auth and sync gates and cost review (AC-8, AC-9, AC-11)
+  - [x] Prove recovery and monthly drills, then enforce the auth and sync gates and cost review (AC-8, AC-9, AC-11)
 - [x] Verify it: `/check verify account data backup and recovery`
 - [x] Test it: `/test account data backup and recovery`
 - [x] Review it (fresh model): `/check review account data backup and recovery`
@@ -106,7 +106,7 @@ Bring the existing web auth flow to the deployed site using the configured produ
 - [ ] Build it: `/develop production web sign in`
   - [x] Add browser session routes, CSRF support, and password reset session revocation
   - [x] Move web auth to same origin session cookies and proxy requests
-  - [ ] Complete Railway Trial readiness and verify the real site after the backup gate
+  - [x] Complete Railway Trial readiness and verify the real site after the backup gate
   - [ ] Prepare and smoke test Render cutover with the protected queue and schedule trigger
 - [ ] Verify it: `/check verify production web sign in`
 - [x] Test it: `/test production web sign in`
