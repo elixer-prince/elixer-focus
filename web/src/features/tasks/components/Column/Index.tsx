@@ -1,6 +1,6 @@
 import ColumnHeader from "@/features/tasks/components/Column/Header";
 import TaskList from "@/features/tasks/components/Column/TaskList";
-import type { TaskCategory } from "@/features/tasks/types/task";
+import type { Task, TaskCategory } from "@/features/tasks/types/task";
 import { CollisionPriority } from "@dnd-kit/abstract";
 import { useDroppable } from "@dnd-kit/react";
 import { useState } from "react";
@@ -10,6 +10,11 @@ interface ColumnProps {
   category: TaskCategory;
   inputPlaceholder: string;
   isDragging?: boolean;
+  isSortingDisabled?: boolean;
+  tasks?: Task[];
+  taskSurface?: "matrix" | "home";
+  onTaskExitStart?: (id: string) => void;
+  onTaskExitEnd?: (id: string, wasFocused: boolean) => void;
 }
 
 const Column = ({
@@ -17,6 +22,11 @@ const Column = ({
   category,
   inputPlaceholder,
   isDragging = false,
+  isSortingDisabled = false,
+  tasks,
+  taskSurface = "home",
+  onTaskExitStart,
+  onTaskExitEnd,
 }: ColumnProps) => {
   const [inputShown, setInputShown] = useState(false);
 
@@ -26,11 +36,12 @@ const Column = ({
     accept: "task",
     collisionPriority: CollisionPriority.Low,
   });
+  const widthClass = taskSurface === "matrix" ? "max-w-none" : "max-w-92";
 
   return (
     <article
       ref={ref}
-      className={`tasks-container tasks-list hover:outline-primary/75 bg-base-200 border-base-content/25 static flex h-fit max-h-60 w-full max-w-92 flex-col overflow-hidden rounded-md border outline-2 outline-transparent transition-colors duration-500 ${isDropTarget ? "outline-primary/75 outline-2" : ""}`.trim()}
+      className={`tasks-container tasks-list hover:outline-primary/75 bg-base-200 border-base-content/25 static flex h-fit max-h-60 w-full ${widthClass} flex-col overflow-hidden rounded-md border shadow-sm outline-2 outline-transparent transition-colors duration-500 ${isDropTarget ? "outline-primary/75 outline-2" : ""}`.trim()}
     >
       <ColumnHeader
         title={title}
@@ -38,6 +49,7 @@ const Column = ({
         inputShown={inputShown}
         setInputShown={setInputShown}
         isDragging={isDragging}
+        isTaskMatrix={taskSurface === "matrix"}
       />
 
       <TaskList
@@ -46,6 +58,11 @@ const Column = ({
         setInputShown={setInputShown}
         placeholder={inputPlaceholder}
         isDragging={isDragging}
+        isSortingDisabled={isSortingDisabled}
+        tasks={tasks}
+        taskSurface={taskSurface}
+        onTaskExitStart={onTaskExitStart}
+        onTaskExitEnd={onTaskExitEnd}
       />
     </article>
   );

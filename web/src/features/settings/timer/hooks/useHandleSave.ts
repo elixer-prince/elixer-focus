@@ -9,9 +9,11 @@ import {
 } from "@/features/countdown-timer/stores/countdown-store";
 import {
   useCurrentSessionType,
+  useSetAdaptiveBreakRatio,
   useSetFocusDuration,
   useSetLongBreakDuration,
   useSetShortBreakDuration,
+  useSetTimerMode,
 } from "@/features/countdown-timer/stores/session-store";
 import { convertMinutesToSeconds } from "@/utils/conversion";
 import toast from "react-hot-toast";
@@ -33,12 +35,21 @@ const useHandleSave = () => {
     draftSessionCountLimit,
     draftShortBreak,
     draftLongBreak,
+    draftTimerMode,
+    draftAdaptiveBreakRatio,
     setDraftFocus,
     setDraftShortBreak,
     setDraftLongBreak,
   } = useTimerSettingsContext();
 
-  const { validateAndSet, validateSessionCountLimit } = useValidation();
+  const {
+    validateAndSet,
+    validateSessionCountLimit,
+    validateAdaptiveBreakRatio,
+  } = useValidation();
+
+  const setTimerMode = useSetTimerMode();
+  const setAdaptiveBreakRatio = useSetAdaptiveBreakRatio();
 
   const handleSave = useCallback(() => {
     let hasError = false;
@@ -52,6 +63,9 @@ const useHandleSave = () => {
     );
     const longBreakNum = validateAndSet(draftLongBreak, setDraftLongBreak, 5);
     const sessionCountLimit = validateSessionCountLimit(draftSessionCountLimit);
+    const ratioNum = validateAdaptiveBreakRatio(draftAdaptiveBreakRatio);
+    const isValidMode =
+      draftTimerMode === "pomodoro" || draftTimerMode === "adaptive";
 
     // Check for validation errors
     if (focusNum === null || focusNum < 1) {
@@ -78,15 +92,35 @@ const useHandleSave = () => {
       );
     }
 
-    if (hasError || sessionCountLimit === null) return;
+    if (ratioNum === null) {
+      toast.error("Adaptive break ratio must be between 0.25 and 0.3333");
+      hasError = true;
+    }
+
+    if (!isValidMode) {
+      toast.error("Timer mode must be Pomodoro or Adaptive");
+      hasError = true;
+    }
+
+    if (hasError || sessionCountLimit === null || ratioNum === null) return;
 
     // All valid - update session stores (persist middleware handles localStorage)
     setFocusDuration(focusNum!);
     setShortBreakDuration(shortBreakNum!);
     setLongBreakDuration(longBreakNum!);
+    setTimerMode(draftTimerMode as "pomodoro" | "adaptive");
+    setAdaptiveBreakRatio(ratioNum!);
     dispatchTimerCommand({
       type: "set-session-count-limit",
       limit: sessionCountLimit,
+    });
+    dispatchTimerCommand({
+      type: "set-timer-mode",
+      mode: draftTimerMode as "pomodoro" | "adaptive",
+    });
+    dispatchTimerCommand({
+      type: "set-adaptive-break-ratio",
+      ratio: ratioNum,
     });
 
     // AUTO-UPDATE TIMER if it's not running
@@ -106,17 +140,22 @@ const useHandleSave = () => {
     toast.success("Timer settings saved successfully!");
   }, [
     currentSessionType,
+    draftAdaptiveBreakRatio,
     draftFocus,
     draftSessionCountLimit,
     draftShortBreak,
     draftLongBreak,
+    draftTimerMode,
     timerRunning,
     timerPaused,
     validateAndSet,
     validateSessionCountLimit,
+    validateAdaptiveBreakRatio,
     setFocusDuration,
     setShortBreakDuration,
     setLongBreakDuration,
+    setTimerMode,
+    setAdaptiveBreakRatio,
     setDraftFocus,
     setDraftShortBreak,
     setDraftLongBreak,

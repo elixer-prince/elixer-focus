@@ -1,59 +1,50 @@
 import type { CountdownSession } from "@/features/countdown-timer/types/session";
 import {
-  createPersistOptions,
-  persist,
-  simpleMigrate,
-} from "@/stores/persist-config";
+  createTimerSettingsSlice,
+  type TimerSettingsSlice,
+} from "@elixer-focus/shared/timer";
+import { createPersistOptions, persist } from "@/stores/persist-config";
 import { create } from "zustand";
 
+const migrateSessionStore = (
+  state: unknown,
+  _version: number,
+): SessionStore => {
+  const persistedState = state as Partial<SessionStore>;
+  if (persistedState.timerMode == null) {
+    persistedState.timerMode = "pomodoro";
+  }
+  if (persistedState.adaptiveBreakRatio == null) {
+    persistedState.adaptiveBreakRatio = 1 / 3;
+  }
+  return persistedState as SessionStore;
+};
+
 type SessionState = {
-  focusDuration: number;
-  shortBreakDuration: number;
-  longBreakDuration: number;
-  sessionCountLimit: number;
   currentSessionType: CountdownSession;
   previousSessionType: CountdownSession | null;
   currentSessionCount: number;
   totalSessionsCompleted: number;
-  attributeSessionOverrun: boolean;
 };
 
 type SessionActions = {
-  setFocusDuration: (duration: number) => void;
-  setShortBreakDuration: (duration: number) => void;
-  setLongBreakDuration: (duration: number) => void;
-  setSessionCountLimit: (limit: number) => void;
   setCurrentSessionType: (type: CountdownSession) => void;
   setPreviousSessionType: (type: CountdownSession) => void;
   incrementCurrentSessionCount: () => void;
   resetCurrentSessionCount: () => void;
   setTotalSessionsCompleted: (count: number) => void;
-  setAttributeSessionOverrun: (enabled: boolean) => void;
 };
 
-type SessionStore = SessionState & SessionActions;
+type SessionStore = TimerSettingsSlice & SessionState & SessionActions;
 
 export const useSessionStore = create<SessionStore>()(
   persist(
-    (set) => ({
-      focusDuration: 25,
-      shortBreakDuration: 5,
-      longBreakDuration: 15,
-      sessionCountLimit: 4,
+    (set, get, api) => ({
+      ...createTimerSettingsSlice<SessionStore>()(set, get, api),
       currentSessionType: "Focus",
       previousSessionType: null,
       currentSessionCount: 0,
       totalSessionsCompleted: 0,
-      attributeSessionOverrun: true,
-
-      setFocusDuration: (duration) => set({ focusDuration: duration }),
-
-      setShortBreakDuration: (duration) =>
-        set({ shortBreakDuration: duration }),
-
-      setLongBreakDuration: (duration) => set({ longBreakDuration: duration }),
-
-      setSessionCountLimit: (limit) => set({ sessionCountLimit: limit }),
 
       setCurrentSessionType: (type) => set({ currentSessionType: type }),
 
@@ -68,14 +59,11 @@ export const useSessionStore = create<SessionStore>()(
 
       setTotalSessionsCompleted: (count) =>
         set({ totalSessionsCompleted: count }),
-
-      setAttributeSessionOverrun: (enabled) =>
-        set({ attributeSessionOverrun: enabled }),
     }),
     createPersistOptions<SessionStore>({
       name: "session-storage",
-      version: 2,
-      migrate: simpleMigrate<SessionStore>,
+      version: 3,
+      migrate: migrateSessionStore,
     }),
   ),
 );
@@ -140,3 +128,14 @@ export const useSetTotalSessionsCompleted = () =>
 
 export const useSetAttributeSessionOverrun = () =>
   useSessionStore((state) => state.setAttributeSessionOverrun);
+
+export const useTimerMode = () => useSessionStore((state) => state.timerMode);
+
+export const useAdaptiveBreakRatio = () =>
+  useSessionStore((state) => state.adaptiveBreakRatio);
+
+export const useSetTimerMode = () =>
+  useSessionStore((state) => state.setTimerMode);
+
+export const useSetAdaptiveBreakRatio = () =>
+  useSessionStore((state) => state.setAdaptiveBreakRatio);

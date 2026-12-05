@@ -19,7 +19,11 @@ return [
     ],
 
     'resend' => [
-        'key' => env('RESEND_KEY'),
+        'key' => env('RESEND_API_KEY'),
+    ],
+
+    'system_tick' => [
+        'secret' => env('SYSTEM_TICK_SECRET'),
     ],
 
     'ses' => [

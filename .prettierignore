@@ -15,3 +15,7 @@ web/src/app/themes/default/daisyui
 
 # Generated Playwright report
 web/playwright-report
+
+# Junie plans are left out of prettier because they are just temporary files used by the agent
+# to build
+.junie/plans

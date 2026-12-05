@@ -102,6 +102,21 @@ vi.mock("react-icons/md", () => ({
   MdClose: () => <span>✕</span>,
 }));
 
+const fakeImageDataUrl = "data:image/png;base64,iVBORw0KGgo";
+vi.stubGlobal(
+  "FileReader",
+  vi.fn(
+    class {
+      onload: ((ev: unknown) => void) | null = null;
+      result: string | null = null;
+      readAsDataURL = vi.fn(() => {
+        this.result = fakeImageDataUrl;
+        if (this.onload) this.onload(null);
+      });
+    },
+  ),
+);
+
 afterEach(() => {
   vi.clearAllMocks();
   mocks.reflection = "";
@@ -183,6 +198,8 @@ describe("SessionReflection component", () => {
       mockSession.id,
       "Finished my important task.",
       true,
+      null,
+      [],
     );
   });
 
@@ -202,7 +219,107 @@ describe("SessionReflection component", () => {
       mockSession.id,
       "",
       false,
+      null,
+      [],
     );
+  });
+
+  it("attaches an image preview and enables Save with image only", () => {
+    render(
+      <SessionReflection
+        session={mockSession}
+        isOpen={true}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const imageInput = document.getElementById(
+      "reflection-image-input",
+    ) as HTMLInputElement | null;
+    expect(imageInput).toBeInTheDocument();
+    expect(imageInput).toHaveAttribute("accept", "image/*");
+
+    expect(screen.queryByAltText("Attached image")).toBeNull();
+    expect(screen.getByText("Save Reflection")).toBeDisabled();
+
+    fireEvent.change(imageInput!, {
+      target: { files: [new File([], "image.png", { type: "image/png" })] },
+    });
+
+    expect(screen.getByAltText("Attached image")).toBeInTheDocument();
+    expect(screen.getByText("Save Reflection")).not.toBeDisabled();
+  });
+
+  it("clicking the attach button opens the file input", () => {
+    render(
+      <SessionReflection
+        session={mockSession}
+        isOpen={true}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const imageInput = document.getElementById(
+      "reflection-image-input",
+    ) as HTMLInputElement | null;
+    const clickSpy = vi.spyOn(imageInput!, "click");
+
+    fireEvent.click(screen.getByText("Attach image"));
+
+    expect(clickSpy).toHaveBeenCalled();
+    clickSpy.mockRestore();
+  });
+
+  it("passes the attached image data URL when saving", () => {
+    render(
+      <SessionReflection
+        session={mockSession}
+        isOpen={true}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const imageInput = document.getElementById(
+      "reflection-image-input",
+    ) as HTMLInputElement | null;
+    fireEvent.change(imageInput!, {
+      target: { files: [new File([], "image.png", { type: "image/png" })] },
+    });
+
+    fireEvent.click(screen.getByText("Save Reflection"));
+
+    expect(toast.success).toHaveBeenCalledWith("Reflection saved to journal");
+    expect(mocks.requestReflectionResolution).toHaveBeenCalledWith(
+      mockSession.id,
+      "",
+      true,
+      null,
+      [fakeImageDataUrl],
+    );
+  });
+
+  it("removes an attached image", () => {
+    render(
+      <SessionReflection
+        session={mockSession}
+        isOpen={true}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const imageInput = document.getElementById(
+      "reflection-image-input",
+    ) as HTMLInputElement | null;
+    fireEvent.change(imageInput!, {
+      target: { files: [new File([], "image.png", { type: "image/png" })] },
+    });
+
+    expect(screen.getByAltText("Attached image")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Remove"));
+
+    expect(screen.queryByAltText("Attached image")).toBeNull();
+    expect(screen.getByText("Save Reflection")).toBeDisabled();
   });
 
   it("labels enabled attribution as overrun for the session type", () => {

@@ -27,6 +27,12 @@ const ProfileStats = () => {
       detail:
         stats.currentStreak === 1 ? "consecutive day" : "consecutive days",
     },
+    {
+      label: "Highest streak",
+      value: stats.highestStreak,
+      detail:
+        stats.highestStreak === 1 ? "consecutive day" : "consecutive days",
+    },
   ];
 
   return (
@@ -34,7 +40,7 @@ const ProfileStats = () => {
       <h2 id="profile-stats-heading" className="sr-only">
         Productivity stats
       </h2>
-      <dl className="grid gap-4 sm:grid-cols-3">
+      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {items.map((item) => (
           <div
             key={item.label}

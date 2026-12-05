@@ -14,6 +14,7 @@ type CountdownTimerState = {
   sessionProgressInSeconds: number;
   timerRunId: string | null;
   activeRunDurationInSeconds: number | null;
+  adaptiveBreakOverride: number | null;
 };
 
 type CountdownTimerActions = {
@@ -25,6 +26,8 @@ type CountdownTimerActions = {
   resetSessionProgressInSeconds: () => void;
   setTimerRun: (id: string, durationInSeconds: number) => void;
   clearTimerRun: () => void;
+  setAdaptiveBreakOverride: (seconds: number | null) => void;
+  clearAdaptiveBreakOverride: () => void;
 };
 
 type CountdownTimerStore = CountdownTimerState & CountdownTimerActions;
@@ -39,6 +42,7 @@ export const useCountdownTimerStore = create<CountdownTimerStore>()(
       sessionProgressInSeconds: 0,
       timerRunId: null,
       activeRunDurationInSeconds: null,
+      adaptiveBreakOverride: null,
 
       setTimerRunning: (timerRunning: boolean) => set({ timerRunning }),
 
@@ -62,6 +66,11 @@ export const useCountdownTimerStore = create<CountdownTimerStore>()(
 
       clearTimerRun: () =>
         set({ timerRunId: null, activeRunDurationInSeconds: null }),
+
+      setAdaptiveBreakOverride: (seconds) =>
+        set({ adaptiveBreakOverride: seconds }),
+
+      clearAdaptiveBreakOverride: () => set({ adaptiveBreakOverride: null }),
     }),
     createPersistOptions<CountdownTimerStore>({
       name: "countdown-timer-storage",
@@ -105,6 +114,9 @@ export const useTimerRunId = () =>
 export const useActiveRunDurationInSeconds = () =>
   useCountdownTimerStore((state) => state.activeRunDurationInSeconds);
 
+export const useAdaptiveBreakOverride = () =>
+  useCountdownTimerStore((state) => state.adaptiveBreakOverride);
+
 // ACTIONS
 
 export const useSetTimerRunning = () =>
@@ -130,3 +142,9 @@ export const useSetTimerRun = () =>
 
 export const useClearTimerRun = () =>
   useCountdownTimerStore((state) => state.clearTimerRun);
+
+export const useSetAdaptiveBreakOverride = () =>
+  useCountdownTimerStore((state) => state.setAdaptiveBreakOverride);
+
+export const useClearAdaptiveBreakOverride = () =>
+  useCountdownTimerStore((state) => state.clearAdaptiveBreakOverride);

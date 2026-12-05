@@ -37,6 +37,9 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 46  | Focus sessions before long break   | Slice 2 (settings)    | done        |
 | 32  | Timer keyboard shortcuts           | Slice 2 (settings)    | cancelled   |
 | 9   | Theme settings                     | Slice 2 (settings)    | done        |
+| 53  | Time format settings               | Slice 2 (settings)    | done        |
+| 55  | Adaptive timer mode                | Slice 2 (settings)    | done        |
+| 50  | Settings page redesign             | Slice 2 (settings)    | done        |
 | 35  | Music player custom playlist       | Slice 2 (settings)    | done        |
 | 36  | Music player progress display      | Slice 2 (settings)    | done        |
 | 40  | Music player song validation       | Slice 2 (settings)    | done        |
@@ -46,18 +49,23 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 44  | Music player dedup migration fix   | Slice 2 (settings)    | done        |
 | 10  | Journal                            | Slice 3 (pages)       | done        |
 | 11  | Profile                            | Slice 3 (pages)       | done        |
-| 12  | Calendar                           | Slice 3 (pages)       | in-progress |
+| 54  | Profile highest streak             | Slice 3 (pages)       | done        |
+| 12  | Calendar                           | Slice 3 (pages)       | done        |
 | 13  | Brain dump (Bin)                   | Slice 3 (pages)       | in-progress |
-| 19  | Subtasks (nested)                  | Slice 3 (pages)       | planned     |
-| 37  | Task search and filtering          | Slice 3 (pages)       | planned     |
-| 38  | Task completion animation and archive | Slice 3 (pages)   | planned     |
-| 39  | Task due dates and priority        | Slice 3 (pages)       | planned     |
+| 52 | Brain dump edited timestamps | Slice 3 (pages) | done |
+| 48  | Mobile navigation redesign         | Slice 3 (pages)       | done        |
+| 49  | Personal URL structure             | Slice 3 (pages)       | done        |
+| 19  | Subtasks (nested)                  | Slice 3 (pages)       | done        |
+| 37  | Task search and filtering          | Slice 3 (pages)       | done        |
+| 38  | Task completion animation and archive | Slice 3 (pages)   | done        |
+| 39  | Task due dates and priority        | Slice 3 (pages)       | done        |
 | 34  | Adaptive duration logic            | Slice 3 (pages)       | planned     |
-| 14  | Auth (login/signup)                | Slice 4 (auth)        | in-progress |
+| 14  | Auth (login/signup)                | Slice 4 (auth)        | done        |
 | 15  | Onboarding flow                    | Slice 4 (auth)        | in-progress |
 | 16  | Gamification & streaks             | Slice 5 (future)      | planned     |
 | 17  | Social features                    | Slice 5 (future)      | planned     |
-| 47  | Sleep schedule                     | Slice 5 (future)      | planned     |
+| 51  | Account management                 | Slice 5 (future)      | planned     |
+| 47  | Sleep schedule                     | Slice 5 (future)      | done        |
 
 ## Foundations
 
@@ -332,6 +340,48 @@ Pick and preview a theme; persist the choice across sessions. The page displays 
 
 code in `web/src/features/settings/theme/`
 
+### 53. Time format settings · done
+
+Choose between 12 hour (AM/PM) and 24 hour time display across the entire app. The setting persists and applies immediately to the navbar clock, timer, session history, and journal entries.
+
+**Done when:** user can select a time format, the choice persists across sessions, and all time displays update automatically.
+
+- [x] Build it: `/develop time format settings`
+  - [x] Add TimeFormat type and persist to date store with partialize (AC-1)
+  - [x] Create settings page with radio selection and live preview (AC-2)
+  - [x] Add route and settings navigation link (AC-3)
+  - [x] Co-located tests for store and component (AC-4)
+
+code in `web/src/stores/date.ts`, `web/src/features/settings/time-format/`, `web/src/app/routes/settings/TimeFormat.tsx`, `web/src/features/ui/navigation/Sidebar/Settings/constants/links.tsx`, `web/src/app/router.tsx`
+
+### 55. Adaptive timer mode · done
+
+A separate timer mode called Adaptive (alongside Pomodoro) where the user sets a maximum focus time but can stop early when mentally fatigued. The break duration is then calculated as 1/3 to 1/4 of the actual focus time, allowing variable focus lengths based on real-time mental state. Based on Justin Sung's advice that focus does not fit neatly into fixed blocks.
+
+**Done when:** user can toggle between Pomodoro and Adaptive modes, Adaptive mode allows early stop with automatic break calculation (1/3 to 1/4 of focus time), and the mode persists across sessions.
+
+- [x] Design it (spec): `/architect adaptive timer mode`
+  - Needs spec: yes (new timer mode with distinct behavior, cross-cutting timer logic, settings UI)
+- [x] Implement store/coordinator/hooks/UI
+- [x] Tests green (325 tests), lint clean (0 errors), typecheck clean
+
+code in `web/src/features/countdown-timer/`, `web/src/features/settings/timer/`
+
+### 50. Settings page redesign · done · from spec 0011
+
+Refresh Calendar, Timer, and Themes without changing their routes, existing content groups, controls, or behavior. On mobile, make the three settings destinations available through a partial drawer using the same pattern as the regular navigation.
+
+**Done when:** the settings screens follow the existing design system, the mobile drawer provides accessible navigation to Calendar, Timer, and Themes, and all current settings behavior remains unchanged.
+
+- [x] Design it (spec): `/architect settings page redesign`
+      Spec: [0011](../../specs/web/0011-settings-page-redesign.md)
+- [x] Build it: `/develop settings page redesign`
+  - [x] Add accessible mobile settings navigation with the three settings links, keeping the desktop sidebar (AC-3, AC-4)
+  - [x] Polish the shared shell and Calendar screen without changing existing behavior (AC-1, AC-2, AC-5)
+  - [x] Polish Timer and Themes and add focused tests for existing behavior (AC-1, AC-2, AC-5)
+
+code in `web/src/app/layout/Settings.tsx`, `web/src/features/settings/`, and `web/src/features/ui/navigation/Sidebar/Settings/`
+
 ### 35. Music player custom playlist · done
 
 Let users add their own YouTube links as favorites. A text input in the MusicSwitcher dropdown accepts a YouTube URL, extracts the video ID, and appends it to the songs array in localStorage.
@@ -412,7 +462,7 @@ Daily writing space with Markdown editor, session stats, calendar navigation, an
 - [x] Build it: `/develop journal`
   - [x] Journal store with DailyEntry and JournalNote types, Zustand persist, core CRUD actions (AC-2, AC-3, AC-10, AC-11)
   - [x] Calendar view with react-day-picker, day marking, click to open (AC-1)
-  - [x] Daily entry view with collapsible stats and TipTap Markdown editor (AC-2, AC-4, AC-5)
+  - [x] Daily entry view with collapsible stats and `@atomic-editor/editor` Markdown editor (AC-2, AC-4, AC-5)
   - [x] Auto save with debounce and draft indicator (AC-3)
   - [x] Quick note creation and editing flow (AC-6)
   - [x] Session reflection modal triggered by session completion event (AC-7)
@@ -423,7 +473,7 @@ Daily writing space with Markdown editor, session stats, calendar navigation, an
 - [x] Test it: `/test journal`
 - [x] Sync (record conventions): `/sync`
 
-code in `web/src/app/routes/(root)/Journal.tsx`
+code in `web/src/app/routes/my/Journal.tsx`
 
 ### 11. Profile · done
 
@@ -437,59 +487,153 @@ Social media style profile page with identity info, productivity stats, characte
   - [x] Stats row and fixed character stat bars (AC-2, AC-3, AC-8)
   - [x] Activity feed with task completion time migration, badges, theme display, and page wiring (AC-4, AC-5, AC-9)
 
-code in `web/src/app/routes/(root)/Profile.tsx`
+code in `web/src/app/routes/my/Profile.tsx`
 
-### 12. Calendar · in-progress · needs a decision
+### 54. Profile highest streak · done
 
-Placeholder route; implement a calendar view for scheduled focus and tasks.
+Display the user's all-time highest focus streak alongside the current streak on the profile page. The highest streak is the maximum number of consecutive days with focus sessions ever achieved.
 
-**Done when:** calendar page renders a monthly view with events.
+**Done when:** the profile stats row shows both current streak and highest streak, computed from session history.
 
-- [ ] Design it (spec): `/architect calendar`
+- [x] Build it: `/develop profile highest streak`
+  - [x] Add `calculateHighestStreak` utility function that finds the longest consecutive streak in session history
+  - [x] Add `highestStreak` to `ProfileStats` type and compute it in `calculateProfileStats`
+  - [x] Update `ProfileStats` component to display both current and highest streak
 
-code in `web/src/app/routes/(root)/Calendar.tsx`
+code in `web/src/utils/streak.ts`, `web/src/features/profile/utils/profile-data.ts`, `web/src/features/profile/components/ProfileStats.tsx`
 
-### 13. Brain dump (Bin) · in-progress · needs a decision
+### 12. Calendar · done
+
+Build a planner for scheduled tasks and recurring plans. Sleep events, the planned awake rail, actual records, and awake idle totals use the shared Sleep Schedule in feature 47 and spec [0008](../../specs/web/0008-sleep-schedule/index.md); Calendar does not duplicate its data.
+
+**Done when:** Calendar meets its planned task and recurrence criteria, and its sleep events, actual records, progress rail, current time line, and awake totals follow feature 47 and spec [0008](../../specs/web/0008-sleep-schedule/index.md).
+
+- [x] Design it (spec): `/architect calendar`
+Spec: [0007](../../specs/web/0007-calendar-planner/index.md)
+Sleep integration depends on Sleep Schedule feature 47 and its contract in [spec 0008](../../specs/web/0008-sleep-schedule/index.md).
+
+- [x] Build it: `/develop calendar`
+  - [x] Versioned local schedule model, shared task reuse, Day planner, and tab persistence (AC-1, AC-2, AC-3, AC-9)
+  - [x] Four calendar views, responsive navigation, and shared week start preference (AC-1, AC-8)
+  - [x] Recurrence rules, dated rule segments, and occurrence lifecycle (AC-4, AC-5)
+  - [x] Drag and resize, overlap warnings, and next slot suggestions (AC-3, AC-6)
+  - [x] Sleep events, actual records, awake totals, and planned rail through feature 47 (AC-7)
+
+code in `web/src/app/routes/my/Calendar.tsx`
+
+### 13. Brain dump (Bin) · in-progress
 
 Placeholder route; implement a brain dump inbox for quick capture.
 
 **Done when:** bin page captures and lists quick notes.
 
-- [ ] Design it (spec): `/architect brain dump`
+- [x] Design it (spec): `/architect brain dump`
+      Spec: [0009](../../specs/web/0009-brain-dump-inbox/index.md)
+- [x] Build it: `/develop brain dump`
+  - [x] Add the versioned thought store and cross tab coordinator with retry and storage error handling (AC-3, AC-9, AC-11, AC-12, AC-13)
+  - [x] Build the route, capture and list flow, delete confirmation, and matching desktop and mobile links (AC-1, AC-2, AC-4, AC-5, AC-8, AC-14)
+  - [x] Add live search and inline autosaving edits (AC-6, AC-7, AC-14)
+  - [x] Complete cross tab conflict and remote deletion recovery behavior (AC-9, AC-10, AC-12, AC-13)
+  - [x] Order the list by updatedAt descending so an edited thought moves to the top (AC-5, AC-6, AC-7)
 
-code in `web/src/app/routes/(root)/Bin.tsx`
+code in `web/src/app/routes/my/BrainDump.tsx`
 
-### 19. Subtasks (nested) · planned
+### 52. Brain dump edited timestamps · done · from spec 0015
+
+Show a created time on each thought and, once it has been edited, an `Edited` badge with a relative edited time that ages; hovering either time reveals the exact date and time.
+
+**Done when:** an edited thought shows an edited badge with recency, and both times reveal exact values.
+
+- [x] Design it (spec): `/architect brain dump edited timestamps`
+      Spec: [0015](../../specs/web/0015-brain-dump-edited-timestamps.md)
+- [x] Build it: `/develop brain dump edited timestamps`
+  - [x] Show the created time with an exact hover value (AC-1, AC-5)
+  - [x] Add the aging `Edited` badge when updatedAt is newer than createdAt (AC-2, AC-3, AC-5)
+  - [x] Keep the editor header on the created time and add component tests (AC-1, AC-2, AC-3, AC-4, AC-5)
+
+code in `web/src/features/brain-dump/components/ThoughtCard.tsx`
+
+### 48. Mobile navigation redesign · done · from spec 0010
+
+After the missing page links are added, improve the mobile navigation's appearance and behavior using real usage as a guide. The Brain dump feature only mirrors the desktop page links in the current menu.
+
+**Done when:** the mobile navigation has a clear layout and interaction pattern for all current page links, based on the approved design.
+
+- [x] Design it (spec): `/architect mobile navigation redesign`
+      Spec: [0010](../../specs/web/0010-mobile-navigation-redesign.md)
+- [x] Build it: `/develop mobile navigation redesign`
+  - [x] Build the fixed partial width drawer without moving the page or changing the top bar (AC-1, AC-2)
+  - [x] Preserve the page links and add accessible open, close, and reduced motion behavior (AC-3, AC-4)
+  - [x] Keep the existing theme and desktop navigation, with responsive navigation tests (AC-5)
+
+code in `web/src/features/ui/navigation/Navbar/`
+
+### 49. Personal URL structure · done · from spec 0012
+
+Move personal pages such as Journal and Profile into the `/my/` route group, coordinated with the new `/my/brain-dump` path. Decide the full page list and behavior for existing URLs before changing them.
+
+**Done when:** the agreed personal pages use `/my/` paths and any behavior for their existing URLs is defined and verified.
+
+- [x] Design it (spec): `/architect personal URL structure`
+      Spec: [0012](../../specs/web/0012-personal-url-structure.md)
+- [x] Build it: `/develop personal URL structure`
+  - [x] Add canonical personal routes and old path redirects, then test matching and route boundaries (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7, AC-8, AC-9)
+  - [x] Point shared desktop and mobile navigation to the canonical paths (AC-4)
+
+code in `web/src/app/router.tsx`, `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`, `web/src/app/__tests__/router.test.ts`, and `web/src/features/ui/navigation/__tests__/page-links.test.tsx`
+
+### 19. Subtasks (nested) · done
 
 Tasks can contain subtasks, and subtasks can contain their own subtasks, forming a tree. Each subtask has a title, a done state, and an order position. The parent task shows a progress indicator based on completed subtasks.
 
 **Done when:** user can add, edit, delete, and reorder subtasks within any task, with unlimited nesting depth and progress tracking on parent tasks.
 
-- [ ] Design it (spec): `/architect subtasks`
+- [x] Design it (spec): [0013](../../specs/web/0013-subtasks/index.md)
+- [x] Build it: `/develop subtasks`
+  - [x] Add the versioned Subtask store and coordinator support with legacy owner handling (AC-7, AC-8)
+  - [x] Build the recursive checklist with add, completion, progress, and accessible expansion (AC-1, AC-2, AC-4)
+  - [x] Add inline editing and confirmed subtree deletion, including Task deletion cleanup (AC-3, AC-5, AC-7)
+  - [x] Add keyboard and pointer sibling reordering with concurrent move handling (AC-6, AC-8)
 
-### 37. Task search and filtering · planned
+code in `web/src/features/tasks/components/Task/SubtaskChecklist.tsx`, `web/src/features/tasks/stores/subtasks-store.ts`, `web/src/features/tasks/utils/subtask-tree.ts`, `web/src/features/calendar/services/calendar-coordinator.ts`, and `web/src/app/routes/my/Tasks.tsx`
+
+### 37. Task search and filtering · done
 
 Add a search input in the TaskPageHeader that filters tasks by title or description across all quadrants. Helps users find specific tasks as the matrix grows.
 
 **Done when:** user can type a search query and see only matching tasks across all columns.
 
-- [ ] Build it: `/develop task search and filtering`
+- [x] Build it: `/develop task search and filtering`
 
-### 38. Task completion animation and archive · planned
+### 38. Task completion animation and archive · done
 
 Add a slide out animation when a task is completed. Move completed tasks to a collapsed archive section to keep the matrix clean.
 
 **Done when:** completed tasks animate out and move to an archive section that can be expanded.
 
-- [ ] Build it: `/develop task completion animation and archive`
+- [x] Design it (spec): `/architect task completion animation and archive`
+      Spec: [0014](../../specs/web/0014-task-completion-archive.md)
+- [x] Build it: `/develop task completion animation and archive`
+  - [x] Build the derived archive, active views, ordering, and reopening behavior (AC-1, AC-2, AC-3, AC-4, AC-5, AC-7)
+  - [x] Add reduced motion animation, keyboard disclosure, and focus handoff (AC-8)
+  - [x] Add regression coverage for Calendar independence, coordinator errors, and updates across tabs (AC-6, AC-9)
 
-### 39. Task due dates and priority · planned
+code in `web/src/features/tasks/utils/task-archive.ts`, `web/src/features/tasks/components/TaskArchive.tsx`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, `web/src/app/routes/my/Tasks.tsx`, `web/src/app/routes/(root)/Index.tsx`, and `web/e2e/tasks.spec.ts`
+
+### 39. Task due dates and priority · done
 
 Add an optional due date field to the Task type with visual indicators (e.g., red border for overdue). Makes the Eisenhower matrix more actionable.
 
 **Done when:** tasks can have due dates, overdue tasks are visually highlighted, and tasks can be sorted by due date.
 
-- [ ] Build it: `/develop task due dates and priority`
+- [x] Design it (spec): `/architect task due dates and priority`
+      Spec: [0015](../../specs/web/0015-task-due-dates-priority/index.md)
+- [x] Build it: `/develop task due dates and priority`
+  - [x] Add optional deadline data and version 5 coordinator persistence (AC-1, AC-3)
+  - [x] Add local deadline editing and active card indicators (AC-2, AC-4, AC-5, AC-6)
+  - [x] Add temporary due date sorting and preserve manual order (AC-7, AC-8)
+
+code in `web/src/features/tasks/types/task.ts`, `web/src/features/tasks/utils/task-due-date.ts`, `web/src/features/tasks/stores/tasks-store.ts`, `web/src/features/calendar/services/calendar-coordinator.ts`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, `web/src/features/tasks/components/TaskPageHeader.tsx`, and `web/src/app/routes/my/Tasks.tsx`
 
 ### 34. Adaptive duration logic · planned
 
@@ -501,15 +645,20 @@ Make the timer truly adaptive by adjusting break or focus duration based on user
 
 ## Slice 4: auth & onboarding
 
-### 14. Auth (login/signup) · in-progress · needs a decision
+### 14. Auth (login/signup) · done
 
 Placeholder auth routes; implement real login and signup flows.
 
 **Done when:** users can sign up, log in, and stay signed in.
 
-- [ ] Design it (spec): `/architect auth`
+- [x] Design it (spec): `/architect auth`
+      Spec: [0016](../../specs/web/0016-auth-login-signup/index.md)
+- [x] Build it: `/develop auth`
+  - [x] Add typed auth API methods and session restore with safe token storage (AC-6, AC-7, AC-11)
+  - [x] Build signup, email verification, login, and signed in navigation while keeping app routes public (AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-8)
+  - [x] Add logout, password recovery, failure handling, and auth tests (AC-7, AC-9, AC-10, AC-11)
 
-code in `web/src/app/routes/auth/`
+code in `web/src/features/auth/`, `web/src/app/routes/auth/`, `web/src/app/layout/Auth.tsx`, `web/src/config/axios.ts`, `web/src/app/provider.tsx`, `web/src/app/router.tsx`, and `web/src/features/ui/navigation/Navbar/`
 
 ### 15. Onboarding flow · in-progress · needs a decision
 
@@ -539,11 +688,27 @@ Social media style features (sharing, leaderboards, community). Deferred; massiv
 
 - [ ] Design it (spec): `/architect social features`
 
-### 47. Sleep schedule · planned · needs a decision · from spec 0005
+### 51. Account management · planned · from spec 0016
 
-Let users configure sleep windows and derive an awake time view from raw idle intervals. Keep raw idle and session records unchanged, including timer sessions that occur during a scheduled sleep window.
+Add a later account page for users to review their account identity and request account deletion. Keep public app access independent from account status.
 
-**Done when:** users can configure a sleep schedule and see awake idle totals without changing raw idle or session records.
+**Done when:** a signed in user can view account details and delete the account, all active tokens are revoked, and the rest of the app remains public.
 
-- [ ] Design it (spec): `/architect sleep schedule`
+- [ ] Design it (spec): `/architect account management` (from spec 0016)
+
+### 47. Sleep schedule · done · from spec 0008
+
+Let people configure a daily wake time and target sleep duration, optionally override bedtime, record actual sleep, and see awake idle totals. Sleep Schedule owns planned values and actual records. Calendar reads planned events and the progress rail from this feature and sends actual event changes through its command boundary. Keep raw idle and session records unchanged, including timer sessions that occur during planned sleep.
+
+**Done when:** Settings can configure the schedule, Calendar uses its planned events and rail and records actual bed and wake times, and per date awake idle totals are derived without changing raw intervals or sessions.
+
+- [x] Design it (spec): `/architect sleep schedule`
+Spec: [0008](../../specs/web/0008-sleep-schedule/index.md); Calendar integration contract: [0007](../../specs/web/0007-calendar-planner/index.md); raw interval source contract: [0005](../../specs/web/0005-idle-session-overrun/index.md).
+- [x] Build it: `/develop sleep schedule`
+  - [x] Add local settings, validation, derived bedtime, and the feature owned write coordinator (AC-1, AC-2, AC-3, AC-7, AC-9)
+  - [x] Connect Calendar planned events, progress rail, current time line, and no schedule state (AC-3, AC-4)
+  - [x] Add actual bed and wake records, correction, and safe migration recovery (AC-5, AC-7, AC-8)
+  - [x] Derive idle awake totals and show them per date in time grid views (AC-3, AC-6)
+
+code in `web/src/features/sleep-schedule/`, `web/src/features/calendar/`, `web/src/features/settings/calendar/Index.tsx`, and `web/src/app/routes/my/Calendar.tsx`
 

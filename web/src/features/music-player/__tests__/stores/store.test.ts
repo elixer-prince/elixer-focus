@@ -126,6 +126,7 @@ describe("Music Player Store", () => {
           title: "Relaxing Rain Sounds",
           src: "https://www.youtube.com/watch?v=abc123",
           isRecommended: true,
+          isCustom: false,
         },
       ]);
     });

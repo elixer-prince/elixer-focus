@@ -5,12 +5,16 @@ import { vi } from "vitest";
 const mockSetDraftFocus = vi.fn();
 const mockSetDraftShortBreak = vi.fn();
 const mockSetDraftLongBreak = vi.fn();
+const mockSetTimerMode = vi.fn();
+const mockSetAdaptiveBreakRatio = vi.fn();
 
 const mockContext = {
   draftFocus: "30",
   draftSessionCountLimit: "4",
   draftShortBreak: "8",
   draftLongBreak: "20",
+  draftTimerMode: "pomodoro",
+  draftAdaptiveBreakRatio: "0.3333333333333333",
   setDraftFocus: mockSetDraftFocus,
   setDraftSessionCountLimit: vi.fn(),
   setDraftShortBreak: mockSetDraftShortBreak,
@@ -51,6 +55,8 @@ vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   useSetFocusDuration: () => mockSetFocusDuration,
   useSetShortBreakDuration: () => mockSetShortBreakDuration,
   useSetLongBreakDuration: () => mockSetLongBreakDuration,
+  useSetTimerMode: () => mockSetTimerMode,
+  useSetAdaptiveBreakRatio: () => mockSetAdaptiveBreakRatio,
 }));
 
 vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
@@ -63,6 +69,7 @@ vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
 vi.mock("@/features/settings/timer/hooks/useValidation", () => ({
   default: () => ({
     hasUnsavedChanges: true,
+    isAdaptiveBreakRatioInvalid: false,
     validateSessionCountLimit: (value: string) => {
       const num = Number(value);
       return value !== "" && Number.isInteger(num) && num >= 1 && num <= 8
@@ -87,6 +94,7 @@ vi.mock("@/features/settings/timer/hooks/useValidation", () => ({
       setDraft(value);
       return num;
     },
+    validateAdaptiveBreakRatio: () => 0.3,
   }),
 }));
 

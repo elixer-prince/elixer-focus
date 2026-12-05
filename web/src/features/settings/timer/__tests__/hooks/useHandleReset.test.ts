@@ -12,6 +12,8 @@ const mockSetDraftFocus = vi.fn();
 const mockSetDraftSessionCountLimit = vi.fn();
 const mockSetDraftShortBreak = vi.fn();
 const mockSetDraftLongBreak = vi.fn();
+const mockSetDraftTimerMode = vi.fn();
+const mockSetDraftAdaptiveBreakRatio = vi.fn();
 
 vi.mock("@/features/settings/timer/hooks/useTimerSettingsContext", () => ({
   useTimerSettingsContext: () => ({
@@ -19,10 +21,14 @@ vi.mock("@/features/settings/timer/hooks/useTimerSettingsContext", () => ({
     draftSessionCountLimit: "6",
     draftShortBreak: "8",
     draftLongBreak: "20",
+    draftTimerMode: "pomodoro",
+    draftAdaptiveBreakRatio: "0.3333333333333333",
     setDraftFocus: mockSetDraftFocus,
     setDraftSessionCountLimit: mockSetDraftSessionCountLimit,
     setDraftShortBreak: mockSetDraftShortBreak,
     setDraftLongBreak: mockSetDraftLongBreak,
+    setDraftTimerMode: mockSetDraftTimerMode,
+    setDraftAdaptiveBreakRatio: mockSetDraftAdaptiveBreakRatio,
   }),
 }));
 
@@ -31,6 +37,8 @@ vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   useShortBreakDuration: () => 5,
   useLongBreakDuration: () => 15,
   useSessionCountLimit: () => 4,
+  useTimerMode: () => "pomodoro",
+  useAdaptiveBreakRatio: () => 1 / 3,
 }));
 
 import toast from "react-hot-toast";

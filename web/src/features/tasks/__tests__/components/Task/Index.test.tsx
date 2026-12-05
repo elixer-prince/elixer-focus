@@ -1,13 +1,21 @@
 import Task from "@/features/tasks/components/Task/Index";
+import {
+  formatDueAt,
+  formatDueAtForInput,
+} from "@/features/tasks/utils/task-due-date";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { useCallback, useState } from "react";
 
-vi.mock("@dnd-kit/react/sortable", () => ({
-  useSortable: () => ({
+const mockUseSortable = vi.hoisted(() =>
+  vi.fn(() => ({
     ref: () => {},
     isDragging: false,
     handleRef: () => {},
-  }),
+  })),
+);
+
+vi.mock("@dnd-kit/react/sortable", () => ({
+  useSortable: mockUseSortable,
 }));
 
 vi.mock("@/utils/date", () => ({
@@ -23,19 +31,42 @@ const mockedStore = vi.hoisted(() => {
     useToggleTaskCompletion: vi.fn(() => mockToggleTaskCompletion),
     useUpdateTask: vi.fn(() => mockUpdateTask),
     useRemoveTask: vi.fn(() => mockRemoveTask),
+    useSubtasks: vi.fn(() => []),
+    useSubtaskCount: vi.fn(() => 0),
+    useSubtaskCoordinatorSupport: vi.fn(() => true),
+    useAddSubtask: vi.fn(() => vi.fn(async () => ({ success: true }))),
+    useUpdateSubtask: vi.fn(() => vi.fn(async () => ({ success: true }))),
+    useToggleSubtaskCompletion: vi.fn(() =>
+      vi.fn(async () => ({ success: true })),
+    ),
+    useRemoveSubtask: vi.fn(() => vi.fn(async () => ({ success: true }))),
   };
 });
 
-vi.mock("@/features/tasks/stores/tasks-store", () => ({
+vi.mock("@/stores", () => ({
   useToggleTaskCompletion: () => mockedStore.useToggleTaskCompletion(),
   useUpdateTask: () => mockedStore.useUpdateTask(),
   useRemoveTask: () => mockedStore.useRemoveTask(),
+  useSubtasks: () => mockedStore.useSubtasks(),
+  useSubtaskCount: () => mockedStore.useSubtaskCount(),
+  useSubtaskCoordinatorSupport: () =>
+    mockedStore.useSubtaskCoordinatorSupport(),
+  useAddSubtask: () => mockedStore.useAddSubtask(),
+  useUpdateSubtask: () => mockedStore.useUpdateSubtask(),
+  useToggleSubtaskCompletion: () => mockedStore.useToggleSubtaskCompletion(),
+  useRemoveSubtask: () => mockedStore.useRemoveSubtask(),
 }));
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.clearAllMocks();
   mockUpdateTask.mockClear();
   mockToggleTaskCompletion.mockClear();
+});
+
+beforeEach(() => {
+  mockUpdateTask.mockResolvedValue({ success: true });
+  mockedStore.useSubtaskCount.mockReturnValue(0);
 });
 
 describe("Task", () => {
@@ -57,6 +88,135 @@ describe("Task", () => {
     expect(task).toBeInTheDocument();
   });
 
+  it("registers the task and drag handle with the sortable", () => {
+    const sortableElementRef = vi.fn();
+    const sortableHandleRef = vi.fn();
+    mockUseSortable.mockReturnValueOnce({
+      ref: sortableElementRef,
+      isDragging: false,
+      handleRef: sortableHandleRef,
+    });
+
+    render(
+      <Task
+        index={0}
+        id="task-1"
+        title="Task with a drag handle"
+        category="uncategorised"
+        isCompleted={false}
+        isSelected={false}
+        updatedAt={Date.now()}
+      />,
+    );
+
+    expect(sortableElementRef).toHaveBeenCalledWith(
+      screen.getByText("Task with a drag handle").closest("li"),
+    );
+    const dragHandle = screen.getByLabelText("Drag to reorder");
+    expect(sortableHandleRef).toHaveBeenCalledWith(dragHandle);
+    expect(dragHandle).toHaveAttribute("role", "button");
+    expect(dragHandle).toHaveAttribute("tabindex", "0");
+  });
+
+  it("shows a localized due date on active tasks", () => {
+    const dueAt = new Date(2030, 0, 15, 14, 30).getTime();
+    render(
+      <Task
+        index={0}
+        id="task-1"
+        title="Task with a deadline"
+        category="urgent-important"
+        isCompleted={false}
+        isSelected={false}
+        updatedAt={Date.now()}
+        dueAt={dueAt}
+      />,
+    );
+
+    expect(screen.getByText(`Due ${formatDueAt(dueAt)}`)).toBeInTheDocument();
+    expect(screen.queryByText("Overdue")).not.toBeInTheDocument();
+  });
+
+  it("does not show a deadline for undated tasks or completed archive tasks", () => {
+    const { rerender } = render(
+      <Task
+        index={0}
+        id="task-1"
+        title="Undated task"
+        category="urgent-important"
+        isCompleted={false}
+        isSelected={false}
+        updatedAt={Date.now()}
+      />,
+    );
+
+    expect(screen.queryByText(/^Due /)).not.toBeInTheDocument();
+
+    rerender(
+      <Task
+        index={0}
+        id="task-1"
+        title="Completed task"
+        category="urgent-important"
+        isCompleted
+        isSelected={false}
+        updatedAt={Date.now()}
+        dueAt={Date.now() - 1}
+        taskSurface="archive"
+      />,
+    );
+
+    expect(screen.queryByText("Overdue")).not.toBeInTheDocument();
+  });
+
+  it("marks an active task overdue when its deadline passes", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(0));
+    render(
+      <Task
+        index={0}
+        id="task-1"
+        title="Task nearing deadline"
+        category="urgent-important"
+        isCompleted={false}
+        isSelected={false}
+        updatedAt={0}
+        dueAt={1000}
+      />,
+    );
+
+    expect(screen.queryByText("Overdue")).not.toBeInTheDocument();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByText("Overdue")).not.toBeInTheDocument();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByText("Overdue")).toBeInTheDocument();
+  });
+
+  it("should disable sorting while task filtering is active", () => {
+    render(
+      <Task
+        index={0}
+        id="ExStr123f51"
+        title="A random Task!"
+        category=""
+        isCompleted={false}
+        isSelected={false}
+        updatedAt={Date.now()}
+        isSortingDisabled
+      />,
+    );
+
+    expect(mockUseSortable).toHaveBeenCalledWith(
+      expect.objectContaining({ disabled: true }),
+    );
+  });
+
   it("should have a checkbox", () => {
     render(
       <Task
@@ -73,6 +233,26 @@ describe("Task", () => {
     const checkbox = screen.getByRole("checkbox");
 
     expect(checkbox).toBeInTheDocument();
+  });
+
+  it("AC-8: starts editing when F2 activates the focused task row", () => {
+    render(
+      <Task
+        index={0}
+        id="task-1"
+        title="Keyboard task"
+        category="urgent-important"
+        isCompleted={false}
+        isSelected={false}
+        updatedAt={Date.now()}
+      />,
+    );
+
+    const task = screen.getByRole("listitem");
+    task.focus();
+    fireEvent.keyDown(task, { key: "F2" });
+
+    expect(screen.getByRole("textbox", { name: "Task title" })).toBeVisible();
   });
 
   it("should show a paragraph with the task title", () => {
@@ -110,6 +290,95 @@ describe("Task", () => {
     const button = screen.getByRole("button", { name: /delete/i });
 
     expect(button).toBeInTheDocument();
+  });
+
+  it("shows the checklist on the Tasks matrix surface", () => {
+    render(
+      <Task
+        index={0}
+        id="task-1"
+        title="A random Task!"
+        category="urgent-important"
+        isCompleted={false}
+        isSelected={false}
+        updatedAt={Date.now()}
+        taskSurface="matrix"
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: "Expand subtasks for A random Task!",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("AC-7: keeps the checklist visible on the completed archive surface", () => {
+    render(
+      <Task
+        index={0}
+        id="task-1"
+        title="A random Task!"
+        category="urgent-important"
+        isCompleted
+        isSelected={false}
+        updatedAt={Date.now()}
+        taskSurface="archive"
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: "Expand subtasks for A random Task!",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("AC-5: reopens an archived task through the existing completion action", async () => {
+    render(
+      <Task
+        index={0}
+        id="task-1"
+        title="A random Task!"
+        category="urgent-important"
+        isCompleted
+        isSelected={false}
+        updatedAt={Date.now()}
+        taskSurface="archive"
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("checkbox", { name: "Reopen A random Task!" }),
+      );
+      await Promise.resolve();
+    });
+
+    expect(mockToggleTaskCompletion).toHaveBeenCalledWith("task-1", false);
+  });
+
+  it("does not show Subtask controls on the Home surface", () => {
+    mockedStore.useSubtaskCount.mockReturnValue(2);
+    render(
+      <Task
+        index={0}
+        id="task-1"
+        title="A random Task!"
+        category="urgent-important"
+        isCompleted={false}
+        isSelected={false}
+        updatedAt={Date.now()}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /subtasks for A random Task!/i }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "This task has 2 subtasks. Deleting it removes all of them.",
+    );
   });
 
   it("should have a drag handle", () => {
@@ -258,7 +527,7 @@ describe("Task", () => {
       expect(deleteButton).not.toBeInTheDocument();
     });
 
-    it("should save on Enter key and call updateTask", () => {
+    it("should save on Enter key and call updateTask", async () => {
       render(
         <Task
           index={0}
@@ -275,11 +544,77 @@ describe("Task", () => {
       fireEvent.click(screen.getByText("Original"));
       const titleInput = screen.getByRole("textbox", { name: "Task title" });
       fireEvent.change(titleInput, { target: { value: "Updated Title" } });
-      fireEvent.keyDown(titleInput, { key: "Enter", code: "Enter" });
+      await act(async () => {
+        fireEvent.keyDown(titleInput, { key: "Enter", code: "Enter" });
+        await Promise.resolve();
+      });
 
       expect(mockUpdateTask).toHaveBeenCalledWith("task-1", {
         title: "Updated Title",
         description: undefined,
+      });
+    });
+
+    it("saves the selected local due date and time as an instant", async () => {
+      render(
+        <Task
+          index={0}
+          id="task-1"
+          title="Set a deadline"
+          category="urgent-important"
+          isCompleted={false}
+          isSelected={false}
+          updatedAt={Date.now()}
+        />,
+      );
+
+      fireEvent.click(screen.getByText("Set a deadline"));
+      fireEvent.click(screen.getByText("Set a deadline"));
+      fireEvent.change(screen.getByLabelText("Due date and time"), {
+        target: { value: "2030-01-15T14:30" },
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+        await Promise.resolve();
+      });
+
+      expect(mockUpdateTask).toHaveBeenCalledWith("task-1", {
+        title: "Set a deadline",
+        description: undefined,
+        dueAt: new Date("2030-01-15T14:30").getTime(),
+      });
+    });
+
+    it("clears an existing due date from the inline editor", async () => {
+      const dueAt = new Date(2030, 0, 15, 14, 30).getTime();
+      render(
+        <Task
+          index={0}
+          id="task-1"
+          title="Clear a deadline"
+          category="urgent-important"
+          isCompleted={false}
+          isSelected={false}
+          updatedAt={Date.now()}
+          dueAt={dueAt}
+        />,
+      );
+
+      fireEvent.click(screen.getByText("Clear a deadline"));
+      fireEvent.click(screen.getByText("Clear a deadline"));
+      expect(screen.getByLabelText("Due date and time")).toHaveValue(
+        formatDueAtForInput(dueAt),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Clear due date" }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+        await Promise.resolve();
+      });
+
+      expect(mockUpdateTask).toHaveBeenCalledWith("task-1", {
+        title: "Clear a deadline",
+        description: undefined,
+        dueAt: null,
       });
     });
 
@@ -339,7 +674,7 @@ describe("Task", () => {
       expect(mockUpdateTask).not.toHaveBeenCalled();
     });
 
-    it("should save when clicking the Save button", () => {
+    it("should save when clicking the Save button", async () => {
       render(
         <Task
           index={0}
@@ -357,12 +692,46 @@ describe("Task", () => {
       const titleInput = screen.getByRole("textbox", { name: "Task title" });
       fireEvent.change(titleInput, { target: { value: "Updated Title" } });
 
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+        await Promise.resolve();
+      });
 
       expect(mockUpdateTask).toHaveBeenCalledWith("task-1", {
         title: "Updated Title",
         description: undefined,
       });
+    });
+
+    it("should keep the editor open when the save fails", async () => {
+      mockUpdateTask.mockResolvedValueOnce({
+        success: false,
+        error: "Unable to save task",
+      });
+      render(
+        <Task
+          index={0}
+          id="task-1"
+          title="Original"
+          category="urgent-important"
+          isCompleted={false}
+          isSelected={false}
+          updatedAt={Date.now()}
+        />,
+      );
+
+      fireEvent.click(screen.getByText("Original"));
+      fireEvent.click(screen.getByText("Original"));
+      const titleInput = screen.getByRole("textbox", { name: "Task title" });
+      fireEvent.change(titleInput, { target: { value: "Updated Title" } });
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+        await Promise.resolve();
+      });
+
+      expect(titleInput).toBeInTheDocument();
+      expect(titleInput).toHaveValue("Updated Title");
     });
 
     it("should reject saving an empty title and keep editor open", () => {
@@ -435,14 +804,18 @@ describe("Task", () => {
       expect(mockUpdateTask).not.toHaveBeenCalled();
     });
 
-    it("should allow double-click again after saving", () => {
+    it("should allow double-click again after saving", async () => {
       // Use a wrapper component that updates the title prop after save
       function TaskWrapper() {
         const [title, setTitle] = useState("Original");
         const wrappedUpdateTask = useCallback(
-          (id: string, patch: { title?: string; description?: string }) => {
+          async (
+            id: string,
+            patch: { title?: string; description?: string },
+          ) => {
             if (patch.title) setTitle(patch.title);
             mockUpdateTask(id, patch);
+            return { success: true };
           },
           [],
         ) as typeof mockUpdateTask;
@@ -469,7 +842,10 @@ describe("Task", () => {
       fireEvent.click(screen.getByText("Original"));
       const titleInput = screen.getByRole("textbox", { name: "Task title" });
       fireEvent.change(titleInput, { target: { value: "Updated" } });
-      fireEvent.keyDown(titleInput, { key: "Enter", code: "Enter" });
+      await act(async () => {
+        fireEvent.keyDown(titleInput, { key: "Enter", code: "Enter" });
+        await Promise.resolve();
+      });
 
       expect(mockUpdateTask).toHaveBeenCalledWith("task-1", {
         title: "Updated",

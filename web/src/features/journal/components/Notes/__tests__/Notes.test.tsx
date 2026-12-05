@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext, useCallback, useContext, useState } from "react";
 
@@ -23,6 +23,7 @@ const defaultNotes = [
     userId: null,
     title: "Test Note",
     content: "Note content",
+    imageUrls: [],
     sessionId: null,
     noteType: "quick",
     createdAt: 1000,
@@ -92,6 +93,10 @@ vi.mock("@/features/journal/stores/journal-store", () => {
     },
   };
 });
+
+vi.mock("@/features/countdown-timer/stores/session-history-store", () => ({
+  useSessions: () => [{ id: "session-1", sessionType: "Focus" }],
+}));
 
 vi.mock("@/components/ui", () => ({
   Badge: ({
@@ -203,24 +208,27 @@ describe("Notes component", () => {
         id: "note-2",
         title: "Reflection note",
         noteType: "reflection",
+        sessionId: "session-1" as unknown as null,
       },
     ]);
 
     expect(screen.getByText("Test Note")).toBeInTheDocument();
     expect(screen.getByText("Reflection note")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Reflection notes" }));
+    await user.click(
+      screen.getByRole("button", { name: /Focus reflections\(/ }),
+    );
 
     expect(screen.getByText("Reflection note")).toBeInTheDocument();
     expect(screen.queryByText("Test Note")).not.toBeInTheDocument();
     expect(screen.getByText("Notes (1)")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Quick notes" }));
+    await user.click(screen.getByRole("button", { name: /Quick notes\(/ }));
 
     expect(screen.getByText("Test Note")).toBeInTheDocument();
     expect(screen.queryByText("Reflection note")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "All notes" }));
+    await user.click(screen.getByRole("button", { name: /All notes\(/ }));
 
     expect(screen.getByText("Test Note")).toBeInTheDocument();
     expect(screen.getByText("Reflection note")).toBeInTheDocument();
@@ -230,10 +238,12 @@ describe("Notes component", () => {
     const user = userEvent.setup();
     renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />);
 
-    await user.click(screen.getByRole("button", { name: "Reflection notes" }));
+    await user.click(
+      screen.getByRole("button", { name: /Focus reflections\(/ }),
+    );
 
     expect(
-      screen.getByText("No reflection notes for this day."),
+      screen.getByText("No focus reflection notes for this day."),
     ).toBeInTheDocument();
     expect(screen.getByText("Notes (0)")).toBeInTheDocument();
   });
@@ -300,5 +310,86 @@ describe("Notes component", () => {
 
     expect(screen.queryByText("Test Note")).not.toBeInTheDocument();
     expect(screen.queryByText("Notes (1)")).not.toBeInTheDocument();
+  });
+
+  it("renders an attached image on a note", () => {
+    renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />, [
+      {
+        ...defaultNotes[0],
+        imageUrls: ["data:image/png;base64,iVBORw0KGgo"],
+      } as (typeof defaultNotes)[number],
+    ]);
+
+    const image = screen.getByAltText("Attached note image");
+    expect(image).toBeInTheDocument();
+    expect(image).toHaveAttribute("src", "data:image/png;base64,iVBORw0KGgo");
+  });
+
+  it("renders edit mode with image previews and remove buttons", () => {
+    renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />, [
+      {
+        ...defaultNotes[0],
+        imageUrls: ["data:image/png;base64,iVBORw0KGgo"],
+      } as (typeof defaultNotes)[number],
+    ]);
+
+    fireEvent.click(screen.getByLabelText("Edit note"));
+
+    const image = screen.getByAltText("Attached note image");
+    expect(image).toBeInTheDocument();
+    expect(screen.getByText("Remove")).toBeInTheDocument();
+    expect(screen.getByText("Attach image")).toBeInTheDocument();
+  });
+
+  it("removes an image in edit mode", () => {
+    renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />, [
+      {
+        ...defaultNotes[0],
+        imageUrls: ["data:image/png;base64,iVBORw0KGgo"],
+      } as (typeof defaultNotes)[number],
+    ]);
+
+    fireEvent.click(screen.getByLabelText("Edit note"));
+
+    expect(screen.getByAltText("Attached note image")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Remove"));
+
+    expect(
+      screen.queryByAltText("Attached note image"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the image picker in the create note form", () => {
+    renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />);
+
+    fireEvent.click(screen.getByText("+ Add Note"));
+
+    expect(screen.getByText("Attach image")).toBeInTheDocument();
+    const input = document.getElementById(
+      "new-image-input",
+    ) as HTMLInputElement | null;
+    expect(input).toBeInTheDocument();
+    expect(input).toHaveAttribute("multiple", "");
+  });
+
+  it("renders old notes without imageUrls field without crashing", () => {
+    const oldNote = {
+      ...defaultNotes[0],
+    } as Record<string, unknown>;
+    delete oldNote.imageUrls;
+
+    renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />, [
+      oldNote as (typeof defaultNotes)[number],
+    ]);
+
+    expect(screen.getByText("Test Note")).toBeInTheDocument();
+    expect(
+      screen.queryByAltText("Attached note image"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Edit note"));
+
+    expect(screen.getByText("Attach image")).toBeInTheDocument();
   });
 });

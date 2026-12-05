@@ -25,13 +25,13 @@ Elixer Focus already tracks completed focus sessions with type, duration, and ti
 
 - **AC-1**: Opening the Journal shows a calendar view with the current month, where days that have entries or notes are visually marked.
 - **AC-2**: Clicking a day opens that day's entry in place, showing a collapsible stats section and a Markdown editor below.
-- **AC-3**: The daily entry auto saves with a draft indicator after 1 second of inactivity. No explicit save button is needed.
+- **AC-3**: The daily entry auto saves after 1 second of inactivity without a visible draft or saving indicator. No explicit save button is needed.
 - **AC-4**: The collapsible stats section shows total focus time, session count by type (Focus, Short Break, Long Break) for that day, derived from the existing session history store.
 - **AC-5**: The Markdown editor uses @atomic-editor/editor (CodeMirror 6) with Obsidian-style inline live preview (content stored as Markdown strings) and supports bold, italic, lists, headings, and code blocks.
 - **AC-6**: A "New Note" button creates a free form note with a title and Markdown body, linked to the current day's entry.
 - **AC-7**: After a focus session ends, a modal dialog prompts the user to write a session reflection tied to that session. The prompt is triggered by an event from the countdown timer store.
 - **AC-8**: A focus time bar chart shows daily focus time for the current week, using Chart.js.
-- **AC-9**: A streak counter shows consecutive days with at least one focus session or journal entry, counting backward from the most recent day with content.
+- **AC-9**: A streak counter shows consecutive local calendar days with at least one focus session, counting backward from the most recent local day with a focus session.
 - **AC-10**: All journal data (entries and notes) is persisted in localStorage via Zustand and survives page reload.
 - **AC-11**: The data model includes userId and updatedAt fields on all entities to support future backend sync.
 
@@ -155,7 +155,7 @@ No backend API for the initial implementation. All operations are local store ac
 | Calendar view | Entry presence dots | DailyEntry.date existence check |
 | Calendar view | Note presence dots | JournalNote.dailyEntryId existence check |
 | Focus time chart | Daily focus time bars | Derived from CompletedSession via getTotalFocusTime() per day |
-| Streak counter | Consecutive day count | Derived from DailyEntry.date and CompletedSession.completedAt, computed at read time |
+| Streak counter | Consecutive day count | Derived from completed Focus session timestamps, grouped by local calendar day in `calculateFocusSessionStreak()` (`web/src/utils/streak.ts`) |
 | Session reflection prompt | Session type and duration | CompletedSession.sessionType and durationInSeconds from the just completed session |
 | New note creation | Default dailyEntryId | Current viewed day's DailyEntry.id |
 
@@ -176,7 +176,7 @@ None. No new environment variables or third party credentials are needed.
 
 **Critical test scenarios** (each maps to an acceptance criterion in ## Requirements):
 
-- Happy path: user opens Journal, sees calendar, clicks today, writes in Markdown editor, content auto saves, verifies AC-1, AC-2, AC-3, AC-5
+- Happy path: user opens Journal, sees calendar, clicks today, writes in Markdown editor, content auto saves after 1 second of inactivity without a visible saving indicator, verifies AC-1, AC-2, AC-3, AC-5
 - Happy path: user clicks a day with sessions, sees focus time and session count in collapsible stats, verifies AC-4
 - Happy path: user creates a quick note, note appears under the daily entry, verifies AC-6
 - Happy path: user completes a focus session, a modal dialog prompts for reflection, user writes and saves, verifies AC-7
@@ -191,12 +191,12 @@ None. No new environment variables or third party credentials are needed.
 
 1. [x] Create the journal store with DailyEntry and JournalNote types, Zustand persist middleware, and core actions (getEntryByDate, saveEntry, getNotesByDate, createNote, deleteNote), satisfies **AC-2**, **AC-3**, **AC-10**, **AC-11**
 2. [x] Build the calendar view component using react-day-picker with month navigation, day marking for entries and notes, and click to open day, satisfies **AC-1**
-3. [x] Build the daily entry view with collapsible stats section wired to session history queries and TipTap Markdown editor below, satisfies **AC-2**, **AC-4**, **AC-5**
-4. [x] Implement auto save with 1 second debounce and draft indicator in the journal store, satisfies **AC-3**
+3. [x] Build the daily entry view with collapsible stats section wired to session history queries and `@atomic-editor/editor` Markdown editor below, satisfies **AC-2**, **AC-4**, **AC-5**
+4. [x] Implement auto save with 1 second debounce and no visible draft or saving indicator, satisfies **AC-3**
 5. [x] Build the quick note creation and editing flow with title input, Markdown body, inline edit and delete actions, and note list under daily entry, satisfies **AC-6**
 6. [x] Build the session reflection prompt, triggered when a focus session completes, that creates a JournalNote linked to the session, satisfies **AC-7**
 7. [x] Build the focus time bar chart component using Chart.js with colors derived from CSS variables to match the active DaisyUI theme, showing weekly data derived from session history, satisfies **AC-8**
-8. [x] Build the streak counter component that computes consecutive days from entries and sessions, satisfies **AC-9**
+8. [x] Build the streak counter using `calculateFocusSessionStreak()` to count consecutive local calendar days with Focus sessions, starting from the most recent local day with a Focus session, satisfies **AC-9**
 9. [x] Wire the Journal route to replace the placeholder, integrate all components, satisfies **AC-1**, **AC-2**
 
 ## Consequences
@@ -205,12 +205,12 @@ None. No new environment variables or third party credentials are needed.
 
 - Users gain a meaningful reflection surface paired with their focus data
 - The daily entry model creates a natural habit loop for consistent journaling
-- TipTap provides a solid foundation for future features like templates or rich media
+- Markdown content remains plain text and can be used independently of the editor
 - Data model is sync ready for when accounts are added
 
 **Negative or tradeoffs**:
 
-- TipTap adds approximately 30 kb gzipped to the bundle
+- `@atomic-editor/editor` adds approximately 60 kb gzipped with CodeMirror 6 peers
 - Chart.js adds another approximately 70 kb gzipped
 - Calendar component adds complexity to the route layout
 - Local storage has size limits (approximately 5 MB), which could constrain long term journaling with rich media
@@ -218,11 +218,11 @@ None. No new environment variables or third party credentials are needed.
 **Neutral**:
 
 - Introduces a new Zustand store alongside session history
-- TipTap extensions will need to be evaluated as the feature grows
+- CodeMirror 6 extensions will need to be evaluated as the feature grows
 - Future sync will require a migration strategy for local to cloud data transfer
 
 ## Follow-up
 
-- [ ] Design the accounts feature and backend sync for journal data before TipTap content grows complex
-- [ ] Evaluate TipTap bundle impact after integration and consider tree shaking or lazy loading if needed
+- [ ] Design the accounts feature and backend sync for journal data before Markdown content grows complex
+- [ ] Measure `@atomic-editor/editor` bundle impact after integration and consider tree shaking or lazy loading if needed
 - [ ] Consider adding journal entry templates (prompts, gratitude, etc.) as a follow up feature

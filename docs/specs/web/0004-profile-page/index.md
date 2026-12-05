@@ -22,7 +22,7 @@ Decision history is preserved in [rationale.md](rationale.md).
 **Acceptance criteria** (the contract, each criterion is independently checkable):
 
 - **AC-1**: The profile page renders a header section with a default avatar icon, display name, and bio text.
-- **AC-2**: The profile page renders a stats row showing total focus hours, total tasks completed, and current streak. The streak counts consecutive calendar days with focus sessions in the browser's local timezone at calculation time, starting from the most recent local day with a focus session, and is zero when no focus sessions exist.
+- **AC-2**: The profile page renders a stats row showing total focus hours, total tasks completed, and current streak. The streak counts consecutive calendar days with focus sessions in the browser's local timezone at calculation time, anchored on today (or yesterday when today has no session yet), and is zero when the most recent focus day is older than yesterday or when no focus sessions exist.
 - **AC-3**: The profile page renders a character stats section with placeholder stat bars (Focus, Discipline, Creativity).
 - **AC-4**: The profile page renders a recent activity feed combining completed sessions and completed tasks, ordered newest first by completion time and limited to the five most recent entries.
 - **AC-5**: The profile page renders a badges grid with at least two starter badges (First Session, First Task) that unlock based on activity.
@@ -75,7 +75,7 @@ Not applicable at this stage. All data is local via Zustand stores. When auth an
 | Render header | Avatar | Default icon (no upload yet) |
 | Render stats row | Total focus hours | Derived from session history store, sum of focus session durations |
 | Render stats row | Total tasks completed | Derived from task store, count of completed tasks |
-| Render stats row | Current streak | Derived from session history store, consecutive days with focus sessions using the browser's local timezone at calculation time, starting from the most recent local day with a focus session; zero if none exist |
+| Render stats row | Current streak | Derived from session history store, consecutive days with focus sessions using the browser's local timezone at calculation time, anchored on today (or yesterday when today has no session yet); zero if the most recent focus day is older than yesterday or none exist |
 | Render character stats | Focus bar value | Fixed visual placeholder defined by the component, independent of user data |
 | Render character stats | Discipline bar value | Fixed visual placeholder defined by the component, independent of user data |
 | Render character stats | Creativity bar value | Fixed visual placeholder defined by the component, independent of user data |

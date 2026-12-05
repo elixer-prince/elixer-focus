@@ -2,6 +2,7 @@ import PauseButton from "@/features/countdown-timer/components/ButtonControls/Pa
 import ResetButton from "@/features/countdown-timer/components/ButtonControls/ResetButton";
 import SkipButton from "@/features/countdown-timer/components/ButtonControls/SkipButton";
 import StartButton from "@/features/countdown-timer/components/ButtonControls/StartButton";
+import EndFocusButton from "@/features/countdown-timer/components/ButtonControls/EndFocusButton";
 import {
   useTimerPaused,
   useTimerRunning,
@@ -23,6 +24,7 @@ const ButtonControls = () => {
       {!timerPaused && <PauseButton />}
       {timerRunning && <ResetButton />}
       <SkipButton />
+      <EndFocusButton />
     </fieldset>
   );
 };

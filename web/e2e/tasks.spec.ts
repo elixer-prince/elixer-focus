@@ -11,9 +11,7 @@ test.beforeEach(async ({ page }) => {
 test("tasks page renders all five columns", async ({ page }) => {
   await page.goto("/tasks");
 
-  // Scope to the tasks container to avoid counting articles from other page components
-  const tasksContainer = page.locator(".tasks-container");
-  const columns = tasksContainer.locator("article");
+  const columns = page.locator("article.tasks-container");
   await expect(columns).toHaveCount(5);
 
   await expect(page.getByText("Uncategorised")).toBeVisible();
@@ -195,9 +193,9 @@ for (const key of ["Space", "Enter"]) {
 
     const tasks = page.locator("li.task:not([aria-hidden=true])");
     const source = tasks.filter({ hasText: "Second task" });
-    await header.press("Tab");
-    await page.keyboard.press("Tab");
-    await expect(source).toBeFocused();
+    const dragHandle = source.getByLabel("Drag to reorder");
+    await dragHandle.focus();
+    await expect(dragHandle).toBeFocused();
     await page.keyboard.press(key);
     await expect(source).toHaveAttribute("data-dragging", "true");
     await page.keyboard.press("Shift+ArrowDown");
@@ -209,3 +207,70 @@ for (const key of ["Space", "Enter"]) {
     await expect(header).toBeEnabled();
   });
 }
+
+test("AC-1, AC-3, AC-5, AC-8: completes and reopens a task from the archive", async ({
+  page,
+}) => {
+  await page.goto("/my/tasks");
+  const taskTitle = "Complete and reopen this task";
+  const taskInput = page.getByRole("textbox", {
+    name: "Uncategorised task input",
+  });
+  await taskInput.fill(taskTitle);
+  await taskInput.press("Enter");
+
+  const completeCheckbox = page.getByRole("checkbox", {
+    name: `Complete ${taskTitle}`,
+  });
+  await expect(completeCheckbox).toBeVisible();
+  await completeCheckbox.click();
+  await expect(completeCheckbox).toBeHidden();
+
+  const archiveButton = page.getByRole("button", { name: /Completed Tasks/ });
+  await expect(archiveButton).toHaveAttribute("aria-expanded", "false");
+  await archiveButton.click();
+  await expect(archiveButton).toHaveAttribute("aria-expanded", "true");
+
+  const reopenCheckbox = page.getByRole("checkbox", {
+    name: `Reopen ${taskTitle}`,
+  });
+  await expect(reopenCheckbox).toBeVisible();
+  await reopenCheckbox.click();
+  await expect(reopenCheckbox).toBeHidden();
+  await expect(completeCheckbox).toBeVisible();
+});
+
+test("AC-9: keeps an active task visible when its coordinator write fails", async ({
+  page,
+}) => {
+  await page.goto("/my/tasks");
+  const taskTitle = "Keep this task active";
+  const taskInput = page.getByRole("textbox", {
+    name: "Uncategorised task input",
+  });
+  await taskInput.fill(taskTitle);
+  await taskInput.press("Enter");
+
+  const completeCheckbox = page.getByRole("checkbox", {
+    name: `Complete ${taskTitle}`,
+  });
+  await expect(completeCheckbox).toBeVisible();
+  await page.evaluate(() => {
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "tasks-storage") throw new Error("storage is full");
+      originalSetItem.call(this, key, value);
+    };
+  });
+
+  await completeCheckbox.click();
+
+  await expect(
+    page.getByText("Calendar changes were not saved: storage is full"),
+  ).toBeVisible();
+  await expect(completeCheckbox).toBeVisible();
+  await expect(completeCheckbox).not.toBeChecked();
+  await expect(
+    page.getByRole("button", { name: /Completed Tasks/ }),
+  ).toHaveCount(0);
+});

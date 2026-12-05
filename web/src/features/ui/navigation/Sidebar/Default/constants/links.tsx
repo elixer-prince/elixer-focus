@@ -1,29 +1,46 @@
+import type { IconType } from "react-icons";
 import {
+  MdCalendarMonth,
   MdHomeFilled,
   MdLibraryBooks,
+  MdOutlineLightbulb,
   MdPerson,
   MdTaskAlt,
 } from "react-icons/md";
 
-export const defaultLinks = [
+export const defaultLinks: {
+  to: string;
+  icon: IconType;
+  label: string;
+}[] = [
   {
     to: "/",
-    icon: <MdHomeFilled size={20} />,
+    icon: MdHomeFilled,
     label: "Home",
   },
   {
-    to: "/journal",
-    icon: <MdLibraryBooks size={20} />,
+    to: "/my/journal",
+    icon: MdLibraryBooks,
     label: "Journal",
   },
   {
-    to: "/tasks",
-    icon: <MdTaskAlt size={20} />,
+    to: "/my/brain-dump",
+    icon: MdOutlineLightbulb,
+    label: "Brain dump",
+  },
+  {
+    to: "/my/calendar",
+    icon: MdCalendarMonth,
+    label: "Calendar",
+  },
+  {
+    to: "/my/tasks",
+    icon: MdTaskAlt,
     label: "Tasks",
   },
   {
-    to: "/profile",
-    icon: <MdPerson size={20} />,
+    to: "/my/profile",
+    icon: MdPerson,
     label: "Profile",
   },
 ];

@@ -5,27 +5,35 @@ import {
   useNotes,
   useUpdateNote,
 } from "@/features/journal/stores/journal-store";
-import type { JournalNote, NoteType } from "@/features/journal/types/journal";
+import { useSessions } from "@/features/countdown-timer/stores/session-history-store";
+import type { JournalNote } from "@/features/journal/types/journal";
+import type { CountdownSession } from "@/features/countdown-timer/types/session";
 import { Badge, Button, Input } from "@/components/ui";
 import { format } from "date-fns";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MdClose, MdEdit } from "react-icons/md";
 
 type NotesSectionProps = {
   selectedDate: Date;
 };
 
-type NoteFilter = "all" | NoteType;
+type NoteFilter = "all" | "quick" | CountdownSession;
 
 const noteFilters: { value: NoteFilter; label: string }[] = [
   { value: "all", label: "All notes" },
-  { value: "reflection", label: "Reflection notes" },
   { value: "quick", label: "Quick notes" },
+  { value: "Focus", label: "Focus reflections" },
+  { value: "Short Break", label: "Short break reflections" },
+  { value: "Long Break", label: "Long break reflections" },
 ];
 
 const NotesSection = ({ selectedDate }: NotesSectionProps) => {
   const entries = useEntries();
   const allNotes = useNotes();
+  const sessions = useSessions();
+  const sessionTypeById = new Map(
+    sessions.map((session) => [session.id, session.sessionType]),
+  );
   const createNote = useCreateNote();
   const updateNote = useUpdateNote();
   const deleteNote = useDeleteNote();
@@ -36,6 +44,10 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editContent, setEditContent] = useState("");
+  const [editImageUrls, setEditImageUrls] = useState<string[]>([]);
+  const [newImageUrls, setNewImageUrls] = useState<string[]>([]);
+  const editImageInputRef = useRef<HTMLInputElement>(null);
+  const newImageInputRef = useRef<HTMLInputElement>(null);
 
   const dateStr = format(selectedDate, "yyyy-MM-dd");
   const entry = entries.find((e) => e.date === dateStr);
@@ -49,24 +61,56 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
   const filteredNotes =
     noteFilter === "all"
       ? notes
-      : notes.filter((note) => note.noteType === noteFilter);
+      : noteFilter === "quick"
+        ? notes.filter((note) => note.noteType === "quick")
+        : notes.filter(
+            (note) =>
+              note.noteType === "reflection" &&
+              sessionTypeById.get(note.sessionId ?? "") === noteFilter,
+          );
+
+  const noteCounts = {
+    all: notes.length,
+    quick: notes.filter((n) => n.noteType === "quick").length,
+    Focus: notes.filter(
+      (n) =>
+        n.noteType === "reflection" &&
+        sessionTypeById.get(n.sessionId ?? "") === "Focus",
+    ).length,
+    "Short Break": notes.filter(
+      (n) =>
+        n.noteType === "reflection" &&
+        sessionTypeById.get(n.sessionId ?? "") === "Short Break",
+    ).length,
+    "Long Break": notes.filter(
+      (n) =>
+        n.noteType === "reflection" &&
+        sessionTypeById.get(n.sessionId ?? "") === "Long Break",
+    ).length,
+  };
 
   const handleCreateNote = () => {
     if (!entry || !newTitle.trim()) return;
-    createNote(entry.id, newTitle.trim(), newContent.trim(), "quick");
+    createNote(
+      entry.id,
+      newTitle.trim(),
+      newContent.trim(),
+      "quick",
+      null,
+      null,
+      newImageUrls,
+    );
     setNewTitle("");
     setNewContent("");
+    setNewImageUrls([]);
     setIsCreating(false);
   };
 
-  const handleStartEdit = (note: {
-    id: string;
-    title: string;
-    content: string;
-  }) => {
+  const handleStartEdit = (note: JournalNote) => {
     setEditingNoteId(note.id);
     setEditTitle(note.title);
     setEditContent(note.content);
+    setEditImageUrls(note.imageUrls ?? []);
   };
 
   const handleSaveEdit = (noteId: string) => {
@@ -74,6 +118,7 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
       updateNote(noteId, {
         title: editTitle.trim(),
         content: editContent.trim(),
+        imageUrls: editImageUrls,
       });
     }
     setEditingNoteId(null);
@@ -81,6 +126,44 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
 
   const handleDeleteNote = (noteId: string) => {
     deleteNote(noteId);
+  };
+
+  const handleEditImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    for (const file of files) {
+      if (!file.type.startsWith("image/")) continue;
+      const maxSizeInBytes = 2 * 1024 * 1024;
+      if (file.size > maxSizeInBytes) continue;
+      const reader = new FileReader();
+      reader.onload = () => {
+        setEditImageUrls((prev) => [...prev, reader.result as string]);
+      };
+      reader.readAsDataURL(file);
+    }
+    e.target.value = "";
+  };
+
+  const handleRemoveEditImage = (index: number) => {
+    setEditImageUrls((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleNewImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    for (const file of files) {
+      if (!file.type.startsWith("image/")) continue;
+      const maxSizeInBytes = 2 * 1024 * 1024;
+      if (file.size > maxSizeInBytes) continue;
+      const reader = new FileReader();
+      reader.onload = () => {
+        setNewImageUrls((prev) => [...prev, reader.result as string]);
+      };
+      reader.readAsDataURL(file);
+    }
+    e.target.value = "";
+  };
+
+  const handleRemoveNewImage = (index: number) => {
+    setNewImageUrls((prev) => prev.filter((_, i) => i !== index));
   };
 
   if (!entry) return null;
@@ -113,6 +196,9 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
             onClick={() => setNoteFilter(value)}
           >
             {label}
+            <span className="ml-2 text-xs opacity-70">
+              ({noteCounts[value]})
+            </span>
           </Button>
         ))}
       </div>
@@ -135,6 +221,50 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
             onChange={(e) => setNewContent(e.target.value)}
             rows={3}
           />
+          {newImageUrls.length > 0 && (
+            <div className="mb-3 flex flex-wrap gap-2">
+              {newImageUrls.map((imageUrl, index) => (
+                <div key={index} className="relative">
+                  <img
+                    src={imageUrl}
+                    alt="Attached note image"
+                    className="border-base-300 max-h-24 max-w-24 rounded-lg border object-cover"
+                  />
+                  <Button
+                    size="xs"
+                    color="ghost"
+                    onClick={() => handleRemoveNewImage(index)}
+                    aria-label={`Remove image ${index + 1}`}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="mb-4 flex items-center gap-2">
+            <label className="cursor-pointer" htmlFor="new-image-input">
+              <Button
+                size="xs"
+                color="outline"
+                type="button"
+                onClick={() => {
+                  newImageInputRef.current?.click();
+                }}
+              >
+                Attach image
+              </Button>
+            </label>
+            <input
+              ref={newImageInputRef}
+              id="new-image-input"
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={handleNewImageSelect}
+            />
+          </div>
           <div className="flex justify-end gap-2">
             <Button
               size="xs"
@@ -159,9 +289,9 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
         <p className="text-base-content/40 py-4 text-center text-sm italic">
           {notes.length === 0
             ? 'No notes yet. Click "Add Note" to create one.'
-            : noteFilter === "reflection"
-              ? "No reflection notes for this day."
-              : "No quick notes for this day."}
+            : noteFilter === "quick"
+              ? "No quick notes for this day."
+              : `No ${noteFilter.toLowerCase()} reflection notes for this day.`}
         </p>
       )}
 
@@ -185,6 +315,50 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
                   onChange={(e) => setEditContent(e.target.value)}
                   rows={3}
                 />
+                {(editImageUrls ?? []).length > 0 && (
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {(editImageUrls ?? []).map((imageUrl, index) => (
+                      <div key={index} className="relative">
+                        <img
+                          src={imageUrl}
+                          alt="Attached note image"
+                          className="border-base-300 max-h-24 max-w-24 rounded-lg border object-cover"
+                        />
+                        <Button
+                          size="xs"
+                          color="ghost"
+                          onClick={() => handleRemoveEditImage(index)}
+                          aria-label={`Remove image ${index + 1}`}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="mb-4 flex items-center gap-2">
+                  <label className="cursor-pointer" htmlFor="edit-image-input">
+                    <Button
+                      size="xs"
+                      color="outline"
+                      type="button"
+                      onClick={() => {
+                        editImageInputRef.current?.click();
+                      }}
+                    >
+                      Attach image
+                    </Button>
+                  </label>
+                  <input
+                    ref={editImageInputRef}
+                    id="edit-image-input"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={handleEditImageSelect}
+                  />
+                </div>
                 <div className="flex justify-end gap-2">
                   <Button
                     size="xs"
@@ -203,6 +377,7 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
                 <div className="mb-2 flex items-start justify-between">
                   <div className="flex-1">
                     <h4 className="text-base-content font-medium">
+                      {note.mood && <span className="mr-2">{note.mood}</span>}
                       {note.title}
                     </h4>
                     <div className="mt-1 flex items-center gap-2">
@@ -244,6 +419,18 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
                   <p className="text-base-content/70 text-sm whitespace-pre-wrap">
                     {note.content}
                   </p>
+                )}
+                {(note.imageUrls ?? []).length > 0 && (
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {(note.imageUrls ?? []).map((imageUrl, index) => (
+                      <img
+                        key={index}
+                        src={imageUrl}
+                        alt="Attached note image"
+                        className="border-base-300 max-h-24 max-w-24 rounded-lg border object-cover"
+                      />
+                    ))}
+                  </div>
                 )}
               </div>
             )}

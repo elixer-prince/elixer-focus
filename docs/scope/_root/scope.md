@@ -1,20 +1,24 @@
 # Scope: Elixer Focus System (repo wide)
 
-Cross workspace concerns for the monorepo: shared packages, tooling, CI, and infrastructure. Ambitious vision to scale like Instagram or TikTok, currently in Prototype phase with increasing rigor as the product grows.
+Cross workspace concerns for the monorepo: shared packages, tooling, CI, and infrastructure. The product has an ambitious vision to scale like Instagram or TikTok.
 
 **Build approach:** Skateboard (MVP first; ship the thinnest usable whole, then grow).
-**Workflow:** Prototype (just /develop, no separate verify or test steps). Fastest path for infrastructure work. Project default level of rigor.
+**Workflow:** GA (after /develop, run /check verify, /test, a fresh model /check review, then /document). Project default level of rigor.
 
 _These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use /develop and skip /architect. You decide when a feature is done._
 
 ## At a glance
 
-| #   | Feature                    | Phase       | Status  |
-| --- | -------------------------- | ----------- | ------- |
-| 1   | Monorepo tooling           | Foundation  | done    |
-| 2   | Shared code package        | Foundation  | planned |
-| 3   | CI/CD improvements         | Foundation  | in-progress |
-| 4   | Production database        | Foundation  | planned |
+| #   | Feature                          | Phase       | Status      |
+| --- | -------------------------------- | ----------- | ----------- |
+| 1   | Monorepo tooling                 | Foundation  | done        |
+| 2   | Shared code package              | Foundation  | done        |
+| 3   | CI/CD improvements               | Foundation  | done        |
+| 4   | Production database              | Foundation  | done        |
+| 7   | Account data backup and recovery | Foundation  | in-progress |
+| 5   | Production web sign in            | Slice 1     | in-progress |
+| 8   | Shared user accounts              | Slice 2     | planned     |
+| 6   | Account data sync                 | Slice 3     | planned     |
 
 ## Foundations
 
@@ -27,27 +31,109 @@ Shared lint, format, and commit conventions with a root task runner across all w
 - [x] Build it: `/develop monorepo tooling`
 - [x] Sync (record conventions): `/sync`
 
-### 2. Shared code package · planned · needs a decision
+### 2. Shared code package · done
 
 A shared TypeScript package at the repo root (packages/shared/) that both web and mobile apps import. Right now the web app and mobile app share zero code. Both use React and will need the same domain types (Task, TaskCategory), the same Zustand stores, and the same utility functions (e.g., getCurrentTimestamp). This eliminates duplication the moment the mobile app starts implementing tasks and the timer.
 
 **Done when:** packages/shared/ exports types, stores, and utilities; both web/ and app/ import from it without duplication.
 
-- [ ] Design it (spec): `/architect shared code package`
+**Spec**: [0002](../../specs/_root/0002-shared-code-package.md)
 
-### 3. CI/CD improvements · in-progress
+**Code**: `packages/shared/`, `web/src/features/`, and `app/services/shared-stores.ts`.
 
-Expand the continuous integration pipeline beyond the existing Playwright E2E workflow. A new lint-typecheck.yaml workflow now runs lint, type check, and format check on push and PR. Backend CI job still needed.
+- [x] Build it: `/develop shared code package`
+  - [x] Register npm workspaces and expose package source, then wire both apps (AC-1, AC-2, AC-3)
+  - [x] Share Task and Subtask logic while preserving web storage and coordinator behavior (AC-2, AC-4, AC-6)
+  - [x] Share timer settings and wire Expo memory stores with UUID providers (AC-3, AC-4, AC-5, AC-6)
+  - [x] Add package tests and root validation commands (AC-1, AC-3, AC-7)
+
+### 3. CI/CD improvements · done
+
+Expand the continuous integration pipeline beyond the existing Playwright E2E workflow. The lint-typecheck.yaml workflow runs lint, type check, and format check alongside independent web build and backend test jobs on push and PR. Playwright E2E tests run in their existing workflow on the same events.
 
 **Done when:** CI runs backend tests, web type checked build, and web E2E tests in parallel on push and PR.
 
-- [x] Build it: `/develop ci/cd improvements` (lint & typecheck workflow done, backend CI remaining)
+- [x] Build it: `/develop ci/cd improvements`
 
-### 4. Production database · planned · needs a decision
+code in `.github/workflows/`
+
+### 4. Production database · done
 
 Decide on the production database for the Laravel backend. The backend uses SQLite for local dev and tests (per phpunit.xml), which is fine for development but inadequate for a multi device sync app at scale. For a product aiming to grow like Instagram or TikTok, the database choice now shapes the migration strategy, model design, and performance characteristics.
 
 **Done when:** production database is decided, documented in a spec, and the backend .env.example and migrations reflect the choice.
 
-- [ ] Design it (spec): `/architect production database`
+**Spec**: [0003](../../specs/_root/0003-production-database/index.md)
+
+- [x] Design it (spec): `/architect production database`
+- [x] Build it: `/develop production database`
+  - [x] Provision Neon Free and establish the PostgreSQL project, roles, and secrets (AC-1, AC-5)
+  - [x] Add Laravel runtime and migration connections while preserving SQLite locally and in tests (AC-2, AC-3, AC-5)
+  - [x] Apply and check the starter schema and safe migration behavior on Neon (AC-4, AC-5, AC-6)
+
+code in `backend/`
+
+## Identity and sync
+
+### 7. Account data backup and recovery · in-progress · from spec 0003
+
+Define independent exports and a tested restore path for hosted account data before Neon becomes its only copy. This prerequisite was identified by spec 0003 and must be completed before account data sync relies on Neon for valuable data.
+
+**Done when:** the export schedule, retention, protected storage, and restore procedure are documented, and a restore succeeds before hosted authentication is enabled or account data sync depends on Neon as the only copy.
+
+**Spec**: [0004](../../specs/_root/0004-account-data-backup-recovery/index.md)
+
+- [x] Design it (spec): `/architect account data backup and recovery`
+- [x] Build it: `/develop account data backup and recovery`
+  - [x] Add the encrypted PostgreSQL archive, private R2 manifest, and required access credentials (AC-1, AC-2, AC-3, AC-7)
+  - [x] Add locked scheduled and manual runs, retention, retries, and failure reporting (AC-5, AC-6, AC-10)
+  - [x] Add the GitHub Actions protected tick trigger and production host configuration (AC-4)
+  - [ ] Prove recovery and monthly drills, then enforce the auth and sync gates and cost review (AC-8, AC-9, AC-11)
+- [x] Verify it: `/check verify account data backup and recovery`
+- [x] Test it: `/test account data backup and recovery`
+- [x] Review it (fresh model): `/check review account data backup and recovery`
+- [x] Document it: `/document account data backup and recovery`
+
+code in `backend/app/Services/DatabaseBackup/`, `backend/app/Console/Commands/BackupDatabase.php`, `backend/app/Console/Commands/RestoreDatabaseBackup.php`, `backend/routes/console.php`, and `.github/workflows/database-backup.yaml`. Runbook: `docs/runbooks/account-data-backup-recovery.md`.
+
+### 5. Production web sign in · in-progress · from web spec 0016 and backend spec 0002
+
+Bring the existing web auth flow to the deployed site using the configured production API. Start with the existing web account lifecycle; mobile sign in and cross device data remain later work.
+
+**Done when:** a user can register, verify email, sign in, restore a session, sign out, and recover a password from the real site through the production API, while the rest of the app remains usable as a guest. Hosted authentication stays disabled until backup and restore succeed and production email, queue, trusted redirect, CORS, and site and API URLs are verified.
+
+- [x] Design it (spec): `/architect production web sign in`
+- [ ] Build it: `/develop production web sign in`
+  - [x] Add browser session routes, CSRF support, and password reset session revocation
+  - [x] Move web auth to same origin session cookies and proxy requests
+  - [ ] Complete Railway Trial readiness and verify the real site after the backup gate
+  - [ ] Prepare and smoke test Render cutover with the protected queue and schedule trigger
+- [ ] Verify it: `/check verify production web sign in`
+- [x] Test it: `/test production web sign in`
+- [x] Review it: `/check review production web sign in`
+- [ ] Document it: `/document production web sign in`
+
+Decision captured in [the production web sign in plan](../../../.junie/plans/production-web-sign-in.md).
+Code in `backend/` and `web/`.
+
+### 8. Shared user accounts · planned · needs a decision
+
+Define the shared identity model and per platform account access before mobile account features depend on the web API. Keep this decision separate from moving task and settings data across devices.
+
+**Done when:** the account identity fields and web and mobile session contracts are documented before mobile account access or data sync is built.
+
+- [ ] Design it (spec): `/architect shared user accounts`
+
+### 6. Account data sync · planned · needs a decision · from spec 0016
+
+Define Task, Subtask, and timer settings ownership and sync across web and mobile, including what happens to local data when a user signs in.
+
+**Done when:** signed in users can access their task and settings data across devices, and the pre account local data migration path is clear. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
+
+- [ ] Design it (spec): `/architect account data sync` (from spec 0016)
+
+## Deferred
+
+- Verify the configured production API host can reach Neon and confirm co location before public launch (from spec 0003).
+- Reassess Neon Free limits, recovery, availability, and region before public launch or when approaching plan limits. Do not enable automatic paid upgrades (from spec 0003).
 

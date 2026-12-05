@@ -4,11 +4,19 @@ This file provides guidance to agents when working with code in this repository.
 
 ## Project Structure
 
-This is a monorepo with 3 distinct applications:
+This is a monorepo with 3 applications and a shared TypeScript package:
 
 - `web/` - React 19 + Vite web app (primary focus)
 - `app/` - Expo (React Native) mobile app
-- `backend/` - Laravel 12 PHP API
+- `backend/` - Laravel 13 PHP API
+- `packages/shared/` - platform neutral task, timer, and utility code
+
+## Stack
+
+- **Language / Runtime**: TypeScript, Node.js, and PHP 8.3 or later
+- **Frameworks**: React 19 with Vite, Expo with React Native, and Laravel 13
+- **Key dependencies**: React Router, Zustand, FullCalendar, Laravel Sanctum
+- **Package manager**: npm workspaces for JavaScript and Composer for PHP
 
 ## Build approach
 
@@ -19,13 +27,16 @@ Skateboard (MVP first; ship the thinnest usable whole, then grow).
 ### Root (Monorepo)
 
 ```bash
-npm run lint            # Lint web and app
+npm run lint            # Lint web, app, and shared package
 npm run lint:web        # Lint web only
 npm run lint:app        # Lint app only
-npm run typecheck       # Type-check web and app
+npm run lint:shared     # Lint shared package only
+npm run typecheck       # Type-check web, app, and shared package
 npm run typecheck:web   # Type-check web with a forced project build
 npm run typecheck:app   # Type-check app
-npm run test            # Run web tests
+npm run typecheck:shared # Type-check shared package only
+npm run test            # Run shared package and web tests
+npm run test:shared     # Run shared package tests only
 npm run test:web        # Run web tests only
 npm run test:backend    # Run backend tests
 npm run format          # Prettier write all files
@@ -57,6 +68,7 @@ cd backend && composer dev     # Runs 4 services: artisan serve, queue, logs, vi
 ```bash
 cd app && npm run start        # Start Expo
 cd app && npm run android      # Run on Android
+cd app && npm run ios          # Run on iOS
 cd app && npm run web           # Run web version
 ```
 
@@ -69,22 +81,27 @@ cd app && npm run web           # Run web version
 - **Error Handling**: Global `ErrorBoundary` wraps all three route groups in `router.tsx`. API errors are handled by an axios interceptor in `web/src/config/axios.ts` that shows contextual toasts (401 session expired, server errors, network errors). Components can use the `useErrorToast` hook from `web/src/hooks/useErrorToast.ts` for unified error display via react-hot-toast.
 - **TailwindCSS v4**: Uses `@import "tailwindcss"` in CSS, NOT `@tailwind` directives
 - **Zustand Stores**: Use `persist` middleware with `createPersistOptions()` from `@/stores/persist-config`; import stores from the central barrel `@/stores`. Stores with nested array state (tasks, session history, journal) use `immer` middleware for direct draft mutations.
+- **Shared TypeScript package**: Import portable task, timer, and utility logic from `@elixer-focus/shared/tasks`, `@elixer-focus/shared/timer`, and `@elixer-focus/shared/utils`. Keep platform persistence and coordination in app adapters. Spec [0002](docs/specs/_root/0002-shared-code-package.md).
 - **Markdown Editor**: The Journal uses `@atomic-editor/editor` (CodeMirror 6) with Obsidian-style inline live preview. Content is stored as Markdown strings via `onMarkdownChange` callback. Use `documentId` prop to force remount when switching dates. Import CSS: `import "@atomic-editor/editor/styles.css"`. Spec [0003](docs/specs/web/0003-journal.md).
+- **Focus streaks**: Profile and Journal use `calculateFocusSessionStreak()` from `web/src/utils/streak.ts`. Streaks count consecutive local calendar days with at least one Focus session, anchored on today (or yesterday when today has no session yet), and reset to zero when the most recent Focus day is older than yesterday.
 - **Calendar**: The Journal uses react-day-picker v10 with a custom `MonthCaption` component for navigation arrows flanking the month name. Use `hideNavigation` prop and `useDayPicker()` hook for navigation. Import `subMonths`/`addMonths` from `date-fns`.
 - **Charts**: The Journal uses Chart.js v4 with `react-chartjs-2` for bar charts. Register scales and elements via `Chart.register()`. Use CSS variable colors (e.g., `var(--bc)`) for theme-aware styling.
 - **Session Reflection Trigger**: The session history store exposes `lastCompletedSession` (set by `addSession()`) and `clearLastCompletedSession()`. The `SessionReflectionModal` component in the layout files subscribes via `useLastCompletedSession()` and opens the reflection modal automatically on every page. The flag is cleared when the modal closes.
 - **Cross tab timer coordination**: Route timer and reflection commands through `dispatchTimerCommand()` in `web/src/features/countdown-timer/services/timer-coordinator.ts`. The coordinator acquires a Web Lock, persists state before broadcasting through `BroadcastChannel`, and falls back to one tab when either API is unavailable. Spec [0005](docs/specs/web/0005-idle-session-overrun/index.md).
+- **Mobile Navigation Drawers**: Main and settings mobile drawers share `MobileNavigationBackdrop` at `web/src/features/ui/navigation/Navbar/components/MobileNavigationBackdrop.tsx`. It dims content and locks page scrolling while open, then restores prior overflow styles. Keep the backdrop at `z-[35]`, drawers at `z-40`, and the music player at `z-30`.
 - **Timer cycle setting**: Keep `sessionCountLimit` in the persisted session store (default 4, valid values 1 to 8). Save changes through `dispatchTimerCommand()` so the active coordinator applies and broadcasts them. Spec [0006](docs/specs/web/0006-focus-sessions-before-long-break.md).
+- **Adaptive timer mode**: `timerMode` (`pomodoro` or `adaptive`, default `pomodoro`) and `adaptiveBreakRatio` (0.25 to 0.3333, default one third) live in the shared timer slice and the persisted session store. Mode, ratio, and `end-focus` changes route through `dispatchTimerCommand()`. The proportional Adaptive break uses the volatile `adaptiveBreakOverride` on the countdown store, consumed by the next Short Break reset; Adaptive never runs the long break cycle. Spec [0017](docs/specs/web/0017-adaptive-timer-mode.md).
 - **Design System**: Documented in [docs/design.md](docs/design.md) — theme system, layout structure, shared UI primitives, feature directory structure, CSS conventions, and more.
 - **Theme System**: Themes located in `web/src/app/themes/` with DaisyUI themes in `default/daisyui/`. Central theme registry in `web/src/config/themes.ts` exports `allThemes` (array of ThemeInfo with value, label, and category) and `validThemeNames` (Set). Import from there instead of hardcoding theme lists.
 - **FOUC Prevention**: `index.html` inline CSS hides the body (`opacity: 0`) until React startup effects restore the timer and set the theme, then `provider.tsx` adds the `app-ready` class. Theme is set synchronously via `useLayoutEffect` in `useAppTheme.ts` (not `useEffect`). An inline script in `<head>` reads the stored theme from localStorage before CSS loads.
 - **Theme Transitions**: All theme-related color transitions use `duration-500` (500ms) across layout areas. Timer animations retain `duration-1000`.
-- **API Client**: Axios instance in `web/src/config/axios.ts` with automatic Bearer token injection from localStorage
+- **API Client**: Axios instance in `web/src/config/axios.ts` uses same-origin `/api` requests with Sanctum bearer tokens for browser auth. The browser does not use session cookies or CSRF; non-browser clients use the same bearer API.
 - **API Response Envelope**: Every API response uses a consistent JSON envelope with `success`, `data`, and `message` fields. The Laravel backend provides an `ApiResponse` trait at `backend/app/Http/Controllers/ApiResponse.php` with `success()`, `error()`, and `paginated()` methods. The frontend defines matching TypeScript types at `web/src/types/api.ts`: `ApiResponse<T>`, `ApiErrorResponse`, and `PaginatedResponse<T>`. The Axios interceptor rejects responses where `success` is `false` and types error messages via `ApiErrorResponse`. Spec [0001](docs/specs/_root/0001-api-response-envelope.md).
+- **Production Database**: Laravel runtime traffic reads its PostgreSQL URL from `DB_URL`; hosted runtime URLs use Neon’s pooled endpoint. Migrations use the separate direct `DB_MIGRATION_URL` connection. Both require `sslmode=require`; keep both URLs private to the backend and preserve SQLite for local development and tests. Spec [0003](docs/specs/_root/0003-production-database/index.md).
 - **Testing Setup**: `web/src/testing/setup.ts` includes ResizeObserver mock (required for component tests)
 - **Mock Refs in Tests**: When mocking React refs in TypeScript tests, always annotate the mock ref type explicitly (e.g., `{ current: null as YTPlayer | null }` or `{ current: null as HTMLDivElement | null }`). Without explicit typing, TypeScript infers `{ current: null }` as type `null`, which rejects any later assignment of non-null values. When mocking context providers, ensure all properties defined in the context type are present in the mock value.
 - **Markdown Editor in Tests**: Mock `@atomic-editor/editor` in component tests. The editor is a controlled component; pass `markdownSource` and `onMarkdownChange` as controlled props. Test the component shell, not editor internals.
-- **Drag and Drop**: Uses `@dnd-kit/react` v9 with `@dnd-kit/helpers`. Import event types from `@dnd-kit/dom` (not `@dnd-kit/abstract`) and use `Parameters<DragOverEvent>[0]` / `Parameters<DragEndEvent>[0]` for handler signatures. Task reordering uses `groupByCategory` + `move` + `flattenTasks` pattern in both `Tasks.tsx` and `Index.tsx` (home page).
+- **Drag and Drop**: Uses `@dnd-kit/react` v9 with `@dnd-kit/helpers`. Import event types from `@dnd-kit/dom` (not `@dnd-kit/abstract`) and use `Parameters<DragOverEvent>[0]` / `Parameters<DragEndEvent>[0]` for handler signatures. Task reordering uses `groupByCategory` + `move` + `flattenTasks` pattern in both `my/Tasks.tsx` and `Index.tsx` (home page).
 - **E2E Testing**: Playwright runs against `localhost:5173` with Firefox browser. Config in `web/playwright.config.ts`. E2E tests in `web/e2e/` are excluded from Vitest via `vite.config.ts`. On CI, `page.evaluate()` requires `page.goto("/")` before accessing localStorage in Firefox.
 - **ESLint project service**: Add each new `web/e2e/*.spec.ts` file to `allowDefaultProject` in `web/eslint.config.js` so it receives type aware linting.
 - **Browser Throttle Prevention**: The countdown timer uses Web Audio API (`usePreventTabThrottling` hook) to play a nearly silent oscillator (0.001 volume, 220 Hz) while the timer runs. This keeps the tab exempt from browser throttling in background tabs and power-saving modes, so `setInterval` fires normally and the end beep plays automatically.
@@ -120,7 +137,36 @@ cd app && npm run web           # Run web version
 - [playwright-cli](.agents/skills/playwright-cli/): microsoft/playwright-cli, Playwright CLI conventions and best practices
 - [playwright-dev](.agents/skills/playwright-dev/): microsoft/playwright, Playwright development internals
 - [playwright-best-practices](.agents/skills/playwright-best-practices/): currents-dev/playwright-best-practices-skill, E2E testing best practices
+- [vercel-react-best-practices](.agents/skills/vercel-react-best-practices/): vercel-labs/agent-skills, React performance and implementation guidance
+- [vercel-composition-patterns](.agents/skills/vercel-composition-patterns/): vercel-labs/agent-skills, reusable React composition patterns
+- [ui-forager](.agents/skills/ui-forager/): helix98/ui-forager-skill, component discovery and adaptation for interface work
+- [web-design-guidelines](.agents/skills/web-design-guidelines/): vercel-labs/agent-skills, web interface and accessibility review guidance
+- [vercel-react-native-skills](.agents/skills/vercel-react-native-skills/): boostbrothers/agent-skills-fe, React Native and Expo implementation guidance
+- [neon-postgres](.agents/skills/neon-postgres/): neondatabase/agent-skills, Neon PostgreSQL connections, branches, and recovery
+- [postgres-best-practices](.agents/skills/postgres-best-practices/): neondatabase/postgres-skills, PostgreSQL schema, migrations, security, and performance
+- [laravel-best-practices](.agents/skills/laravel-best-practices/): laravel/boost, Laravel configuration, migrations, security, and backend practices
+- [laravel-sanctum-api-auth](.agents/skills/laravel-sanctum-api-auth/): neuraliq/laravel-sanctum-api-auth, Laravel Sanctum token and SPA authentication
+
+MCP servers: Expo MCP (recommended)
+MCP servers: Neon MCP (recommended)
+MCP servers: Laravel Boost (recommended)
 
 ## Context files
 
+- [web/src/features/sleep-schedule/AGENTS.md](web/src/features/sleep-schedule/AGENTS.md): Sleep Schedule settings, records, calculations, migration, and coordination conventions.
+- [web/src/features/settings/calendar/AGENTS.md](web/src/features/settings/calendar/AGENTS.md): Calendar settings, week start preference, and Sleep Schedule composition.
+- [web/src/features/calendar/AGENTS.md](web/src/features/calendar/AGENTS.md): Calendar planning, recurrence, and persistence conventions.
+- [web/src/features/tasks/AGENTS.md](web/src/features/tasks/AGENTS.md): Task matrix, subtasks, due dates, and completion archive conventions.
+- [web/src/features/brain-dump/AGENTS.md](web/src/features/brain-dump/AGENTS.md): Brain dump capture, local persistence, search, editing, and cross tab coordination.
+- [web/src/features/music-player/AGENTS.md](web/src/features/music-player/AGENTS.md): Music player store versioning, default song merging, and YouTube autoplay handling.
+- [web/src/features/settings/theme/AGENTS.md](web/src/features/settings/theme/AGENTS.md): Theme settings page, theme registry source, and selection behavior.
+- [web/src/features/settings/timer/AGENTS.md](web/src/features/settings/timer/AGENTS.md): Timer settings drafts, validation, coordinator writes, and idle only auto apply.
+- [web/src/features/countdown-timer/AGENTS.md](web/src/features/countdown-timer/AGENTS.md): Countdown timer coordinator, session stores, tab throttling, notifications, and focus ring conventions.
+- [web/src/features/journal/AGENTS.md](web/src/features/journal/AGENTS.md): Journal entries, notes, Markdown editor, reflection modal, and streak conventions.
+- [web/src/features/ui/navigation/AGENTS.md](web/src/features/ui/navigation/AGENTS.md): Navigation link sources, mobile drawer, and z index layering.
+- [web/AGENTS.md](web/AGENTS.md): Web workspace React, composition, and interface guidance.
+- [web/src/features/auth/AGENTS.md](web/src/features/auth/AGENTS.md): Web auth state, API, and token storage boundaries.
 - [web/src/features/profile/AGENTS.md](web/src/features/profile/AGENTS.md): Profile store, calculation, component, and test conventions.
+- [app/AGENTS.md](app/AGENTS.md): Expo app routing, platform settings, and workspace conventions.
+- [packages/shared/AGENTS.md](packages/shared/AGENTS.md): Shared package exports, commands, and platform boundaries.
+- [backend/AGENTS.md](backend/AGENTS.md): Laravel API workspace, database configuration, response envelope, and backend testing conventions.

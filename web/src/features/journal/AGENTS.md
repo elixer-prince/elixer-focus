@@ -1,0 +1,36 @@
+# Journal
+
+## Overview
+
+Daily writing space: a Markdown entry per day, session stats, a focus time chart, calendar navigation, quick notes, a streak counter, and the session reflection modal that opens when a focus session completes.
+
+## Key files
+
+| File                              | Owns                                             |
+| --------------------------------- | ------------------------------------------------ |
+| `stores/journal-store.ts`         | Entries and notes, persisted with immer          |
+| `types/journal.ts`                | `DailyEntry`, `JournalNote`, and note types      |
+| `components/DailyEntry/Index.tsx` | Daily entry view, stats, and the Markdown editor |
+| `components/Calendar/Index.tsx`   | Month calendar with day marking and navigation   |
+| `components/Chart/Index.tsx`      | Focus time bar chart                             |
+| `components/Notes/Index.tsx`      | Quick note creation and editing                  |
+| `components/SessionReflection/`   | Reflection modal shown after a session           |
+| `components/Streak/Index.tsx`     | Focus streak counter                             |
+
+## Conventions
+
+- Entries are keyed by a `yyyy-MM-dd` date string. Notes belong to a daily entry and carry a `noteType` of `quick` or `reflection`.
+- Reflection notes dedupe by `sessionId`, so resolving the same session twice updates rather than duplicates.
+- The Markdown editor is `@atomic-editor/editor`, controlled through `markdownSource` and `onMarkdownChange`. Pass a `documentId` that changes with the date to force a remount when switching days.
+- The streak comes from `calculateFocusSessionStreak` over session history, anchored on today or yesterday.
+
+## Gotchas
+
+- The reflection note is written by the timer coordinator's `resolve-reflection` command, not by the modal directly. The modal only dispatches the command, so reflection saving stays consistent across tabs.
+- The chart registers Chart.js scales and elements on import and reads theme colors from CSS variables, so it follows the active theme.
+
+## Related specs
+
+- [0003](../../../../docs/specs/web/0003-journal.md): journal.
+
+_Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

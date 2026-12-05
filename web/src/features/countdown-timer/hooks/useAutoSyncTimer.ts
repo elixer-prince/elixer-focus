@@ -1,4 +1,5 @@
 import {
+  useAdaptiveBreakOverride,
   useRemainingTimeInSeconds,
   useSetRemainingTimeInSeconds,
   useSetStartTimeInMinutes,
@@ -10,6 +11,7 @@ import {
   useFocusDuration,
   useLongBreakDuration,
   useShortBreakDuration,
+  useTimerMode,
 } from "@/features/countdown-timer/stores/session-store";
 import { convertMinutesToSeconds } from "@/utils/conversion";
 import { getFromLocalStorage } from "@/utils/storage";
@@ -20,6 +22,8 @@ const useAutoSyncTimer = () => {
   const shortBreakDuration = useShortBreakDuration();
   const longBreakDuration = useLongBreakDuration();
   const currentSessionType = useCurrentSessionType();
+  const timerMode = useTimerMode();
+  const adaptiveBreakOverride = useAdaptiveBreakOverride();
 
   const timerRunning = useTimerRunning();
   const startTimeInMinutes = useStartTimeInMinutes();
@@ -52,7 +56,11 @@ const useAutoSyncTimer = () => {
         correctDuration = focusDuration;
         break;
       case "Short Break":
-        correctDuration = shortBreakDuration;
+        // In Adaptive mode the proportional break override takes precedence
+        correctDuration =
+          timerMode === "adaptive" && adaptiveBreakOverride !== null
+            ? adaptiveBreakOverride
+            : shortBreakDuration;
         break;
       case "Long Break":
         correctDuration = longBreakDuration;
@@ -78,6 +86,8 @@ const useAutoSyncTimer = () => {
     shortBreakDuration,
     longBreakDuration,
     currentSessionType,
+    timerMode,
+    adaptiveBreakOverride,
     timerRunning,
     startTimeInMinutes,
     remainingTimeInSeconds,

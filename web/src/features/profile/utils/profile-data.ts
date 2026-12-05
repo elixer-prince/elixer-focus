@@ -1,10 +1,19 @@
 import type { CompletedSession } from "@/features/countdown-timer/types/completed-session";
+import type { TrackedInterval } from "@/features/countdown-timer/types/tracked-interval";
 import type { Task } from "@/features/tasks/types/task";
+import { getTrackedIntervalElapsedSeconds } from "@/features/countdown-timer/utils/tracked-intervals";
+import {
+  calculateFocusSessionStreak,
+  calculateHighestStreak,
+} from "@/utils/streak";
+
+export const calculateCurrentStreak = calculateFocusSessionStreak;
 
 export type ProfileStats = {
   totalFocusHours: number;
   completedTasks: number;
   currentStreak: number;
+  highestStreak: number;
 };
 
 export type ProfileActivity = {
@@ -22,40 +31,6 @@ export type ProfileBadge = {
   unlocked: boolean;
 };
 
-const getLocalDayStart = (timestamp: number) => {
-  const date = new Date(timestamp);
-  date.setHours(0, 0, 0, 0);
-  return date.getTime();
-};
-
-export const calculateCurrentStreak = (sessions: CompletedSession[]) => {
-  const focusDays = new Set<number>();
-
-  for (const session of sessions) {
-    if (session.sessionType === "Focus") {
-      focusDays.add(getLocalDayStart(session.completedAt));
-    }
-  }
-
-  if (focusDays.size === 0) return 0;
-
-  let mostRecentDay = -Infinity;
-  for (const day of focusDays) {
-    mostRecentDay = Math.max(mostRecentDay, day);
-  }
-
-  const currentDay = new Date(mostRecentDay);
-  let streak = 0;
-
-  while (focusDays.has(currentDay.getTime())) {
-    streak++;
-    currentDay.setDate(currentDay.getDate() - 1);
-    currentDay.setHours(0, 0, 0, 0);
-  }
-
-  return streak;
-};
-
 export const calculateProfileStats = (
   sessions: CompletedSession[],
   tasks: Task[],
@@ -68,6 +43,7 @@ export const calculateProfileStats = (
     totalFocusHours: totalFocusSeconds / 3600,
     completedTasks: tasks.filter((task) => task.isCompleted).length,
     currentStreak: calculateCurrentStreak(sessions),
+    highestStreak: calculateHighestStreak(sessions),
   };
 };
 
@@ -79,13 +55,29 @@ const formatSessionDuration = (durationInSeconds: number) => {
 export const getRecentProfileActivity = (
   sessions: CompletedSession[],
   tasks: Task[],
+  trackedIntervals: TrackedInterval[] = [],
   limit = 5,
+  now = Date.now(),
 ): ProfileActivity[] => {
+  const overrunSecondsBySession = new Map<string, number>();
+  for (const interval of trackedIntervals) {
+    if (interval.kind !== "overrun" || !interval.sessionId) continue;
+
+    const elapsedSeconds = getTrackedIntervalElapsedSeconds(interval, now);
+    overrunSecondsBySession.set(
+      interval.sessionId,
+      (overrunSecondsBySession.get(interval.sessionId) ?? 0) + elapsedSeconds,
+    );
+  }
+
   const sessionActivity = sessions.map((session) => ({
     id: `session-${session.id}`,
     kind: "session" as const,
     title: `${session.sessionType} session`,
-    detail: formatSessionDuration(session.durationInSeconds),
+    detail: formatSessionDuration(
+      session.durationInSeconds +
+        (overrunSecondsBySession.get(session.id) ?? 0),
+    ),
     completedAt: session.completedAt,
   }));
 

@@ -9,7 +9,7 @@ import {
 } from "@/features/countdown-timer/services/timer-coordinator";
 import { Button } from "@/components/ui";
 import { formatElapsedTime } from "@/utils/formatting";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { MdClose } from "react-icons/md";
 
@@ -27,7 +27,10 @@ const SessionReflection = ({
   const reflection = useReflectionDraft();
   const trackedIntervals = useTrackedIntervals();
   const [localReflection, setLocalReflection] = useState(reflection);
+  const [localMood, setLocalMood] = useState<string | null>(null);
+  const [localImages, setLocalImages] = useState<string[]>([]);
   const [now, setNow] = useState(Date.now());
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const overrunInterval = trackedIntervals.find(
     (interval) =>
@@ -52,20 +55,54 @@ const SessionReflection = ({
     return () => clearInterval(intervalId);
   }, [isOpen, elapsedInterval]);
 
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    for (const file of files) {
+      if (!file.type.startsWith("image/")) continue;
+      const maxSizeInBytes = 2 * 1024 * 1024;
+      if (file.size > maxSizeInBytes) {
+        toast.error("Image must be smaller than 2 megabytes.");
+        continue;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        setLocalImages((prev) => [...prev, reader.result as string]);
+      };
+      reader.readAsDataURL(file);
+    }
+    e.target.value = "";
+  };
+
+  const handleRemoveImage = (index: number) => {
+    setLocalImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
   if (!isOpen || !session) return null;
 
   const handleSave = () => {
-    if (localReflection.trim()) {
-      requestReflectionResolution(session.id, localReflection, true);
+    if (localReflection.trim() || localImages.length > 0) {
+      requestReflectionResolution(
+        session.id,
+        localReflection,
+        true,
+        localMood,
+        localImages,
+      );
       toast.success("Reflection saved to journal");
     } else {
-      requestReflectionResolution(session.id, "", false);
+      requestReflectionResolution(session.id, "", false, localMood, []);
     }
     onClose();
   };
 
   const handleSkip = () => {
-    requestReflectionResolution(session.id, localReflection, false);
+    requestReflectionResolution(
+      session.id,
+      localReflection,
+      false,
+      localMood,
+      localImages,
+    );
     onClose();
   };
 
@@ -129,6 +166,22 @@ const SessionReflection = ({
           </div>
         )}
 
+        <div className="mb-3 flex flex-wrap gap-2">
+          {["😊", "😐", "😔", "😤", "😴", "🎯", "🔥", "✨"].map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              aria-label={`Mood ${emoji}`}
+              onClick={() => setLocalMood(emoji)}
+              className={`rounded-lg p-2 text-xl transition ${
+                localMood === emoji ? "bg-primary/20" : "hover:bg-base-200"
+              }`}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+
         <textarea
           className="textarea textarea-bordered textarea-primary mb-4 w-full"
           aria-label="Session reflection"
@@ -142,6 +195,52 @@ const SessionReflection = ({
           autoFocus
         />
 
+        {localImages.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {localImages.map((imageUrl, index) => (
+              <div key={index} className="relative">
+                <img
+                  src={imageUrl}
+                  alt="Attached image"
+                  className="border-base-300 max-h-24 max-w-24 rounded-lg border object-cover"
+                />
+                <Button
+                  size="xs"
+                  color="ghost"
+                  onClick={() => handleRemoveImage(index)}
+                  aria-label={`Remove image ${index + 1}`}
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="mb-4 flex items-center gap-2">
+          <label className="cursor-pointer" htmlFor="reflection-image-input">
+            <Button
+              size="xs"
+              color="outline"
+              type="button"
+              onClick={() => {
+                imageInputRef.current?.click();
+              }}
+            >
+              Attach image
+            </Button>
+          </label>
+          <input
+            ref={imageInputRef}
+            id="reflection-image-input"
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={handleImageSelect}
+          />
+        </div>
+
         <div className="modal-action">
           <Button size="sm" color="ghost" onClick={handleSkip}>
             Skip
@@ -149,7 +248,7 @@ const SessionReflection = ({
           <Button
             size="sm"
             onClick={handleSave}
-            disabled={!localReflection.trim()}
+            disabled={!localReflection.trim() && localImages.length === 0}
           >
             Save Reflection
           </Button>

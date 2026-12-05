@@ -52,6 +52,8 @@ const setInitialStoreState = () => {
     currentSessionCount: 0,
     totalSessionsCompleted: 0,
     attributeSessionOverrun: true,
+    timerMode: "pomodoro",
+    adaptiveBreakRatio: 1 / 3,
   });
   useSessionHistoryStore.setState({
     sessions: [],
@@ -477,5 +479,230 @@ describe("timer coordinator", () => {
       currentSessionType: "Long Break",
       currentSessionCount: 0,
     });
+  });
+
+  it("switches timer mode without interrupting the current session", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "adaptive" });
+    expect(useSessionStore.getState().timerMode).toBe("adaptive");
+    expect(useSessionStore.getState().currentSessionType).toBe("Focus");
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "pomodoro" });
+    expect(useSessionStore.getState().timerMode).toBe("pomodoro");
+  });
+
+  it("sets the adaptive break ratio and ignores invalid values", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "set-adaptive-break-ratio", ratio: 0.25 });
+    expect(useSessionStore.getState().adaptiveBreakRatio).toBe(0.25);
+
+    dispatchTimerCommand({ type: "set-adaptive-break-ratio", ratio: 0.34 });
+    expect(useSessionStore.getState().adaptiveBreakRatio).toBe(0.25);
+
+    dispatchTimerCommand({ type: "set-adaptive-break-ratio", ratio: NaN });
+    expect(useSessionStore.getState().adaptiveBreakRatio).toBe(0.25);
+  });
+
+  it("ends focus early in Adaptive mode and records actual focus time", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useSessionStore.setState({ timerMode: "adaptive" });
+    useCountdownTimerStore.setState({
+      sessionProgressInSeconds: 600,
+      timerRunId: "active-run",
+      activeRunDurationInSeconds: 1_500,
+    });
+
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "end-focus" });
+
+    const history = useSessionHistoryStore.getState();
+    expect(history.sessions).toContainEqual(
+      expect.objectContaining({
+        id: "active-run",
+        sessionType: "Focus",
+        durationInSeconds: 600,
+      }),
+    );
+    expect(history.lastCompletedSession?.id).toBe("active-run");
+    // 10 minutes elapsed at one third = 3 minute 20 second break (200 seconds)
+    expect(useCountdownTimerStore.getState().remainingTimeInSeconds).toBe(200);
+    expect(useSessionStore.getState().currentSessionType).toBe("Short Break");
+  });
+
+  it("keeps the adaptive Short Break when an early end focus reflection resolves", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useSessionStore.setState({ timerMode: "adaptive" });
+    useCountdownTimerStore.setState({
+      sessionProgressInSeconds: 600,
+      timerRunId: "active-run",
+      activeRunDurationInSeconds: 1_500,
+    });
+
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "end-focus" });
+    expect(useSessionStore.getState().currentSessionType).toBe("Short Break");
+
+    dispatchTimerCommand({
+      type: "resolve-reflection",
+      sessionId: "active-run",
+      draft: "",
+      save: false,
+      mood: null,
+      imageUrls: [],
+    });
+
+    expect(useSessionStore.getState().currentSessionType).toBe("Short Break");
+    expect(useCountdownTimerStore.getState().remainingTimeInSeconds).toBe(200);
+    expect(useSessionHistoryStore.getState().lastCompletedSession).toBeNull();
+  });
+
+  it("recovers an expired adaptive Focus session onto the proportional Short Break", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useSessionStore.setState({
+      timerMode: "adaptive",
+      focusDuration: 25,
+      attributeSessionOverrun: true,
+    });
+    saveToLocalStorage("timerEndTime", Date.now() - 600_000);
+    useCountdownTimerStore.setState({
+      timerRunId: "expired-run",
+      activeRunDurationInSeconds: 1_500,
+    });
+
+    stopCoordinator = startTimerCoordinator();
+
+    // 25 minute max plus 10 minutes overrun = 35 minutes actual focus.
+    // 35 minutes at one third = 11 minute 40 second break (700 seconds).
+    expect(useSessionStore.getState().currentSessionType).toBe("Short Break");
+    expect(useCountdownTimerStore.getState().remainingTimeInSeconds).toBe(700);
+    expect(useSessionHistoryStore.getState().lastCompletedSession?.id).toBe(
+      "expired-run",
+    );
+
+    dispatchTimerCommand({
+      type: "resolve-reflection",
+      sessionId: "expired-run",
+      draft: "",
+      save: false,
+      mood: null,
+      imageUrls: [],
+    });
+
+    expect(useSessionStore.getState().currentSessionType).toBe("Short Break");
+    expect(useCountdownTimerStore.getState().remainingTimeInSeconds).toBe(700);
+    expect(useSessionHistoryStore.getState().lastCompletedSession).toBeNull();
+  });
+
+  it("adaptive mode never schedules a Long Break", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useSessionStore.setState({
+      timerMode: "adaptive",
+      sessionCountLimit: 1,
+      currentSessionCount: 0,
+    });
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "skip" });
+    expect(useSessionStore.getState().currentSessionType).toBe("Short Break");
+    // Adaptive mode does not count toward a long break cycle
+    expect(useSessionStore.getState().currentSessionCount).toBe(0);
+
+    dispatchTimerCommand({ type: "skip" });
+    expect(useSessionStore.getState().currentSessionType).toBe("Focus");
+
+    dispatchTimerCommand({ type: "skip" });
+    expect(useSessionStore.getState().currentSessionType).toBe("Short Break");
+    expect(useSessionStore.getState().currentSessionType).not.toBe(
+      "Long Break",
+    );
+  });
+
+  it("adaptive Focus overrun resolution sets a proportional Short Break from max plus overrun", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useSessionStore.setState({
+      timerMode: "adaptive",
+      focusDuration: 25,
+      attributeSessionOverrun: true,
+    });
+    const now = Date.now();
+    useSessionHistoryStore.setState({
+      sessions: [
+        {
+          id: "run-1",
+          sessionType: "Focus",
+          durationInSeconds: 1_500,
+          completedAt: now,
+        },
+      ],
+      lastCompletedSession: {
+        id: "run-1",
+        sessionType: "Focus",
+        durationInSeconds: 1_500,
+        completedAt: now,
+      },
+      trackedIntervals: [
+        {
+          id: "iv-1",
+          kind: "overrun",
+          startedAt: now - 600_000,
+          endedAt: null,
+          sessionId: "run-1",
+          userId: null,
+          createdAt: now - 600_000,
+          updatedAt: now - 600_000,
+        },
+      ],
+      reflectionDraft: "",
+    });
+
+    // No coordinator started: dispatch falls through to applyCommand directly.
+    dispatchTimerCommand({
+      type: "resolve-reflection",
+      sessionId: "run-1",
+      draft: "",
+      save: false,
+      mood: null,
+      imageUrls: [],
+    });
+
+    // 25 minute max plus 10 minutes overrun = 35 minutes actual focus.
+    // 35 minutes at one third = 11 minute 40 second break (700 seconds).
+    expect(useCountdownTimerStore.getState().remainingTimeInSeconds).toBe(700);
+    expect(useSessionStore.getState().currentSessionType).toBe("Short Break");
+    expect(useSessionHistoryStore.getState().lastCompletedSession).toBeNull();
   });
 });

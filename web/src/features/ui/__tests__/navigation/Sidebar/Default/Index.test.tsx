@@ -5,8 +5,8 @@ import { MemoryRouter } from "react-router";
 describe("Default Sidebar", () => {
   const links = [
     { path: "/", label: "Home" },
-    { path: "/tasks", label: "Tasks" },
-    { path: "/profile", label: "Profile" },
+    { path: "/my/tasks", label: "Tasks" },
+    { path: "/my/profile", label: "Profile" },
     // { path: "/journal", label: "Journal" },
   ];
 

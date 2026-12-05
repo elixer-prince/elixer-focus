@@ -1,13 +1,36 @@
+import { Badge, Input } from "@/components/ui";
 import DeleteButton from "@/features/tasks/components/Task/DeleteButton";
+import SubtaskChecklist from "@/features/tasks/components/Task/SubtaskChecklist";
 import {
+  formatDueAt,
+  formatDueAtForInput,
+  parseDueAtInput,
+} from "@/features/tasks/utils/task-due-date";
+import {
+  useSubtaskCount,
   useToggleTaskCompletion,
   useUpdateTask,
-} from "@/features/tasks/stores/tasks-store";
+} from "@/stores";
+import type { TaskUpdate } from "@/features/tasks/types/task";
 import { formatRelativeTime } from "@/utils/date";
 import { useSortable } from "@dnd-kit/react/sortable";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 const DOUBLE_CLICK_TIMEOUT = 300;
+const TASK_EXIT_DURATION_MS = 200;
+const MAX_TIMEOUT_DELAY_MS = 2_147_483_647;
+
+export type TaskCompletionTransition = {
+  status?: "pending" | "exiting";
+  onStart?: (id: string, completed: boolean, wasFocused: boolean) => void;
+  onResult?: (
+    id: string,
+    completed: boolean,
+    succeeded: boolean,
+    wasFocused: boolean,
+  ) => void;
+  onExitAnimationEnd?: (id: string) => void;
+};
 
 interface TaskProps {
   index: number;
@@ -18,6 +41,10 @@ interface TaskProps {
   isCompleted: boolean;
   isSelected: boolean;
   updatedAt: number;
+  dueAt?: number;
+  isSortingDisabled?: boolean;
+  taskSurface?: "matrix" | "home" | "archive";
+  completionTransition?: TaskCompletionTransition;
 }
 
 const Task = ({
@@ -29,37 +56,94 @@ const Task = ({
   isCompleted,
   isSelected,
   updatedAt,
+  dueAt,
+  isSortingDisabled = false,
+  taskSurface = "home",
+  completionTransition,
 }: TaskProps) => {
   const toggleTaskCompletion = useToggleTaskCompletion();
   const updateTask = useUpdateTask();
+  const subtaskCount = useSubtaskCount(id);
+  const dueDateInputId = useId();
 
   const [isEditing, setIsEditing] = useState(false);
+  const [editDueAt, setEditDueAt] = useState("");
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
   const titleRef = useRef(title);
   const descriptionRef = useRef(description);
+  const dueAtRef = useRef(dueAt);
+  const editDueAtInitialRef = useRef("");
   const [editTitle, setEditTitle] = useState(title);
   const [editDescription, setEditDescription] = useState(description || "");
   const titleInputRef = useRef<HTMLInputElement>(null);
   const lastClickTimeRef = useRef(0);
-  const handleRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLLIElement>(null);
+  const completionTransitionRef = useRef(completionTransition);
+  completionTransitionRef.current = completionTransition;
 
   // Keep refs in sync with latest props on every render
   titleRef.current = title;
   descriptionRef.current = description;
+  dueAtRef.current = dueAt;
 
-  const { ref, isDragging } = useSortable({
+  const { ref, handleRef, isDragging } = useSortable({
     id,
     index,
     type: "task",
     accept: "task",
     group: category,
-    disabled: isEditing,
+    disabled: isEditing || isSortingDisabled,
   });
+
+  const handleCompletionChange = useCallback(async () => {
+    const completed = !isCompleted;
+    const wasFocused =
+      wrapperRef.current?.contains(document.activeElement) ?? false;
+    completionTransition?.onStart?.(id, completed, wasFocused);
+    const result = await toggleTaskCompletion(id, completed);
+    completionTransition?.onResult?.(
+      id,
+      completed,
+      result?.success !== false,
+      wasFocused,
+    );
+  }, [completionTransition, id, isCompleted, toggleTaskCompletion]);
+
+  useEffect(() => {
+    if (completionTransition?.status !== "exiting") return;
+
+    const prefersReducedMotion =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const timeoutId = window.setTimeout(
+      () => completionTransitionRef.current?.onExitAnimationEnd?.(id),
+      prefersReducedMotion ? 0 : TASK_EXIT_DURATION_MS,
+    );
+
+    return () => window.clearTimeout(timeoutId);
+  }, [completionTransition?.status, id]);
+
+  useEffect(() => {
+    if (dueAt === undefined || isCompleted || currentTime > dueAt) return;
+
+    const delay = Math.max(dueAt - Date.now() + 1, 0);
+    const timeoutId = window.setTimeout(
+      () => setCurrentTime(Date.now()),
+      Math.min(delay, MAX_TIMEOUT_DELAY_MS),
+    );
+
+    return () => window.clearTimeout(timeoutId);
+  }, [currentTime, dueAt, isCompleted]);
 
   const startEditing = useCallback(() => {
     setIsEditing(true);
     setEditTitle(titleRef.current);
     setEditDescription(descriptionRef.current || "");
+    const dueAtValue =
+      dueAtRef.current === undefined
+        ? ""
+        : formatDueAtForInput(dueAtRef.current);
+    editDueAtInitialRef.current = dueAtValue;
+    setEditDueAt(dueAtValue);
   }, []);
 
   const handleClick = useCallback(
@@ -72,9 +156,14 @@ const Task = ({
         return;
       }
       if (
-        handleRef.current &&
-        (e.target === handleRef.current ||
-          (e.target instanceof Node && handleRef.current.contains(e.target)))
+        e.target instanceof Element &&
+        e.target.closest("[data-task-click-ignore]")
+      ) {
+        return;
+      }
+      if (
+        e.target instanceof Element &&
+        e.target.closest('[aria-label="Drag to reorder"]')
       ) {
         return;
       }
@@ -89,27 +178,46 @@ const Task = ({
     [startEditing],
   );
 
+  const handleRowKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLLIElement>) => {
+      if (e.target !== e.currentTarget || e.key !== "F2") return;
+      e.preventDefault();
+      startEditing();
+    },
+    [startEditing],
+  );
+
   useEffect(() => {
     if (isEditing && titleInputRef.current) {
       titleInputRef.current.focus();
     }
   }, [isEditing]);
 
-  const saveEdit = useCallback(() => {
+  const saveEdit = useCallback(async () => {
     const trimmedTitle = editTitle.trim();
     if (!trimmedTitle) {
       return;
     }
-    updateTask(id, {
+    const updates: TaskUpdate = {
       title: trimmedTitle,
       description: editDescription.trim() || undefined,
-    });
-    setIsEditing(false);
-  }, [editTitle, editDescription, id, updateTask]);
+    };
+    if (editDueAt !== editDueAtInitialRef.current) {
+      updates.dueAt = parseDueAtInput(editDueAt);
+    }
+    const result = await updateTask(id, updates);
+    if (result?.success !== false) setIsEditing(false);
+  }, [editTitle, editDescription, editDueAt, id, updateTask]);
 
   const cancelEdit = useCallback(() => {
     setEditTitle(titleRef.current);
     setEditDescription(descriptionRef.current || "");
+    const dueAtValue =
+      dueAtRef.current === undefined
+        ? ""
+        : formatDueAtForInput(dueAtRef.current);
+    editDueAtInitialRef.current = dueAtValue;
+    setEditDueAt(dueAtValue);
     setIsEditing(false);
   }, []);
 
@@ -155,7 +263,7 @@ const Task = ({
     (e: React.KeyboardEvent) => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
-        saveEdit();
+        void saveEdit();
       }
     },
     [saveEdit],
@@ -170,14 +278,18 @@ const Task = ({
           ).current = node;
           wrapperRef.current = node;
         }}
-        className={`task bg-base-100 border-primary mr-3 flex flex-col gap-2 rounded-md border px-3 py-2 ${index === 0 ? "outline-primary outline" : ""} ${isSelected ? "border-primary" : "border-base-content/25"}`.trim()}
+        data-task-id={id}
+        data-task-surface={taskSurface}
+        className={`task bg-base-100 border-primary focus-visible:outline-primary mr-3 flex flex-col gap-2 rounded-md border px-3 py-2 transition-[transform,opacity] duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none ${completionTransition?.status === "exiting" ? "translate-x-8 opacity-0" : ""} ${index === 0 ? "outline-primary outline" : ""} ${isSelected ? "border-primary" : "border-base-content/25"}`.trim()}
       >
         <div className="flex items-center gap-2">
           <input
             className="accent-primary-content/25"
             type="checkbox"
             checked={isCompleted}
-            onChange={() => toggleTaskCompletion(id, !isCompleted)}
+            onChange={handleCompletionChange}
+            aria-label={`${isCompleted ? "Reopen" : "Complete"} ${title}`}
+            disabled={completionTransition?.status === "pending"}
           />
           <input
             ref={titleInputRef}
@@ -186,7 +298,7 @@ const Task = ({
             onChange={(e) => setEditTitle(e.target.value)}
             onKeyDown={handleTitleKeyDown}
             aria-label="Task title"
-            className="flex-1 bg-transparent outline-none"
+            className="focus-visible:outline-primary flex-1 bg-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
           />
         </div>
         <div className="flex items-start gap-2">
@@ -196,22 +308,42 @@ const Task = ({
             onChange={(e) => setEditDescription(e.target.value)}
             placeholder="Description (optional)"
             aria-label="Task description"
-            className="flex-1 resize-none bg-transparent text-sm outline-none"
+            className="focus-visible:outline-primary flex-1 resize-none bg-transparent text-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
             rows={2}
           />
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <Input
+              id={dueDateInputId}
+              label="Due date and time"
+              type="datetime-local"
+              inputSize="sm"
+              value={editDueAt}
+              onChange={(event) => setEditDueAt(event.target.value)}
+              className="bg-base-100 min-h-11 w-full"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditDueAt("")}
+            className="btn btn-ghost btn-xs min-h-11 px-3"
+          >
+            Clear due date
+          </button>
         </div>
         <div className="flex justify-end gap-2">
           <button
             type="button"
             onClick={() => cancelEditRef.current()}
-            className="btn btn-ghost btn-xs"
+            className="btn btn-ghost btn-xs min-h-11 px-3"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={saveEdit}
-            className="btn btn-primary btn-xs"
+            className="btn btn-primary btn-xs min-h-11 px-3"
           >
             Save
           </button>
@@ -222,57 +354,105 @@ const Task = ({
 
   return (
     <li
-      ref={ref}
+      ref={(node) => {
+        ref(node);
+        wrapperRef.current = node;
+      }}
       tabIndex={0}
       data-dragging={isDragging}
+      data-task-id={id}
+      data-task-surface={taskSurface}
+      aria-keyshortcuts="F2"
       onClick={handleClick}
-      className={`task bg-base-100 mr-3 flex items-center justify-between gap-1 rounded-md border px-3 py-2 ${index === 0 ? "outline-primary outline" : ""} ${isSelected ? "border-primary" : "border-base-content/25"}`.trim()}
+      onKeyDown={handleRowKeyDown}
+      className={`task bg-base-100 focus-visible:outline-primary mr-3 flex flex-col gap-2 rounded-md border px-3 py-2 transition-[transform,opacity] duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none ${completionTransition?.status === "exiting" ? "translate-x-8 opacity-0" : ""} ${index === 0 ? "outline-primary outline" : ""} ${isSelected ? "border-primary" : "border-base-content/25"}`.trim()}
     >
-      <div className="flex items-center gap-2">
-        <div
-          ref={handleRef}
-          className="cursor-grab"
-          aria-label="Drag to reorder"
-        >
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            fill="currentColor"
-            className="opacity-40"
+      <div className="flex items-center justify-between gap-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <div
+            ref={handleRef}
+            className="cursor-grab"
+            aria-label="Drag to reorder"
+            role="button"
+            tabIndex={0}
           >
-            <circle cx="3" cy="2" r="1" />
-            <circle cx="9" cy="2" r="1" />
-            <circle cx="3" cy="6" r="1" />
-            <circle cx="9" cy="6" r="1" />
-            <circle cx="3" cy="10" r="1" />
-            <circle cx="9" cy="10" r="1" />
-          </svg>
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+              fill="currentColor"
+              className="opacity-40"
+            >
+              <circle cx="3" cy="2" r="1" />
+              <circle cx="9" cy="2" r="1" />
+              <circle cx="3" cy="6" r="1" />
+              <circle cx="9" cy="6" r="1" />
+              <circle cx="3" cy="10" r="1" />
+              <circle cx="9" cy="10" r="1" />
+            </svg>
+          </div>
+
+          <input
+            className="accent-primary-content/25"
+            type="checkbox"
+            checked={isCompleted}
+            onChange={handleCompletionChange}
+            aria-label={`${isCompleted ? "Reopen" : "Complete"} ${title}`}
+            disabled={completionTransition?.status === "pending"}
+          />
+
+          <p
+            className={`${taskSurface === "matrix" ? "min-w-0 truncate" : taskSurface === "archive" ? "min-w-0 break-words" : ""} ${isCompleted ? "text-base-content/50 line-through" : ""}`.trim()}
+          >
+            {title}
+          </p>
+
+          {description && (
+            <p
+              className={
+                taskSurface === "matrix"
+                  ? "truncate text-sm opacity-70"
+                  : taskSurface === "archive"
+                    ? "min-w-0 text-sm break-words opacity-70"
+                    : "text-sm opacity-70"
+              }
+            >
+              {description}
+            </p>
+          )}
         </div>
 
-        <input
-          className="accent-primary-content/25"
-          type="checkbox"
-          checked={isCompleted}
-          onChange={() => toggleTaskCompletion(id, !isCompleted)}
-        />
-
-        <p className={isCompleted ? "text-base-content/50 line-through" : ""}>
-          {title}
-        </p>
-
-        {description && <p className="text-sm opacity-70">{description}</p>}
+        <div className="flex shrink-0 items-center gap-2">
+          <span
+            className="text-xs opacity-40"
+            title={new Date(updatedAt).toLocaleString()}
+          >
+            {formatRelativeTime(updatedAt)}
+          </span>
+          <DeleteButton
+            id={id}
+            isCompleted={isCompleted}
+            subtaskCount={subtaskCount}
+          />
+        </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        <span
-          className="text-xs opacity-40"
-          title={new Date(updatedAt).toLocaleString()}
-        >
-          {formatRelativeTime(updatedAt)}
-        </span>
-        <DeleteButton id={id} isCompleted={isCompleted} />
-      </div>
+      {dueAt !== undefined && !isCompleted && taskSurface !== "archive" && (
+        <div className="text-base-content/70 flex items-center gap-2 text-sm">
+          <time dateTime={new Date(dueAt).toISOString()}>
+            Due {formatDueAt(dueAt)}
+          </time>
+          {currentTime > dueAt && (
+            <Badge color="error" size="sm">
+              Overdue
+            </Badge>
+          )}
+        </div>
+      )}
+
+      {taskSurface !== "home" && (
+        <SubtaskChecklist taskId={id} taskTitle={title} />
+      )}
     </li>
   );
 };

@@ -16,6 +16,7 @@ import {
 } from "@/features/countdown-timer/stores/countdown-store";
 import {
   useCurrentSessionType,
+  useTimerMode,
   useAttributeSessionOverrun,
   useSetPreviousSessionType,
 } from "@/features/countdown-timer/stores/session-store";
@@ -45,6 +46,7 @@ const useCountdownInterval = () => {
   } = useCountdownContext();
 
   const currentSessionType = useCurrentSessionType();
+  const timerMode = useTimerMode();
   const setPreviousSessionType = useSetPreviousSessionType();
   const attributeSessionOverrun = useAttributeSessionOverrun();
   const setSessionProgressInSeconds = useSetSessionProgressInSeconds();
@@ -103,14 +105,22 @@ const useCountdownInterval = () => {
             attributeSessionOverrun,
           );
           alertUserOfTimerEnd(currentSessionType);
-          autoSwitchSessionType();
-          resetSessionProgress();
+
+          const isAdaptiveFocusEnd =
+            timerMode === "adaptive" && currentSessionType === "Focus";
+          // In Adaptive mode a Focus session ends at its maximum and waits for
+          // overrun resolution before the proportional Short Break is applied.
+          if (!isAdaptiveFocusEnd) {
+            autoSwitchSessionType();
+            resetSessionProgress();
+          }
           broadcastTimerState();
         }
       }, 100);
     },
     [
       currentSessionType,
+      timerMode,
       attributeSessionOverrun,
       activeRunDurationInSeconds,
       timerRunId,
