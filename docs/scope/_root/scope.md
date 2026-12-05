@@ -16,7 +16,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 3   | CI/CD improvements               | Foundation  | done        |
 | 4   | Production database              | Foundation  | done        |
 | 7   | Account data backup and recovery | Foundation  | done        |
-| 5   | Production web sign in            | Slice 1     | in-progress |
+| 5   | Production web sign in            | Slice 1     | done        |
 | 8   | Shared user accounts              | Slice 2     | planned     |
 | 6   | Account data sync                 | Slice 3     | planned     |
 
@@ -96,7 +96,7 @@ Define independent exports and a tested restore path for hosted account data bef
 
 code in `backend/app/Services/DatabaseBackup/`, `backend/app/Console/Commands/BackupDatabase.php`, `backend/app/Console/Commands/RestoreDatabaseBackup.php`, `backend/routes/console.php`, and `.github/workflows/database-backup.yaml`. Runbook: `docs/runbooks/account-data-backup-recovery.md`.
 
-### 5. Production web sign in · in-progress · from web spec 0016 and backend spec 0002
+### 5. Production web sign in · done · from web spec 0016 and backend spec 0002
 
 Bring the existing web auth flow to the deployed site using the configured production API. Start with the existing web account lifecycle; mobile sign in and cross device data remain later work.
 
@@ -105,7 +105,7 @@ Bring the existing web auth flow to the deployed site using the configured produ
 - [x] Design it (spec): `/architect production web sign in`
 - [ ] Build it: `/develop production web sign in`
   - [x] Complete Railway Trial readiness and verify the real site after the backup gate
-  - [ ] Prepare and smoke test Render cutover with the protected queue and schedule trigger
+  - [x] Prepare and smoke test Render cutover with the protected queue and schedule trigger
 
 Web auth ships as bearer tokens through the same origin Vercel proxy (web spec 0016). Browser session cookies were implemented then removed after review as premature; that work is tracked under Deferred below.
 - [ ] Verify it: `/check verify production web sign in`

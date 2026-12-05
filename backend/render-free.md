@@ -1,5 +1,7 @@
 # Render Free deployment
 
+> Status `2026-12-05`: cutover complete. The `elixer-focus-api` web service is live on Render Free from branch `alpha`, cron-job.org calls `/api/system/tick` every minute, `AUTH_API_ENABLED=true`, and the Vercel site reaches the API directly through `VITE_BASE_API_URL` (the `/api` proxy rewrites are unused). Sign in, session restore, and password reset email were verified on the real site. The Railway project remains deployed as a rollback and can be retired once confidence is established.
+
 The root `render.yaml` defines one Render Free web service using this workspace's Dockerfile. It uses the existing Neon database, database queue, and Resend setup. It does not create a worker or cron service; a protected HTTP trigger runs bounded queue work and Laravel's scheduler.
 
 ## Deploy the service
