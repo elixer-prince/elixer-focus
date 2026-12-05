@@ -51,7 +51,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 11  | Profile                            | Slice 3 (pages)       | done        |
 | 54  | Profile highest streak             | Slice 3 (pages)       | done        |
 | 12  | Calendar                           | Slice 3 (pages)       | done        |
-| 13  | Brain dump (Bin)                   | Slice 3 (pages)       | in-progress |
+| 13  | Brain dump (Bin)                   | Slice 3 (pages)       | done        |
 | 52 | Brain dump edited timestamps | Slice 3 (pages) | done |
 | 48  | Mobile navigation redesign         | Slice 3 (pages)       | done        |
 | 49  | Personal URL structure             | Slice 3 (pages)       | done        |
@@ -521,7 +521,7 @@ Sleep integration depends on Sleep Schedule feature 47 and its contract in [spec
 
 code in `web/src/app/routes/my/Calendar.tsx`
 
-### 13. Brain dump (Bin) · in-progress
+### 13. Brain dump (Bin) · done
 
 Placeholder route; implement a brain dump inbox for quick capture.
 
