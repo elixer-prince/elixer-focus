@@ -27,6 +27,7 @@ Daily writing space: a Markdown entry per day, session stats, a focus time chart
 ## Gotchas
 
 - The reflection note is written by the timer coordinator's `resolve-reflection` command, not by the modal directly. The modal only dispatches the command, so reflection saving stays consistent across tabs.
+- `SessionReflection` stays mounted between sessions (it returns `null` when closed), so its local mood and image state would leak into the next session. A `useEffect` keyed on `session?.id` resets them; keep new per session local state in that reset.
 - The chart registers Chart.js scales and elements on import and reads theme colors from CSS variables, so it follows the active theme.
 
 ## Related specs

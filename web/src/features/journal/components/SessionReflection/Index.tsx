@@ -50,6 +50,11 @@ const SessionReflection = ({
   }, [reflection, session?.id]);
 
   useEffect(() => {
+    setLocalMood(null);
+    setLocalImages([]);
+  }, [session?.id]);
+
+  useEffect(() => {
     if (!isOpen || !elapsedInterval || elapsedInterval.endedAt !== null) return;
     const intervalId = setInterval(() => setNow(Date.now()), 1_000);
     return () => clearInterval(intervalId);

@@ -250,6 +250,37 @@ describe("SessionReflection component", () => {
     expect(screen.getByText("Save Reflection")).not.toBeDisabled();
   });
 
+  it("clears attached images and mood when a new session opens", () => {
+    const { rerender } = render(
+      <SessionReflection
+        session={mockSession}
+        isOpen={true}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const imageInput = document.getElementById(
+      "reflection-image-input",
+    ) as HTMLInputElement | null;
+    fireEvent.change(imageInput!, {
+      target: { files: [new File([], "image.png", { type: "image/png" })] },
+    });
+    fireEvent.click(screen.getByLabelText("Mood 🔥"));
+
+    expect(screen.getByAltText("Attached image")).toBeInTheDocument();
+
+    rerender(
+      <SessionReflection
+        session={{ ...mockSession, id: "session-2" }}
+        isOpen={true}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByAltText("Attached image")).toBeNull();
+    expect(screen.getByLabelText("Mood 🔥")).not.toHaveClass("bg-primary/20");
+  });
+
   it("clicking the attach button opens the file input", () => {
     render(
       <SessionReflection
