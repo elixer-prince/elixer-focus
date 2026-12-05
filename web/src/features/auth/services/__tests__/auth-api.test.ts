@@ -69,13 +69,14 @@ describe("auth API client", () => {
     apiMocks.post.mockResolvedValue(response(null, "signed out"));
 
     await authApi.currentUser();
-    await authApi.logout();
+    await authApi.logout("stored-token");
 
     expect(apiMocks.get).toHaveBeenCalledWith("/user", {
       skipGlobalErrorHandling: true,
     });
     expect(apiMocks.post).toHaveBeenCalledWith("/logout", null, {
       skipGlobalErrorHandling: true,
+      headers: { Authorization: "Bearer stored-token" },
     });
   });
 

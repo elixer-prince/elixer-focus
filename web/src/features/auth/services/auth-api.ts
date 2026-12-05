@@ -44,12 +44,21 @@ export const authApi = {
   currentUser: (): Promise<AuthUser> =>
     getData(axiosClient.get<ApiResponse<AuthUser>>("/user", authRequest)),
 
-  // The token is accepted for caller-side tracking, but revocation happens
-  // through the bearer token the axios interceptor attaches to the request,
-  // so the body stays null (the backend revokes the current bearer token).
-  logout: (_token?: string): Promise<string> =>
+  // The token is sent as an explicit bearer header because logout clears
+  // stored access before this call, so the axios interceptor has nothing
+  // left to attach. Revocation still targets the current bearer token.
+  logout: (token?: string): Promise<string> =>
     getMessage(
-      axiosClient.post<ApiResponse<unknown>>("/logout", null, authRequest),
+      axiosClient.post<ApiResponse<unknown>>(
+        "/logout",
+        null,
+        token
+          ? {
+              ...authRequest,
+              headers: { Authorization: `Bearer ${token}` },
+            }
+          : authRequest,
+      ),
     ),
 
   resendVerification: (email: string): Promise<string> =>
