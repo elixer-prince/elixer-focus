@@ -44,7 +44,7 @@ Use the existing Railway service and its isolated PostgreSQL service to test bac
 - [x] Deploy the API and confirm health and alpha CORS responses
 - [x] Confirm the alpha app bundle uses the Railway API and verify the isolated database connection
 
-code in `backend/railway.json` and `backend/vite.config.js`
+code in `backend/vite.config.js`. The Railway service and its `railway*.json` files were retired after the Render cutover; production now runs on Render Free per `backend/render-free.md`.
 
 ## Slice 1: auth
 
