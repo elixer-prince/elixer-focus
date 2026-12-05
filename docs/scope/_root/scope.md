@@ -103,7 +103,7 @@ Bring the existing web auth flow to the deployed site using the configured produ
 **Done when:** a user can register, verify email, sign in, restore a session, sign out, and recover a password from the real site through the production API, while the rest of the app remains usable as a guest. Hosted authentication stays disabled until backup and restore succeed and production email, queue, trusted redirect, CORS, and site and API URLs are verified.
 
 - [x] Design it (spec): `/architect production web sign in`
-- [ ] Build it: `/develop production web sign in`
+- [x] Build it: `/develop production web sign in`
   - [x] Complete Railway Trial readiness and verify the real site after the backup gate
   - [x] Prepare and smoke test Render cutover with the protected queue and schedule trigger
 
