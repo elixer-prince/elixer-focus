@@ -159,6 +159,7 @@ const TasksRoute = () => {
 
   const handleDragOver = useCallback(
     (event: Parameters<DragOverEvent>[0]) => {
+      if (previewTasksRef.current === null) return;
       try {
         const { source, target } = event.operation;
         if (!isSortable(source) || source.type === "subtask") return;

@@ -1,12 +1,21 @@
 import Tasks from "@/app/routes/my/Tasks";
 import { useTasksStore } from "@/features/tasks/stores/tasks-store";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { move } from "@dnd-kit/helpers";
 import { MemoryRouter, useLocation } from "react-router";
 
 const mockUseSortable = vi.hoisted(() =>
   vi.fn(() => ({ ref: () => {}, isDragging: false })),
 );
+
+const mockDragDropProviderProps = vi.hoisted(() => ({
+  current: null as {
+    onDragStart?: (event: unknown) => void;
+    onDragOver?: (event: unknown) => void;
+    onDragEnd?: (event: unknown) => void;
+  } | null,
+}));
 
 // Mocks
 
@@ -120,7 +129,15 @@ vi.mock("@dnd-kit/react", async (importOriginal) => {
   };
   return {
     ...actual,
-    DragDropProvider: ({ children }: { children: React.ReactNode }) => children,
+    DragDropProvider: (props: {
+      children: React.ReactNode;
+      onDragStart?: (event: unknown) => void;
+      onDragOver?: (event: unknown) => void;
+      onDragEnd?: (event: unknown) => void;
+    }) => {
+      mockDragDropProviderProps.current = props;
+      return props.children;
+    },
     PointerSensor,
   };
 });
@@ -415,5 +432,79 @@ describe("Tasks page", () => {
     expect(
       screen.getByText("No tasks match “missing task”."),
     ).toBeInTheDocument();
+  });
+
+  it("ignores a stray drag over that arrives after a canceled drag ends", () => {
+    render(
+      <MemoryRouter>
+        <Tasks />
+      </MemoryRouter>,
+    );
+
+    const { onDragStart, onDragOver, onDragEnd } =
+      mockDragDropProviderProps.current!;
+    const uncategorisedColumn = screen
+      .getAllByRole("article")
+      .find((column) => within(column).queryByText(/uncategorised/i))!;
+    const urgentColumn = screen
+      .getAllByRole("article")
+      .find((column) => within(column).queryByText(/urgent and important/i))!;
+
+    // Simulate a drag that moves Task One into the urgent and important
+    // column, then cancel it, then receive one more late drag over event.
+    const moveMock = vi.mocked(move);
+    moveMock.mockImplementation(((
+      grouped: Record<string, Array<{ id: string }>>,
+    ) => ({
+      ...grouped,
+      "urgent-important": [
+        ...grouped["urgent-important"],
+        grouped.uncategorised[0],
+      ],
+      uncategorised: grouped.uncategorised.slice(1),
+    })) as unknown as typeof move);
+
+    try {
+      act(() => onDragStart?.({}));
+      act(() =>
+        onDragOver?.({
+          operation: {
+            source: { id: "1", type: "task", index: 0 },
+            target: { id: "urgent-important", type: "column", index: 0 },
+          },
+        }),
+      );
+      expect(within(urgentColumn).getByText("Task One")).toBeInTheDocument();
+
+      act(() =>
+        onDragEnd?.({
+          canceled: true,
+          operation: {
+            source: { id: "1", type: "task", index: 0 },
+            target: { id: "urgent-important", type: "column", index: 0 },
+          },
+        }),
+      );
+      expect(
+        within(uncategorisedColumn).getByText("Task One"),
+      ).toBeInTheDocument();
+
+      act(() =>
+        onDragOver?.({
+          operation: {
+            source: { id: "1", type: "task", index: 0 },
+            target: { id: "urgent-important", type: "column", index: 0 },
+          },
+        }),
+      );
+      expect(
+        within(uncategorisedColumn).getByText("Task One"),
+      ).toBeInTheDocument();
+      expect(
+        within(urgentColumn).queryByText("Task One"),
+      ).not.toBeInTheDocument();
+    } finally {
+      moveMock.mockImplementation(((list: unknown) => list) as never);
+    }
   });
 });

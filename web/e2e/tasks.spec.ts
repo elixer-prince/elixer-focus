@@ -1,4 +1,15 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
+
+// boundingBox() is document relative while page.mouse uses viewport
+// coordinates, so centers must come from getBoundingClientRect() instead.
+const viewportCenter = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      x: rect.x + rect.width / 2,
+      y: rect.y + rect.height / 2,
+    };
+  });
 
 // Clear persisted tasks storage before each test to ensure isolation
 test.beforeEach(async ({ page }) => {
@@ -96,20 +107,14 @@ test("tasks are draggable (drag handles present)", async ({ page }) => {
   const dragHandle = taskElement.locator('[aria-label="Drag to reorder"]');
   const dropTarget = uncategorisedArticle.locator("ul").first();
 
-  const handleBox = (await dragHandle.boundingBox())!;
-  const targetBox = (await dropTarget.boundingBox())!;
-  await page.mouse.move(
-    handleBox.x + handleBox.width / 2,
-    handleBox.y + handleBox.height / 2,
-  );
+  const targetCenter = await viewportCenter(dropTarget);
+  // hover() waits for a stable bounding box before returning, so the
+  // pointer down lands on the handle even while the page is still settling
+  await dragHandle.hover();
   await page.mouse.down();
-  await page.mouse.move(
-    targetBox.x + targetBox.width / 2,
-    targetBox.y + targetBox.height / 2,
-    {
-      steps: 12,
-    },
-  );
+  await page.mouse.move(targetCenter.x, targetCenter.y, {
+    steps: 12,
+  });
   await page.mouse.up();
 
   // Verify the task is no longer in the source column and is present in the destination
@@ -151,11 +156,10 @@ test("task creation stays disabled during a pointer drag and resumes after cance
   const source = tasks.filter({ hasText: "Second task" });
   const target = tasks.filter({ hasText: "First task" });
   const sourceHandle = source.locator('[aria-label="Drag to reorder"]');
-  const start = (await sourceHandle.boundingBox())!;
-  const end = (await target.boundingBox())!;
-  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  const end = await viewportCenter(target);
+  await sourceHandle.hover();
   await page.mouse.down();
-  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, {
+  await page.mouse.move(end.x, end.y, {
     steps: 12,
   });
 
