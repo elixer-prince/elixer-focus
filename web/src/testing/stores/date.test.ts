@@ -17,9 +17,10 @@ const loadStore = async () => {
 describe("Date Store", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
   });
 
-  it("should initialize with a formatted current time and default format", async () => {
+  it("should initialize with a formatted current time and default 12h format", async () => {
     formatMock.mockReturnValueOnce("10:45:12 AM");
 
     const { useCurrentTime, useTimeFormat } = await loadStore();
@@ -27,7 +28,7 @@ describe("Date Store", () => {
     expect(renderHook(() => useCurrentTime()).result.current).toBe(
       "10:45:12 AM",
     );
-    expect(renderHook(() => useTimeFormat()).result.current).toBe("hh:mm:ss A");
+    expect(renderHook(() => useTimeFormat()).result.current).toBe("12h");
     expect(dayjsMock).toHaveBeenCalledTimes(1);
     expect(formatMock).toHaveBeenCalledWith("hh:mm:ss A");
   });
@@ -52,8 +53,8 @@ describe("Date Store", () => {
     expect(formatMock).toHaveBeenCalledWith("hh:mm:ss A");
   });
 
-  it("should set the time format", async () => {
-    formatMock.mockReturnValueOnce("09:15:30 AM");
+  it("should set the time format to 24h", async () => {
+    formatMock.mockReturnValueOnce("09:15:30");
 
     const { useTimeFormat, useSetTimeFormat } = await loadStore();
 
@@ -61,9 +62,27 @@ describe("Date Store", () => {
     const setTimeFormat = renderHook(() => useSetTimeFormat()).result;
 
     act(() => {
-      setTimeFormat.current("HH:mm");
+      setTimeFormat.current("24h");
     });
 
-    expect(timeFormat.current).toBe("HH:mm");
+    expect(timeFormat.current).toBe("24h");
+    expect(formatMock).toHaveBeenCalledWith("HH:mm:ss");
+  });
+
+  it("should persist time format to localStorage", async () => {
+    formatMock.mockReturnValueOnce("10:45:12 AM");
+
+    const { useSetTimeFormat } = await loadStore();
+
+    const setTimeFormat = renderHook(() => useSetTimeFormat()).result;
+
+    act(() => {
+      setTimeFormat.current("24h");
+    });
+
+    const stored = localStorage.getItem("date-store");
+    expect(stored).toBeTruthy();
+    const parsed = JSON.parse(stored!);
+    expect(parsed.state.timeFormat).toBe("24h");
   });
 });

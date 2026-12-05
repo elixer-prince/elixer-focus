@@ -37,6 +37,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 46  | Focus sessions before long break   | Slice 2 (settings)    | done        |
 | 32  | Timer keyboard shortcuts           | Slice 2 (settings)    | cancelled   |
 | 9   | Theme settings                     | Slice 2 (settings)    | done        |
+| 53  | Time format settings               | Slice 2 (settings)    | done        |
 | 50  | Settings page redesign             | Slice 2 (settings)    | done        |
 | 35  | Music player custom playlist       | Slice 2 (settings)    | done        |
 | 36  | Music player progress display      | Slice 2 (settings)    | done        |
@@ -336,6 +337,20 @@ Pick and preview a theme; persist the choice across sessions. The page displays 
 - [x] Test it: `/test theme settings`
 
 code in `web/src/features/settings/theme/`
+
+### 53. Time format settings · done
+
+Choose between 12 hour (AM/PM) and 24 hour time display across the entire app. The setting persists and applies immediately to the navbar clock, timer, session history, and journal entries.
+
+**Done when:** user can select a time format, the choice persists across sessions, and all time displays update automatically.
+
+- [x] Build it: `/develop time format settings`
+  - [x] Add TimeFormat type and persist to date store with partialize (AC-1)
+  - [x] Create settings page with radio selection and live preview (AC-2)
+  - [x] Add route and settings navigation link (AC-3)
+  - [x] Co-located tests for store and component (AC-4)
+
+code in `web/src/stores/date.ts`, `web/src/features/settings/time-format/`, `web/src/app/routes/settings/TimeFormat.tsx`, `web/src/features/ui/navigation/Sidebar/Settings/constants/links.tsx`, `web/src/app/router.tsx`
 
 ### 50. Settings page redesign · done · from spec 0011
 

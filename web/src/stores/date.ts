@@ -1,27 +1,51 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 import dayjs from "dayjs";
+import { createPersistOptions } from "./persist-config";
+
+export type TimeFormat = "12h" | "24h";
+
+const timeFormatPatterns: Record<TimeFormat, string> = {
+  "12h": "hh:mm:ss A",
+  "24h": "HH:mm:ss",
+};
+
+const defaultTimeFormat: TimeFormat = "12h";
 
 type DateState = {
   currentTime: string;
-  timeFormat: string;
+  timeFormat: TimeFormat;
 };
 
 type DateActions = {
   updateCurrentTime: () => void;
-  setTimeFormat: (format: string) => void;
+  setTimeFormat: (format: TimeFormat) => void;
 };
 
-const defaultTimeFormat = "hh:mm:ss A";
+const useDateStore = create<DateState & DateActions>()(
+  persist(
+    (set) => ({
+      currentTime: dayjs().format(timeFormatPatterns[defaultTimeFormat]),
+      timeFormat: defaultTimeFormat,
 
-const useDateStore = create<DateState & DateActions>((set) => ({
-  currentTime: dayjs().format(defaultTimeFormat),
-  timeFormat: defaultTimeFormat,
+      updateCurrentTime: () =>
+        set((state) => ({
+          currentTime: dayjs().format(timeFormatPatterns[state.timeFormat]),
+        })),
 
-  updateCurrentTime: () =>
-    set((state) => ({ currentTime: dayjs().format(state.timeFormat) })),
-
-  setTimeFormat: (format: string) => set({ timeFormat: format }),
-}));
+      setTimeFormat: (format: TimeFormat) =>
+        set(() => ({
+          timeFormat: format,
+          currentTime: dayjs().format(timeFormatPatterns[format]),
+        })),
+    }),
+    createPersistOptions({
+      name: "date-store",
+      version: 1,
+      partialize: (state) => ({ timeFormat: state.timeFormat }),
+    }),
+  ),
+);
 
 // State
 
@@ -36,3 +60,5 @@ export const useUpdateCurrentTime = () =>
 
 export const useSetTimeFormat = () =>
   useDateStore((state) => state.setTimeFormat);
+
+export { timeFormatPatterns };
