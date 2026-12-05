@@ -18,6 +18,8 @@ describe("Session Store", () => {
       useCurrentSessionCount,
       useTotalSessionsCompleted,
       useAttributeSessionOverrun,
+      useTimerMode,
+      useAdaptiveBreakRatio,
     } = await loadStore();
 
     expect(renderHook(() => useFocusDuration()).result.current).toBe(25);
@@ -36,6 +38,10 @@ describe("Session Store", () => {
     );
     expect(renderHook(() => useAttributeSessionOverrun()).result.current).toBe(
       true,
+    );
+    expect(renderHook(() => useTimerMode()).result.current).toBe("pomodoro");
+    expect(renderHook(() => useAdaptiveBreakRatio()).result.current).toBe(
+      1 / 3,
     );
   });
 
@@ -156,7 +162,7 @@ describe("Session Store", () => {
   });
 
   describe("persist configuration", () => {
-    it("should declare version 1 in the persist config", async () => {
+    it("should declare version 3 in the persist config", async () => {
       const { useSetFocusDuration } = await loadStore();
 
       const setFocusDuration = renderHook(() => useSetFocusDuration()).result;
@@ -168,7 +174,7 @@ describe("Session Store", () => {
       const stored = localStorage.getItem("session-storage");
       expect(stored).not.toBeNull();
       const parsed = JSON.parse(stored!);
-      expect(parsed.version).toBe(2);
+      expect(parsed.version).toBe(3);
     });
 
     it("should include the session state in the persisted data", async () => {
@@ -229,6 +235,22 @@ describe("Session Store", () => {
       expect(
         renderHook(() => useAttributeSessionOverrun()).result.current,
       ).toBe(true);
+    });
+
+    it("should default timer mode and adaptive break ratio when migrating old settings", async () => {
+      localStorage.setItem(
+        "session-storage",
+        JSON.stringify({ state: { focusDuration: 30 }, version: 1 }),
+      );
+      vi.resetModules();
+      const { useTimerMode, useAdaptiveBreakRatio } = await import(
+        "@/features/countdown-timer/stores/session-store"
+      );
+
+      expect(renderHook(() => useTimerMode()).result.current).toBe("pomodoro");
+      expect(renderHook(() => useAdaptiveBreakRatio()).result.current).toBe(
+        1 / 3,
+      );
     });
   });
 });

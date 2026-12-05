@@ -2,6 +2,8 @@ import { renderHook } from "@testing-library/react";
 import { vi } from "vitest";
 
 let mockDraftSessionCountLimit = "4";
+let mockDraftAdaptiveBreakRatio = "0.3333333333333333";
+let mockDraftTimerMode = "pomodoro";
 
 vi.mock("@/features/settings/timer/hooks/useTimerSettingsContext", () => ({
   useTimerSettingsContext: () => ({
@@ -9,10 +11,14 @@ vi.mock("@/features/settings/timer/hooks/useTimerSettingsContext", () => ({
     draftSessionCountLimit: mockDraftSessionCountLimit,
     draftShortBreak: "5",
     draftLongBreak: "15",
+    draftTimerMode: mockDraftTimerMode,
+    draftAdaptiveBreakRatio: mockDraftAdaptiveBreakRatio,
     setDraftFocus: vi.fn(),
     setDraftSessionCountLimit: vi.fn(),
     setDraftShortBreak: vi.fn(),
     setDraftLongBreak: vi.fn(),
+    setDraftTimerMode: vi.fn(),
+    setDraftAdaptiveBreakRatio: vi.fn(),
   }),
 }));
 
@@ -21,6 +27,8 @@ vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   useShortBreakDuration: () => 5,
   useLongBreakDuration: () => 15,
   useSessionCountLimit: () => 4,
+  useTimerMode: () => "pomodoro",
+  useAdaptiveBreakRatio: () => 1 / 3,
 }));
 
 import useValidation from "@/features/settings/timer/hooks/useValidation";
@@ -28,6 +36,8 @@ import useValidation from "@/features/settings/timer/hooks/useValidation";
 describe("useValidation", () => {
   beforeEach(() => {
     mockDraftSessionCountLimit = "4";
+    mockDraftAdaptiveBreakRatio = "0.3333333333333333";
+    mockDraftTimerMode = "pomodoro";
   });
 
   it("should report no unsaved changes when drafts match store values", () => {
@@ -36,12 +46,32 @@ describe("useValidation", () => {
     expect(result.current.hasUnsavedChanges).toBe(false);
   });
 
-  it("should include the session count draft in unsaved changes", () => {
-    mockDraftSessionCountLimit = "6";
+  it("should include the timer mode draft in unsaved changes", () => {
+    mockDraftTimerMode = "adaptive";
 
     const { result } = renderHook(() => useValidation());
 
     expect(result.current.hasUnsavedChanges).toBe(true);
+  });
+
+  it("should accept only adaptive break ratios from one quarter to one third", () => {
+    const { result } = renderHook(() => useValidation());
+
+    expect(result.current.validateAdaptiveBreakRatio("0.25")).toBe(0.25);
+    expect(result.current.validateAdaptiveBreakRatio("0.3")).toBe(0.3);
+    expect(result.current.validateAdaptiveBreakRatio("0.3333")).toBe(0.3333);
+    expect(result.current.validateAdaptiveBreakRatio("")).toBeNull();
+    expect(result.current.validateAdaptiveBreakRatio("0.24")).toBeNull();
+    expect(result.current.validateAdaptiveBreakRatio("0.34")).toBeNull();
+    expect(result.current.validateAdaptiveBreakRatio("abc")).toBeNull();
+  });
+
+  it("should mark invalid adaptive break ratio drafts", () => {
+    mockDraftAdaptiveBreakRatio = "0.34";
+
+    const { result } = renderHook(() => useValidation());
+
+    expect(result.current.isAdaptiveBreakRatioInvalid).toBe(true);
   });
 
   it("should accept only whole session counts from 1 through 8", () => {

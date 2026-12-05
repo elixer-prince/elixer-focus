@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   autoSwitchSessionType: vi.fn(),
   startEndTicking: vi.fn(),
   stopEndTicking: vi.fn(),
+  timerMode: "pomodoro",
   displayRemainingTimeInPageTitle: vi.fn(),
   alertUserOfTimerEnd: vi.fn(),
   completeSession: vi.fn(),
@@ -65,6 +66,7 @@ vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   useCurrentSessionType: () => "Focus",
   useAttributeSessionOverrun: () => true,
   useSetPreviousSessionType: () => mocks.setPreviousSessionType,
+  useTimerMode: () => mocks.timerMode,
 }));
 
 vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({

@@ -1,9 +1,11 @@
 import TimerSettingsContext from "@/features/settings/timer/stores/Context";
 import {
+  useAdaptiveBreakRatio,
   useFocusDuration,
   useLongBreakDuration,
   useSessionCountLimit,
   useShortBreakDuration,
+  useTimerMode,
 } from "@/features/countdown-timer/stores/session-store";
 import { type PropsWithChildren, useMemo, useState } from "react";
 
@@ -12,6 +14,8 @@ const TimerSettingsProvider = ({ children }: PropsWithChildren) => {
   const sessionCountLimit = useSessionCountLimit();
   const shortBreakDuration = useShortBreakDuration();
   const longBreakDuration = useLongBreakDuration();
+  const timerMode = useTimerMode();
+  const adaptiveBreakRatio = useAdaptiveBreakRatio();
 
   const [draftFocus, setDraftFocus] = useState<string>(
     focusDuration.toString(),
@@ -25,6 +29,9 @@ const TimerSettingsProvider = ({ children }: PropsWithChildren) => {
   const [draftLongBreak, setDraftLongBreak] = useState<string>(
     longBreakDuration.toString(),
   );
+  const [draftTimerMode, setDraftTimerMode] = useState<string>(timerMode);
+  const [draftAdaptiveBreakRatio, setDraftAdaptiveBreakRatio] =
+    useState<string>(adaptiveBreakRatio.toString());
 
   const contextValues = useMemo(
     () => ({
@@ -32,20 +39,28 @@ const TimerSettingsProvider = ({ children }: PropsWithChildren) => {
       draftSessionCountLimit,
       draftShortBreak,
       draftLongBreak,
+      draftTimerMode,
+      draftAdaptiveBreakRatio,
       setDraftFocus,
       setDraftSessionCountLimit,
       setDraftShortBreak,
       setDraftLongBreak,
+      setDraftTimerMode,
+      setDraftAdaptiveBreakRatio,
     }),
     [
       draftFocus,
       draftSessionCountLimit,
       draftShortBreak,
       draftLongBreak,
+      draftTimerMode,
+      draftAdaptiveBreakRatio,
       setDraftFocus,
       setDraftSessionCountLimit,
       setDraftShortBreak,
       setDraftLongBreak,
+      setDraftTimerMode,
+      setDraftAdaptiveBreakRatio,
     ],
   );
 

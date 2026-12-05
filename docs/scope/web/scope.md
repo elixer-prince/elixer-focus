@@ -38,6 +38,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 32  | Timer keyboard shortcuts           | Slice 2 (settings)    | cancelled   |
 | 9   | Theme settings                     | Slice 2 (settings)    | done        |
 | 53  | Time format settings               | Slice 2 (settings)    | done        |
+| 55  | Adaptive timer mode                | Slice 2 (settings)    | done        |
 | 50  | Settings page redesign             | Slice 2 (settings)    | done        |
 | 35  | Music player custom playlist       | Slice 2 (settings)    | done        |
 | 36  | Music player progress display      | Slice 2 (settings)    | done        |
@@ -352,6 +353,19 @@ Choose between 12 hour (AM/PM) and 24 hour time display across the entire app. T
   - [x] Co-located tests for store and component (AC-4)
 
 code in `web/src/stores/date.ts`, `web/src/features/settings/time-format/`, `web/src/app/routes/settings/TimeFormat.tsx`, `web/src/features/ui/navigation/Sidebar/Settings/constants/links.tsx`, `web/src/app/router.tsx`
+
+### 55. Adaptive timer mode · done
+
+A separate timer mode called Adaptive (alongside Pomodoro) where the user sets a maximum focus time but can stop early when mentally fatigued. The break duration is then calculated as 1/3 to 1/4 of the actual focus time, allowing variable focus lengths based on real-time mental state. Based on Justin Sung's advice that focus does not fit neatly into fixed blocks.
+
+**Done when:** user can toggle between Pomodoro and Adaptive modes, Adaptive mode allows early stop with automatic break calculation (1/3 to 1/4 of focus time), and the mode persists across sessions.
+
+- [x] Design it (spec): `/architect adaptive timer mode`
+  - Needs spec: yes (new timer mode with distinct behavior, cross-cutting timer logic, settings UI)
+- [x] Implement store/coordinator/hooks/UI
+- [x] Tests green (325 tests), lint clean (0 errors), typecheck clean
+
+code in `web/src/features/countdown-timer/`, `web/src/features/settings/timer/`
 
 ### 50. Settings page redesign · done · from spec 0011
 

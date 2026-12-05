@@ -2,6 +2,8 @@ import { Button } from "@/components/ui";
 import { dispatchTimerCommand } from "@/features/countdown-timer/services/timer-coordinator";
 import { useAttributeSessionOverrun } from "@/features/countdown-timer/stores/session-store";
 import FocusContainer from "@/features/settings/timer/FocusContainer";
+import ModeContainer from "@/features/settings/timer/ModeContainer";
+import RatioContainer from "@/features/settings/timer/RatioContainer";
 import useHandleReset from "@/features/settings/timer/hooks/useHandleReset";
 import useHandleSave from "@/features/settings/timer/hooks/useHandleSave";
 import useTimerSettings from "@/features/settings/timer/hooks/useTimerSettings";
@@ -29,14 +31,25 @@ const TimerSettingsContent = () => {
           Timer Settings
         </h1>
         <p className={"text-base-content/70 text-sm sm:text-base"}>
-          Configure session durations and choose how many focus sessions happen
-          before a long break. Duration changes apply when the timer is idle.
+          Choose between Pomodoro and Adaptive mode, set session durations, and
+          choose how many focus sessions happen before a long break. Duration
+          changes apply when the timer is idle.
         </p>
       </header>
 
       <div
         className={"mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"}
       >
+        <div className={"card border-base-300/60 bg-base-200 border shadow-sm"}>
+          <div className={"card-body justify-start p-5"}>
+            <h2 className={"card-title text-base"}>Mode</h2>
+            <p className={"text-base-content/50 mb-2 text-xs"}>
+              Choose how focus sessions are timed.
+            </p>
+            <ModeContainer />
+          </div>
+        </div>
+
         <div className={"card border-base-300/60 bg-base-200 border shadow-sm"}>
           <div className={"card-body justify-start p-5"}>
             <h2 className={"card-title text-base"}>Focus</h2>
@@ -64,6 +77,16 @@ const TimerSettingsContent = () => {
               Extended break after completing a cycle
             </p>
             <LongBreakContainer />
+          </div>
+        </div>
+
+        <div className={"card border-base-300/60 bg-base-200 border shadow-sm"}>
+          <div className={"card-body justify-start p-5"}>
+            <h2 className={"card-title text-base"}>Adaptive break ratio</h2>
+            <p className={"text-base-content/50 mb-2 text-xs"}>
+              Fraction of actual focus used for the break in Adaptive mode
+            </p>
+            <RatioContainer />
           </div>
         </div>
 

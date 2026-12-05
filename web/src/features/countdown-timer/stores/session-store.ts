@@ -3,12 +3,22 @@ import {
   createTimerSettingsSlice,
   type TimerSettingsSlice,
 } from "@elixer-focus/shared/timer";
-import {
-  createPersistOptions,
-  persist,
-  simpleMigrate,
-} from "@/stores/persist-config";
+import { createPersistOptions, persist } from "@/stores/persist-config";
 import { create } from "zustand";
+
+const migrateSessionStore = (
+  state: unknown,
+  _version: number,
+): SessionStore => {
+  const persistedState = state as Partial<SessionStore>;
+  if (persistedState.timerMode == null) {
+    persistedState.timerMode = "pomodoro";
+  }
+  if (persistedState.adaptiveBreakRatio == null) {
+    persistedState.adaptiveBreakRatio = 1 / 3;
+  }
+  return persistedState as SessionStore;
+};
 
 type SessionState = {
   currentSessionType: CountdownSession;
@@ -52,8 +62,8 @@ export const useSessionStore = create<SessionStore>()(
     }),
     createPersistOptions<SessionStore>({
       name: "session-storage",
-      version: 2,
-      migrate: simpleMigrate<SessionStore>,
+      version: 3,
+      migrate: migrateSessionStore,
     }),
   ),
 );
@@ -118,3 +128,14 @@ export const useSetTotalSessionsCompleted = () =>
 
 export const useSetAttributeSessionOverrun = () =>
   useSessionStore((state) => state.setAttributeSessionOverrun);
+
+export const useTimerMode = () => useSessionStore((state) => state.timerMode);
+
+export const useAdaptiveBreakRatio = () =>
+  useSessionStore((state) => state.adaptiveBreakRatio);
+
+export const useSetTimerMode = () =>
+  useSessionStore((state) => state.setTimerMode);
+
+export const useSetAdaptiveBreakRatio = () =>
+  useSessionStore((state) => state.setAdaptiveBreakRatio);

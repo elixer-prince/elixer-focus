@@ -6,6 +6,8 @@ export type TimerSettings = {
   longBreakDuration: number;
   sessionCountLimit: number;
   attributeSessionOverrun: boolean;
+  timerMode: "pomodoro" | "adaptive";
+  adaptiveBreakRatio: number;
 };
 
 export type TimerSettingsActions = {
@@ -14,6 +16,8 @@ export type TimerSettingsActions = {
   setLongBreakDuration: (duration: number) => void;
   setSessionCountLimit: (limit: number) => void;
   setAttributeSessionOverrun: (enabled: boolean) => void;
+  setTimerMode: (mode: "pomodoro" | "adaptive") => void;
+  setAdaptiveBreakRatio: (ratio: number) => void;
 };
 
 export type TimerSettingsSlice = TimerSettings & TimerSettingsActions;
@@ -24,6 +28,8 @@ export const defaultTimerSettings: TimerSettings = {
   longBreakDuration: 15,
   sessionCountLimit: 4,
   attributeSessionOverrun: true,
+  timerMode: "pomodoro",
+  adaptiveBreakRatio: 1 / 3,
 };
 
 export const isValidTimerDuration = (duration: number) =>
@@ -31,6 +37,14 @@ export const isValidTimerDuration = (duration: number) =>
 
 export const isValidSessionCountLimit = (limit: number) =>
   Number.isInteger(limit) && limit >= 1 && limit <= 8;
+
+export const isValidAdaptiveBreakRatio = (ratio: number) =>
+  Number.isFinite(ratio) && ratio >= 0.25 && ratio <= 1 / 3;
+
+export const computeAdaptiveBreak = (
+  actualFocusInSeconds: number,
+  ratio: number,
+): number => Math.max(60, Math.round(actualFocusInSeconds * ratio));
 
 export const createTimerSettingsSlice =
   <T extends TimerSettingsSlice>(): StateCreator<
@@ -62,4 +76,10 @@ export const createTimerSettingsSlice =
     },
     setAttributeSessionOverrun: (attributeSessionOverrun) =>
       set({ attributeSessionOverrun } as Partial<T>),
+    setTimerMode: (timerMode) => set({ timerMode } as Partial<T>),
+    setAdaptiveBreakRatio: (adaptiveBreakRatio) => {
+      if (isValidAdaptiveBreakRatio(adaptiveBreakRatio)) {
+        set({ adaptiveBreakRatio } as Partial<T>);
+      }
+    },
   });

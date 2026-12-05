@@ -1,10 +1,13 @@
 import { useTimerSettingsContext } from "@/features/settings/timer/hooks/useTimerSettingsContext";
 import {
+  useAdaptiveBreakRatio,
   useFocusDuration,
   useLongBreakDuration,
   useSessionCountLimit,
   useShortBreakDuration,
+  useTimerMode,
 } from "@/features/countdown-timer/stores/session-store";
+import { isValidAdaptiveBreakRatio } from "@elixer-focus/shared/timer";
 import { useCallback } from "react";
 
 const useValidation = () => {
@@ -12,12 +15,16 @@ const useValidation = () => {
   const sessionCountLimit = useSessionCountLimit();
   const shortBreakDuration = useShortBreakDuration();
   const longBreakDuration = useLongBreakDuration();
+  const timerMode = useTimerMode();
+  const adaptiveBreakRatio = useAdaptiveBreakRatio();
 
   const {
     draftFocus,
     draftSessionCountLimit,
     draftShortBreak,
     draftLongBreak,
+    draftTimerMode,
+    draftAdaptiveBreakRatio,
   } = useTimerSettingsContext();
 
   const validateSessionCountLimit = useCallback(
@@ -37,11 +44,30 @@ const useValidation = () => {
   const isSessionCountLimitInvalid =
     validateSessionCountLimit(draftSessionCountLimit) === null;
 
+  const validateAdaptiveBreakRatio = useCallback(
+    (value: string): number | null => {
+      if (value.trim() === "") return null;
+
+      const numValue = Number(value);
+      if (!Number.isFinite(numValue) || !isValidAdaptiveBreakRatio(numValue)) {
+        return null;
+      }
+
+      return numValue;
+    },
+    [],
+  );
+
+  const isAdaptiveBreakRatioInvalid =
+    validateAdaptiveBreakRatio(draftAdaptiveBreakRatio) === null;
+
   const hasUnsavedChanges: boolean =
     draftFocus !== focusDuration.toString() ||
     draftSessionCountLimit !== sessionCountLimit.toString() ||
     draftShortBreak !== shortBreakDuration.toString() ||
-    draftLongBreak !== longBreakDuration.toString();
+    draftLongBreak !== longBreakDuration.toString() ||
+    draftTimerMode !== timerMode ||
+    draftAdaptiveBreakRatio !== adaptiveBreakRatio.toString();
 
   // Validation function
   const validateAndSet = useCallback(
@@ -86,8 +112,10 @@ const useValidation = () => {
   return {
     hasUnsavedChanges,
     isSessionCountLimitInvalid,
+    isAdaptiveBreakRatioInvalid,
     validateAndSet,
     validateSessionCountLimit,
+    validateAdaptiveBreakRatio,
   };
 };
 

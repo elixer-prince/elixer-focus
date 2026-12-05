@@ -10,7 +10,7 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `services/timer-coordinator.ts`   | Command router: Web Lock ownership plus BroadcastChannel, state recovery, and reflection resolution             |
 | `stores/countdown-store.ts`       | Volatile runtime timer state, persisted partially                                                               |
-| `stores/session-store.ts`         | Durations, session cycle count, and overrun attribution (shared timer slice)                                    |
+| `stores/session-store.ts`         | Durations, session cycle count, timer mode, adaptive ratio, and overrun attribution (shared timer slice)        |
 | `stores/session-history-store.ts` | Completed sessions, idle intervals, and the pending reflection                                                  |
 | `hooks/`                          | Timer lifecycle: interval, start, pause, reset, skip, alerts, notifications, tab throttle prevention, auto sync |
 | `components/`                     | Timer display, focus ring, session switcher, button controls, notification status, timer modal                  |
@@ -19,7 +19,9 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 ## Conventions
 
 - Route every timer and reflection command through `dispatchTimerCommand()`. The coordinator acquires a Web Lock, persists state, then broadcasts through BroadcastChannel, and falls back to a single tab when either API is unavailable.
-- Durations and `sessionCountLimit` live in `session-store.ts`, built on the shared timer slice from `@elixer-focus/shared/timer`. Validate the cycle count with `isValidSessionCountLimit`.
+- Durations and `sessionCountLimit` live in `session-store.ts`, built on the shared timer slice from `@elixer-focus/shared/timer`. Validate the cycle count with `isValidSessionCountLimit` and the break ratio with `isValidAdaptiveBreakRatio`.
+- Adaptive mode (`timerMode`, `adaptiveBreakRatio`, defaults in the shared slice) adds the `end-focus`, `set-timer-mode`, and `set-adaptive-break-ratio` coordinator commands. The proportional break is `computeAdaptiveBreak(actualFocus, ratio)` (60 second floor) carried by the volatile `adaptiveBreakOverride` on the countdown store, which the next Short Break reset consumes and clears. Adaptive never runs the long break cycle.
+- An Adaptive Focus end never auto advances on its own: a naturally ended Focus waits for `resolve-reflection` to compute the break (elapsed focus plus open overrun) and advance, while the `end-focus` command and expired timer recovery compute the break and advance to Short Break immediately. `resolve-reflection` only advances when `currentSessionType` is still `Focus`, so an already advanced session never flips back. Spec [0017](../../../../docs/specs/web/0017-adaptive-timer-mode.md).
 - Volatile runtime fields are excluded from persistence with `partialize`; `timerEndTime` is saved separately so a reload or throttled tab can recover the correct remaining time.
 - Completed sessions and idle or overrun time are tracked in `session-history-store.ts`. The reflection modal opens from `lastCompletedSession` and resolves through the coordinator.
 

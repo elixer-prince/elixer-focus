@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   useSetRemainingTimeInSeconds: vi.fn(() => vi.fn()),
   setStartTimeInMinutesMock: vi.fn(),
   setRemainingTimeInSecondsMock: vi.fn(),
+  useTimerMode: vi.fn(() => "pomodoro"),
+  useAdaptiveBreakOverride: vi.fn(() => null as number | null),
   getFromLocalStorage: vi.fn((_key: string) => null as number | null),
 }));
 
@@ -21,6 +23,7 @@ vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   useShortBreakDuration: mocks.useShortBreakDuration,
   useLongBreakDuration: mocks.useLongBreakDuration,
   useCurrentSessionType: mocks.useCurrentSessionType,
+  useTimerMode: mocks.useTimerMode,
 }));
 
 vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
@@ -30,6 +33,7 @@ vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
   useRemainingTimeInSeconds: mocks.useRemainingTimeInSeconds,
   useSetStartTimeInMinutes: () => mocks.setStartTimeInMinutesMock,
   useSetRemainingTimeInSeconds: () => mocks.setRemainingTimeInSecondsMock,
+  useAdaptiveBreakOverride: mocks.useAdaptiveBreakOverride,
 }));
 
 vi.mock("@/utils/storage", () => ({
@@ -168,6 +172,21 @@ describe("useAutoSyncTimer", () => {
 
     expect(mocks.setStartTimeInMinutesMock).toHaveBeenCalledWith(10);
     expect(mocks.setRemainingTimeInSecondsMock).toHaveBeenCalledWith(600);
+  });
+
+  it("should sync an Adaptive Short Break to the proportional break override", () => {
+    mocks.useCurrentSessionType.mockReturnValue("Short Break");
+    mocks.useTimerMode.mockReturnValue("adaptive");
+    // 120 seconds stored as 2 minutes
+    mocks.useAdaptiveBreakOverride.mockReturnValue(2);
+    mocks.useShortBreakDuration.mockReturnValue(5);
+    mocks.useStartTimeInMinutes.mockReturnValue(5);
+    mocks.useRemainingTimeInSeconds.mockReturnValue(300);
+
+    renderHook(() => useAutoSyncTimer());
+
+    expect(mocks.setStartTimeInMinutesMock).toHaveBeenCalledWith(2);
+    expect(mocks.setRemainingTimeInSecondsMock).toHaveBeenCalledWith(120);
   });
 
   it("should sync Long Break duration correctly", () => {

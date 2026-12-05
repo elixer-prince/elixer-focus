@@ -3,10 +3,15 @@ import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countd
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import type { CountdownSession } from "@/features/countdown-timer/types/session";
+import { getTrackedIntervalElapsedSeconds } from "@/features/countdown-timer/utils/tracked-intervals";
 import { useJournalStore } from "@/features/journal/stores/journal-store";
 import { convertMinutesToSeconds } from "@/utils/conversion";
 import { getFromLocalStorage, saveToLocalStorage } from "@/utils/storage";
-import { isValidSessionCountLimit } from "@elixer-focus/shared/timer";
+import {
+  computeAdaptiveBreak,
+  isValidAdaptiveBreakRatio,
+  isValidSessionCountLimit,
+} from "@elixer-focus/shared/timer";
 
 const LOCK_NAME = "elixer-focus-timer-coordinator";
 const CHANNEL_NAME = "elixer-focus-timer";
@@ -19,6 +24,9 @@ export type TimerCoordinatorCommand =
   | { type: "switch-session"; sessionType: CountdownSession }
   | { type: "set-overrun-attribution"; enabled: boolean }
   | { type: "set-session-count-limit"; limit: number }
+  | { type: "set-timer-mode"; mode: "pomodoro" | "adaptive" }
+  | { type: "set-adaptive-break-ratio"; ratio: number }
+  | { type: "end-focus" }
   | { type: "reflection-draft"; draft: string }
   | {
       type: "resolve-reflection";
@@ -102,6 +110,11 @@ export const broadcastTimerState = () => {
 
 const getDurationForSession = (sessionType: CountdownSession) => {
   const session = useSessionStore.getState();
+  const timer = useCountdownTimerStore.getState();
+  if (session.timerMode === "adaptive" && sessionType === "Short Break") {
+    const override = timer.adaptiveBreakOverride;
+    if (override !== null) return override;
+  }
   switch (sessionType) {
     case "Short Break":
       return session.shortBreakDuration;
@@ -118,6 +131,7 @@ const resetTimerForSession = (
   startIdle: boolean,
 ) => {
   const timer = useCountdownTimerStore.getState();
+  const session = useSessionStore.getState();
   const duration = getDurationForSession(sessionType);
   timer.setTimerRunning(false);
   timer.setTimerPaused(true);
@@ -128,6 +142,10 @@ const resetTimerForSession = (
   saveToLocalStorage("timerEndTime", null);
   saveToLocalStorage("timerPausedRemainingTime", null);
 
+  if (session.timerMode === "adaptive" && sessionType === "Short Break") {
+    timer.clearAdaptiveBreakOverride();
+  }
+
   if (startIdle) useSessionHistoryStore.getState().startIdleInterval(at);
 };
 
@@ -135,21 +153,32 @@ const advanceSession = (at: number, startIdle: boolean) => {
   const session = useSessionStore.getState();
   let nextSession: CountdownSession;
 
-  switch (session.currentSessionType) {
-    case "Short Break":
-    case "Long Break":
-      nextSession = "Focus";
-      if (session.currentSessionType === "Long Break")
-        session.resetCurrentSessionCount();
-      break;
-    default:
-      if (session.currentSessionCount + 1 >= session.sessionCountLimit) {
-        nextSession = "Long Break";
-        session.resetCurrentSessionCount();
-      } else {
+  if (session.timerMode === "adaptive") {
+    switch (session.currentSessionType) {
+      case "Short Break":
+        nextSession = "Focus";
+        break;
+      default:
         nextSession = "Short Break";
-        session.incrementCurrentSessionCount();
-      }
+        break;
+    }
+  } else {
+    switch (session.currentSessionType) {
+      case "Short Break":
+      case "Long Break":
+        nextSession = "Focus";
+        if (session.currentSessionType === "Long Break")
+          session.resetCurrentSessionCount();
+        break;
+      default:
+        if (session.currentSessionCount + 1 >= session.sessionCountLimit) {
+          nextSession = "Long Break";
+          session.resetCurrentSessionCount();
+        } else {
+          nextSession = "Short Break";
+          session.incrementCurrentSessionCount();
+        }
+    }
   }
 
   session.setCurrentSessionType(nextSession);
@@ -196,6 +225,20 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
     return;
   }
 
+  if (command.type === "set-timer-mode") {
+    if (command.mode === "pomodoro" || command.mode === "adaptive") {
+      useSessionStore.getState().setTimerMode(command.mode);
+    }
+    return;
+  }
+
+  if (command.type === "set-adaptive-break-ratio") {
+    if (isValidAdaptiveBreakRatio(command.ratio)) {
+      useSessionStore.getState().setAdaptiveBreakRatio(command.ratio);
+    }
+    return;
+  }
+
   if (command.type === "reflection-draft") {
     useSessionHistoryStore.getState().setReflectionDraft(command.draft);
     return;
@@ -204,6 +247,36 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
   if (command.type === "resolve-reflection") {
     const history = useSessionHistoryStore.getState();
     if (history.lastCompletedSession?.id !== command.sessionId) return;
+    const session = useSessionStore.getState();
+    const timer = useCountdownTimerStore.getState();
+    let shouldAdvanceAdaptive = false;
+    // A pending Focus reflection only needs the adaptive advance when the
+    // session is still on Focus. The end-focus command already advanced to
+    // the computed Short Break, so advancing again would flip back to Focus.
+    if (
+      session.timerMode === "adaptive" &&
+      history.lastCompletedSession?.sessionType === "Focus" &&
+      session.currentSessionType === "Focus"
+    ) {
+      const overrunInterval = history.trackedIntervals.find(
+        (interval) =>
+          interval.kind === "overrun" &&
+          interval.sessionId === command.sessionId &&
+          interval.endedAt === null,
+      );
+      const overrunElapsed = overrunInterval
+        ? getTrackedIntervalElapsedSeconds(overrunInterval)
+        : 0;
+      const actualFocus =
+        convertMinutesToSeconds(session.focusDuration) + overrunElapsed;
+      const breakSeconds = computeAdaptiveBreak(
+        actualFocus,
+        session.adaptiveBreakRatio,
+      );
+      // The override is stored in minutes to match the duration contract
+      timer.setAdaptiveBreakOverride(breakSeconds / 60);
+      shouldAdvanceAdaptive = true;
+    }
     if (command.save)
       saveReflection(
         command.sessionId,
@@ -212,6 +285,9 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
         command.imageUrls,
       );
     history.resolvePendingSession(command.sessionId, now);
+    if (shouldAdvanceAdaptive) {
+      advanceSession(now, false);
+    }
     return;
   }
 
@@ -265,6 +341,27 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
     session.setCurrentSessionType(command.sessionType);
     resetTimerForSession(command.sessionType, now, true);
   }
+
+  if (command.type === "end-focus") {
+    if (session.currentSessionType !== "Focus") return;
+    const actualFocus = timer.sessionProgressInSeconds;
+    history.completeSession(
+      "Focus",
+      actualFocus,
+      now,
+      timer.timerRunId ?? crypto.randomUUID(),
+      session.attributeSessionOverrun,
+    );
+    session.setPreviousSessionType("Focus");
+    const breakSeconds = computeAdaptiveBreak(
+      actualFocus,
+      session.adaptiveBreakRatio,
+    );
+    // The override is stored in minutes to match the duration contract
+    timer.setAdaptiveBreakOverride(breakSeconds / 60);
+    advanceSession(now, true);
+    return;
+  }
 };
 
 const enqueueCommand = (command: TimerCoordinatorCommand) => {
@@ -295,6 +392,40 @@ const recoverCoordinatorState = () => {
       const completedSession = history.sessions.find(
         (item) => item.id === runId,
       );
+      // Adaptive Focus sessions get the same proportional break the live
+      // timer end path computes, so recovery lands on the Short Break.
+      const isAdaptiveFocusEnd =
+        session.timerMode === "adaptive" &&
+        session.currentSessionType === "Focus" &&
+        (completedSession?.sessionType ?? session.currentSessionType) ===
+          "Focus";
+      const settleExpiredFocus = () => {
+        if (!isAdaptiveFocusEnd) {
+          advanceSession(now, false);
+          return;
+        }
+        const overrunInterval = useSessionHistoryStore
+          .getState()
+          .trackedIntervals.find(
+            (interval) =>
+              interval.kind === "overrun" &&
+              interval.sessionId === runId &&
+              interval.endedAt === null,
+          );
+        const overrunElapsed = overrunInterval
+          ? getTrackedIntervalElapsedSeconds(overrunInterval)
+          : 0;
+        const actualFocus =
+          (completedSession?.durationInSeconds ?? duration) + overrunElapsed;
+        const breakSeconds = computeAdaptiveBreak(
+          actualFocus,
+          session.adaptiveBreakRatio,
+        );
+        // The override is stored in minutes to match the duration contract
+        timer.setAdaptiveBreakOverride(breakSeconds / 60);
+        advanceSession(now, false);
+      };
+
       if (!completedSession) {
         history.completeSession(
           session.currentSessionType,
@@ -304,13 +435,13 @@ const recoverCoordinatorState = () => {
           session.attributeSessionOverrun,
         );
         session.setPreviousSessionType(session.currentSessionType);
-        advanceSession(now, false);
+        settleExpiredFocus();
       } else if (
         history.lastCompletedSession?.id === runId &&
         session.currentSessionType === completedSession.sessionType
       ) {
         session.setPreviousSessionType(completedSession.sessionType);
-        advanceSession(now, false);
+        settleExpiredFocus();
       } else {
         resetTimerForSession(session.currentSessionType, now, false);
       }

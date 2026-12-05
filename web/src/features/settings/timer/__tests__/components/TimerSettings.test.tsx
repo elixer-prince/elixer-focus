@@ -6,10 +6,14 @@ let mockDraftFocus = "25";
 let mockDraftSessionCountLimit = "4";
 let mockDraftShortBreak = "5";
 let mockDraftLongBreak = "15";
+const mockDraftTimerMode = "pomodoro";
+const mockDraftAdaptiveBreakRatio = "0.3333333333333333";
 const mockSetDraftFocus = vi.fn();
 const mockSetDraftSessionCountLimit = vi.fn();
 const mockSetDraftShortBreak = vi.fn();
 const mockSetDraftLongBreak = vi.fn();
+const mockSetDraftTimerMode = vi.fn();
+const mockSetDraftAdaptiveBreakRatio = vi.fn();
 
 vi.mock("@/features/settings/timer/hooks/useTimerSettingsContext", () => ({
   useTimerSettingsContext: () => ({
@@ -17,10 +21,14 @@ vi.mock("@/features/settings/timer/hooks/useTimerSettingsContext", () => ({
     draftSessionCountLimit: mockDraftSessionCountLimit,
     draftShortBreak: mockDraftShortBreak,
     draftLongBreak: mockDraftLongBreak,
+    draftTimerMode: mockDraftTimerMode,
+    draftAdaptiveBreakRatio: mockDraftAdaptiveBreakRatio,
     setDraftFocus: mockSetDraftFocus,
     setDraftSessionCountLimit: mockSetDraftSessionCountLimit,
     setDraftShortBreak: mockSetDraftShortBreak,
     setDraftLongBreak: mockSetDraftLongBreak,
+    setDraftTimerMode: mockSetDraftTimerMode,
+    setDraftAdaptiveBreakRatio: mockSetDraftAdaptiveBreakRatio,
   }),
 }));
 
@@ -38,6 +46,10 @@ vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   useSetFocusDuration: () => vi.fn(),
   useSetShortBreakDuration: () => vi.fn(),
   useSetLongBreakDuration: () => vi.fn(),
+  useTimerMode: () => "pomodoro",
+  useAdaptiveBreakRatio: () => 1 / 3,
+  useSetTimerMode: () => vi.fn(),
+  useSetAdaptiveBreakRatio: () => vi.fn(),
 }));
 
 vi.mock("@/features/countdown-timer/services/timer-coordinator", () => ({
@@ -101,7 +113,7 @@ describe("TimerSettings", () => {
 
     expect(
       screen.getByText(
-        /Configure session durations and choose how many focus sessions/i,
+        /Choose between Pomodoro and Adaptive mode, set session durations/i,
       ),
     ).toBeInTheDocument();
   });
