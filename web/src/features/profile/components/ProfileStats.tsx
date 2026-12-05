@@ -1,13 +1,14 @@
-import { useSessions, useTasks } from "@/stores";
+import { useSessions, useTaskHistory, useTasks } from "@/stores";
 import { useMemo } from "react";
 import { calculateProfileStats } from "@/features/profile/utils/profile-data";
 
 const ProfileStats = () => {
   const sessions = useSessions();
   const tasks = useTasks();
+  const taskHistory = useTaskHistory();
   const stats = useMemo(
-    () => calculateProfileStats(sessions, tasks),
-    [sessions, tasks],
+    () => calculateProfileStats(sessions, [...tasks, ...taskHistory]),
+    [sessions, tasks, taskHistory],
   );
 
   const items = [

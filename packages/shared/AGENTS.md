@@ -29,6 +29,7 @@ npm run test:shared
 - Keep shared code free of React UI, browser APIs, Expo APIs, local storage, and app coordinators.
 - Let consuming apps supply ID and timestamp providers, and keep persistence and coordination in their adapters.
 - Keep shared Task, Subtask, and timer settings behavior in this package rather than redeclaring it in an app.
+- `removeTask` moves completed Tasks into `taskHistory` so dismissal preserves completion history; incomplete Tasks are deleted.
 
 ## Related spec
 

@@ -76,6 +76,7 @@ export {
 // Task stores
 export {
   useTasks,
+  useTaskHistory,
   useSetTasks,
   useReorderTasks,
   useAddTask,

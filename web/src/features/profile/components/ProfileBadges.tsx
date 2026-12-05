@@ -1,4 +1,4 @@
-import { useSessions, useTasks } from "@/stores";
+import { useSessions, useTaskHistory, useTasks } from "@/stores";
 import { useMemo } from "react";
 import { getProfileBadges } from "@/features/profile/utils/profile-data";
 import { MdLock, MdWorkspacePremium } from "react-icons/md";
@@ -6,9 +6,10 @@ import { MdLock, MdWorkspacePremium } from "react-icons/md";
 const ProfileBadges = () => {
   const sessions = useSessions();
   const tasks = useTasks();
+  const taskHistory = useTaskHistory();
   const badges = useMemo(
-    () => getProfileBadges(sessions, tasks),
-    [sessions, tasks],
+    () => getProfileBadges(sessions, [...tasks, ...taskHistory]),
+    [sessions, tasks, taskHistory],
   );
 
   return (

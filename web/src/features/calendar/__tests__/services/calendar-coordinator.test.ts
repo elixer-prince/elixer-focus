@@ -60,6 +60,7 @@ let stopCoordinator: (() => void) | undefined;
 
 beforeEach(() => {
   channels.length = 0;
+  useTasksStore.setState({ taskHistory: [] });
   useSubtasksStore.setState({
     subtasks: [],
   });
@@ -843,6 +844,40 @@ describe("calendar coordinator commands", () => {
 
     expect(result.tasks).toEqual([]);
     expect(result.subtasks).toEqual([]);
+  });
+
+  it("moves a dismissed completed task into task history and keeps it across commands", () => {
+    const snapshot = createSnapshot();
+    snapshot.tasks = [{ ...task, isCompleted: true, completedAt: 200 }];
+
+    const removed = applyCalendarCoordinatorCommand(snapshot, {
+      type: "remove-task",
+      taskId: task.id,
+    });
+
+    expect(removed.tasks).toEqual([]);
+    expect(removed.taskHistory).toHaveLength(1);
+    expect(removed.taskHistory?.[0]).toMatchObject({
+      id: task.id,
+      isCompleted: true,
+      completedAt: 200,
+    });
+
+    const next = applyCalendarCoordinatorCommand(removed, {
+      type: "add-task",
+      title: "Next task",
+    });
+    expect(next.taskHistory).toHaveLength(1);
+  });
+
+  it("deletes an incomplete task without recording task history", () => {
+    const result = applyCalendarCoordinatorCommand(createSnapshot(), {
+      type: "remove-task",
+      taskId: task.id,
+    });
+
+    expect(result.tasks).toEqual([]);
+    expect(result.taskHistory).toEqual([]);
   });
 
   it("reorders only current siblings and rejects stale or cross-parent targets", () => {

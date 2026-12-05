@@ -6,6 +6,7 @@ const profileMocks = vi.hoisted(() => ({
   bio: "",
   sessions: [] as unknown[],
   tasks: [] as unknown[],
+  taskHistory: [] as unknown[],
   currentTheme: "dark",
   updateProfile: vi.fn(),
 }));
@@ -16,6 +17,7 @@ vi.mock("@/stores", () => ({
   useUpdateProfile: () => profileMocks.updateProfile,
   useSessions: () => profileMocks.sessions,
   useTasks: () => profileMocks.tasks,
+  useTaskHistory: () => profileMocks.taskHistory,
   useCurrentTheme: () => profileMocks.currentTheme,
 }));
 
@@ -33,6 +35,7 @@ describe("Profile route", () => {
     profileMocks.bio = "";
     profileMocks.sessions = [];
     profileMocks.tasks = [];
+    profileMocks.taskHistory = [];
     profileMocks.currentTheme = "dark";
     profileMocks.updateProfile.mockClear();
   });
@@ -115,6 +118,26 @@ describe("Profile route", () => {
       "64",
       "52",
     ]);
+  });
+
+  it("AC-5, AC-8: counts dismissed completed tasks from history", () => {
+    profileMocks.taskHistory = [
+      {
+        id: "dismissed-task",
+        title: "Ship the report",
+        isCompleted: true,
+        completedAt: new Date(new Date().setHours(9, 0, 0, 0)).getTime(),
+      },
+    ];
+
+    render(<ProfileRoute />);
+
+    const stats = screen.getByRole("region", { name: "Productivity stats" });
+    expect(
+      within(stats).getByText("Tasks completed").parentElement,
+    ).toHaveTextContent("1");
+    expect(screen.getByText("Ship the report")).toBeInTheDocument();
+    expect(screen.getAllByText("Unlocked")).toHaveLength(1);
   });
 
   it("AC-9: reflects theme changes made in Settings", () => {

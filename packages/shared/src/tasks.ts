@@ -44,6 +44,7 @@ export type Subtask = {
 
 export type TaskStore = {
   tasks: Task[];
+  taskHistory: Task[];
   setTasks: (tasks: Task[]) => void;
   addTask: (
     title: string,
@@ -61,19 +62,24 @@ export type TaskStoreFactoryOptions<PersistedState = Partial<TaskStore>> = {
   idGenerator: () => string;
   getCurrentTimestamp?: () => number;
   initialTasks?: Task[];
+  initialTaskHistory?: Task[];
   persistOptions?: PersistOptions<TaskStore, PersistedState>;
 };
 
 const createTaskStoreState = (
   options: Pick<
     TaskStoreFactoryOptions,
-    "idGenerator" | "getCurrentTimestamp" | "initialTasks"
+    | "idGenerator"
+    | "getCurrentTimestamp"
+    | "initialTasks"
+    | "initialTaskHistory"
   >,
 ) => {
   const timestamp = options.getCurrentTimestamp ?? getCurrentTimestamp;
 
   return immer<TaskStore>((set) => ({
     tasks: options.initialTasks ?? [],
+    taskHistory: options.initialTaskHistory ?? [],
 
     setTasks: (tasks) => set({ tasks }),
 
@@ -104,7 +110,14 @@ const createTaskStoreState = (
 
     removeTask: (id) =>
       set((state) => {
-        state.tasks = state.tasks.filter((task) => task.id !== id);
+        const task = state.tasks.find((item) => item.id === id);
+        state.tasks = state.tasks.filter((item) => item.id !== id);
+        if (task?.isCompleted) {
+          state.taskHistory = [
+            { ...task },
+            ...state.taskHistory.filter((item) => item.id !== id),
+          ];
+        }
       }),
 
     toggleTaskCompletion: (id, completed) =>
