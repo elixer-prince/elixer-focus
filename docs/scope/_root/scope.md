@@ -104,10 +104,10 @@ Bring the existing web auth flow to the deployed site using the configured produ
 
 - [x] Design it (spec): `/architect production web sign in`
 - [ ] Build it: `/develop production web sign in`
-  - [x] Add browser session routes, CSRF support, and password reset session revocation
-  - [x] Move web auth to same origin session cookies and proxy requests
   - [x] Complete Railway Trial readiness and verify the real site after the backup gate
   - [ ] Prepare and smoke test Render cutover with the protected queue and schedule trigger
+
+Web auth ships as bearer tokens through the same origin Vercel proxy (web spec 0016). Browser session cookies were implemented then removed after review as premature; that work is tracked under Deferred below.
 - [ ] Verify it: `/check verify production web sign in`
 - [x] Test it: `/test production web sign in`
 - [x] Review it: `/check review production web sign in`
@@ -134,6 +134,7 @@ Define Task, Subtask, and timer settings ownership and sync across web and mobil
 
 ## Deferred
 
+- Browser session cookie auth for web: session login and logout routes, CSRF support, password reset session revocation, and the cookie based `AuthContext` swap were implemented then removed after review as premature. Bearer tokens through the same origin proxy cover web for now. Revisit when the app work or the shared account session contract needs it (from the production web sign in plan, Steps 1 and 2).
 - Verify the configured production API host can reach Neon and confirm co location before public launch (from spec 0003).
 - Reassess Neon Free limits, recovery, availability, and region before public launch or when approaching plan limits. Do not enable automatic paid upgrades (from spec 0003).
 
