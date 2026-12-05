@@ -26,6 +26,7 @@ export type TimerCoordinatorCommand =
       draft: string;
       save: boolean;
       mood: string | null;
+      imageUrls: string[];
     };
 
 type TimerSnapshot = {
@@ -159,6 +160,7 @@ const saveReflection = (
   sessionId: string,
   draft: string,
   mood: string | null,
+  imageUrls: string[],
 ) => {
   const session = useSessionHistoryStore
     .getState()
@@ -175,6 +177,7 @@ const saveReflection = (
     "reflection",
     session.id,
     mood,
+    imageUrls,
   );
 };
 
@@ -202,7 +205,12 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
     const history = useSessionHistoryStore.getState();
     if (history.lastCompletedSession?.id !== command.sessionId) return;
     if (command.save)
-      saveReflection(command.sessionId, command.draft, command.mood);
+      saveReflection(
+        command.sessionId,
+        command.draft,
+        command.mood,
+        command.imageUrls,
+      );
     history.resolvePendingSession(command.sessionId, now);
     return;
   }
@@ -482,6 +490,7 @@ export const requestReflectionResolution = (
   draft: string,
   save: boolean,
   mood: string | null = null,
+  imageUrls: string[] = [],
 ) =>
   dispatchTimerCommand({
     type: "resolve-reflection",
@@ -489,4 +498,5 @@ export const requestReflectionResolution = (
     draft,
     save,
     mood,
+    imageUrls,
   });

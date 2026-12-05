@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext, useCallback, useContext, useState } from "react";
 
@@ -23,6 +23,7 @@ const defaultNotes = [
     userId: null,
     title: "Test Note",
     content: "Note content",
+    imageUrls: [],
     sessionId: null,
     noteType: "quick",
     createdAt: 1000,
@@ -304,5 +305,86 @@ describe("Notes component", () => {
 
     expect(screen.queryByText("Test Note")).not.toBeInTheDocument();
     expect(screen.queryByText("Notes (1)")).not.toBeInTheDocument();
+  });
+
+  it("renders an attached image on a note", () => {
+    renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />, [
+      {
+        ...defaultNotes[0],
+        imageUrls: ["data:image/png;base64,iVBORw0KGgo"],
+      } as (typeof defaultNotes)[number],
+    ]);
+
+    const image = screen.getByAltText("Attached note image");
+    expect(image).toBeInTheDocument();
+    expect(image).toHaveAttribute("src", "data:image/png;base64,iVBORw0KGgo");
+  });
+
+  it("renders edit mode with image previews and remove buttons", () => {
+    renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />, [
+      {
+        ...defaultNotes[0],
+        imageUrls: ["data:image/png;base64,iVBORw0KGgo"],
+      } as (typeof defaultNotes)[number],
+    ]);
+
+    fireEvent.click(screen.getByLabelText("Edit note"));
+
+    const image = screen.getByAltText("Attached note image");
+    expect(image).toBeInTheDocument();
+    expect(screen.getByText("Remove")).toBeInTheDocument();
+    expect(screen.getByText("Attach image")).toBeInTheDocument();
+  });
+
+  it("removes an image in edit mode", () => {
+    renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />, [
+      {
+        ...defaultNotes[0],
+        imageUrls: ["data:image/png;base64,iVBORw0KGgo"],
+      } as (typeof defaultNotes)[number],
+    ]);
+
+    fireEvent.click(screen.getByLabelText("Edit note"));
+
+    expect(screen.getByAltText("Attached note image")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Remove"));
+
+    expect(
+      screen.queryByAltText("Attached note image"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the image picker in the create note form", () => {
+    renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />);
+
+    fireEvent.click(screen.getByText("+ Add Note"));
+
+    expect(screen.getByText("Attach image")).toBeInTheDocument();
+    const input = document.getElementById(
+      "new-image-input",
+    ) as HTMLInputElement | null;
+    expect(input).toBeInTheDocument();
+    expect(input).toHaveAttribute("multiple", "");
+  });
+
+  it("renders old notes without imageUrls field without crashing", () => {
+    const oldNote = {
+      ...defaultNotes[0],
+    } as Record<string, unknown>;
+    delete oldNote.imageUrls;
+
+    renderWithMock(<NotesSection selectedDate={new Date(2026, 0, 15)} />, [
+      oldNote as (typeof defaultNotes)[number],
+    ]);
+
+    expect(screen.getByText("Test Note")).toBeInTheDocument();
+    expect(
+      screen.queryByAltText("Attached note image"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Edit note"));
+
+    expect(screen.getByText("Attach image")).toBeInTheDocument();
   });
 });

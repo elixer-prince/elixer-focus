@@ -16,6 +16,7 @@ export type JournalNote = {
   title: string;
   content: string;
   mood?: string | null;
+  imageUrls: string[];
   sessionId: string | null;
   noteType: NoteType;
   createdAt: number;
