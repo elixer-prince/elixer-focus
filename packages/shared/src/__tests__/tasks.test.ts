@@ -192,6 +192,31 @@ describe("shared task utilities", () => {
     expect(filterTasksByQuery(tasks, "  ")).toBe(tasks);
   });
 
+  it("includes tasks whose subtasks match the query", () => {
+    const tasks = [createTask("one"), createTask("two")];
+    const subtasks = [
+      createSubtask("sub-one", { taskId: "one", title: "Buy groceries" }),
+      createSubtask("sub-nested", {
+        taskId: "one",
+        parentSubtaskId: "sub-one",
+        title: "Compare prices",
+        position: 0,
+      }),
+      createSubtask("sub-two", { taskId: "two", title: "Water plants" }),
+    ];
+
+    expect(filterTasksByQuery(tasks, "groceries", subtasks)).toEqual([
+      tasks[0],
+    ]);
+    expect(filterTasksByQuery(tasks, "GROCERIES", subtasks)).toEqual([
+      tasks[0],
+    ]);
+    expect(filterTasksByQuery(tasks, "prices", subtasks)).toEqual([tasks[0]]);
+    expect(filterTasksByQuery(tasks, "plants", subtasks)).toEqual([tasks[1]]);
+    expect(filterTasksByQuery(tasks, "unmatched", subtasks)).toEqual([]);
+    expect(filterTasksByQuery(tasks, "groceries")).toEqual([]);
+  });
+
   it("sorts due dates by category and groups completed tasks by completion time", () => {
     const tasks = [
       createTask("later", {

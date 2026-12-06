@@ -1,5 +1,6 @@
 import Tasks from "@/app/routes/my/Tasks";
 import { useTasksStore } from "@/features/tasks/stores/tasks-store";
+import { useSubtasksStore } from "@/features/tasks/stores/subtasks-store";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { move } from "@dnd-kit/helpers";
@@ -182,6 +183,9 @@ const CurrentLocation = () => {
 
 afterEach(() => {
   vi.clearAllMocks();
+  act(() => {
+    useSubtasksStore.getState().setSubtasks([]);
+  });
 });
 
 // Test Suite
@@ -414,6 +418,38 @@ describe("Tasks page", () => {
     expect(screen.getByTestId("current-search")).toHaveTextContent(
       "?taskSearch=mindful",
     );
+  });
+
+  it("includes tasks whose subtasks match the search query", async () => {
+    const user = userEvent.setup();
+    act(() => {
+      useSubtasksStore.getState().setSubtasks([
+        {
+          id: "sub-1",
+          taskId: "1",
+          parentSubtaskId: null,
+          title: "Buy groceries",
+          isCompleted: false,
+          position: 0,
+          createdAt: 0,
+          updatedAt: 0,
+        },
+      ]);
+    });
+    render(
+      <MemoryRouter>
+        <Tasks />
+      </MemoryRouter>,
+    );
+
+    await user.type(
+      screen.getByRole("searchbox", { name: /search tasks/i }),
+      "groceries",
+    );
+
+    expect(screen.getByText("Task One")).toBeInTheDocument();
+    expect(screen.queryByText("Task Two")).not.toBeInTheDocument();
+    expect(screen.queryByText("Quiet Work")).not.toBeInTheDocument();
   });
 
   it("shows a message when no tasks match the search", async () => {

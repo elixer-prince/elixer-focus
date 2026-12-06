@@ -395,12 +395,25 @@ export const sortTasksByDueAt = (tasks: Task[]) =>
       }),
   );
 
-export const filterTasksByQuery = (tasks: Task[], query: string): Task[] => {
+export const filterTasksByQuery = (
+  tasks: Task[],
+  query: string,
+  subtasks: Subtask[] = [],
+): Task[] => {
   const normalizedQuery = query.trim().toLowerCase();
   if (!normalizedQuery) return tasks;
 
+  const matchingTaskIds = new Set(
+    subtasks
+      .filter((subtask) =>
+        subtask.title.toLowerCase().includes(normalizedQuery),
+      )
+      .map((subtask) => subtask.taskId),
+  );
+
   return tasks.filter(
     (task) =>
+      matchingTaskIds.has(task.id) ||
       task.title.toLowerCase().includes(normalizedQuery) ||
       (task.description ?? "").toLowerCase().includes(normalizedQuery),
   );
