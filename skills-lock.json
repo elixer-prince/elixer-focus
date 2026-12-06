@@ -1,5 +1,12 @@
 {
   "skills": {
+    "add-expo-secure-store": {
+      "commit": "3b1834833207216d8b15f98cbc04b47b3a2a2981",
+      "computedHash": "0119c6279ad1320185245c5ec7d3762386ee3885374a176f3633462353be0dea",
+      "skillPath": "skills/add-expo-secure-store/SKILL.md",
+      "source": "khadinakbarlabs/expo-mobile-app-builder",
+      "sourceType": "github"
+    },
     "architect": {
       "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
       "computedHash": "1daa4e312fd487288aad638031e3a7ca9508adfa15f5cb38f38de2914e4f04fb",
@@ -12,6 +19,13 @@
       "computedHash": "2547dd1bb22e60048398153aceeb43f7fce3d8251c2d9627982c5cc4d887bb6a",
       "skillPath": "skills/audit/SKILL.md",
       "source": "jsmastery-pro/skills",
+      "sourceType": "github"
+    },
+    "auth-and-secure-storage": {
+      "commit": "41a0e66d4d09de5b46e6537f59a97c7192473486",
+      "computedHash": "90234d095a4b7591c0515f8450f79c904cbd94b390ebae5bf3615bf88b0bb581",
+      "skillPath": "skills/auth-and-secure-storage/SKILL.md",
+      "source": "zakariaf/ReactNative-Skills",
       "sourceType": "github"
     },
     "check": {
@@ -54,6 +68,13 @@
       "computedHash": "9618340453f52b03987949227de251a953af1d47bf505975fce1f55032fb3451",
       "skillPath": "skills/email-best-practices/SKILL.md",
       "source": "resend/resend-skills",
+      "sourceType": "github"
+    },
+    "expo-data-fetching": {
+      "commit": "1223b9b2e3e2081f6728369472601990515d9c58",
+      "computedHash": "bda9f3549d963b6c518f1c34646b55cc1ec751ed69c128356b7ecb2f371d6c94",
+      "skillPath": "plugins/expo/skills/expo-data-fetching/SKILL.md",
+      "source": "expo/skills",
       "sourceType": "github"
     },
     "laravel-best-practices": {
@@ -117,6 +138,13 @@
       "computedHash": "5cba4361d5b03b5c41e265d046eb6f2985fc5fa233280edb5ddefdc24ce500e6",
       "skillPath": "skills/resend/SKILL.md",
       "source": "resend/resend-skills",
+      "sourceType": "github"
+    },
+    "rn-state-and-storage": {
+      "commit": "5ec116ecc05fcb1d20df88ba4cf6a0857bbfdc62",
+      "computedHash": "b75cbae75e2c199a7b0e3f53705dd60298c32d23918195463412d12a727b41c9",
+      "skillPath": "plugins/react-native-plugin/skills/rn-state-and-storage/SKILL.md",
+      "source": "AratKruglik/claude-sdlc",
       "sourceType": "github"
     },
     "scope": {
