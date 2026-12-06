@@ -104,8 +104,9 @@ class AuthController extends Controller
     {
         return DB::transaction(function () use ($request, $auditLogger): JsonResponse {
             $user = $request->user();
-            $clientLabel = $request->user()->currentAccessToken()?->name;
-            $request->user()->currentAccessToken()?->delete();
+            $token = $user->currentAccessToken();
+            $clientLabel = $token?->name;
+            $token?->delete();
 
             $auditLogger->record('logout', 'success', $user, $clientLabel);
             $auditLogger->record('token_revocation', 'success', $user, $clientLabel);

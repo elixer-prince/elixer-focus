@@ -24,7 +24,7 @@ class AuthEmailService
 
         $this->queue($user, $event, 'verification',
             'Use the secure link below to verify your email address.',
-            rtrim(config('app.url'), '/').$relativeUrl,
+            rtrim((string) config('auth_api.web_app_url'), '/').$relativeUrl,
             'Verify email address',
             '24 hours',
         );

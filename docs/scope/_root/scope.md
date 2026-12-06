@@ -17,7 +17,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 4   | Production database              | Foundation  | done        |
 | 7   | Account data backup and recovery | Foundation  | done        |
 | 5   | Production web sign in           | Slice 1     | done        |
-| 8   | Shared user accounts             | Slice 2     | planned     |
+| 8   | Shared user accounts             | Slice 2     | done        |
 | 6   | Account data sync                | Slice 3     | planned     |
 
 ## Foundations
@@ -116,13 +116,24 @@ Web auth ships as bearer tokens through the same origin Vercel proxy (web spec 0
 Decision captured in [the production web sign in plan](../../../.junie/plans/production-web-sign-in.md).
 Code in `backend/` and `web/`.
 
-### 8. Shared user accounts · planned · needs a decision
+### 8. Shared user accounts · done
 
 Define the shared identity model and per platform account access before mobile account features depend on the web API. Keep this decision separate from moving task and settings data across devices.
 
 **Done when:** the account identity fields and web and mobile session contracts are documented before mobile account access or data sync is built.
 
-- [ ] Design it (spec): `/architect shared user accounts`
+**Spec**: [0005](../../specs/_root/0005-shared-user-accounts/index.md)
+
+- [x] Design it (spec): `/architect shared user accounts`
+- [x] Build it: `/develop shared user accounts`
+  - [x] Verify backend contract coverage: device labels, token abilities, 30 day UTC expiry, per device logout, account wide reset revocation (AC-2 to AC-5, AC-9)
+  - [x] Record the shared contract and confirm no schema or endpoint changes are needed (AC-1, AC-6 to AC-8)
+
+code in `backend/app/Http/Controllers/Api/AuthController.php`, `backend/app/Services/AuthEmailService.php`, `backend/app/Http/Controllers/Api/VerifyEmailController.php`, and `backend/tests/Feature/AuthApiTest.php`; contract recorded in spec [0005](../../specs/_root/0005-shared-user-accounts/index.md)
+- [x] Verify it: `/check verify shared user accounts`
+- [x] Test it: `/test shared user accounts`
+- [x] Review it (fresh model): `/check review shared user accounts`
+- [x] Document it: `/document shared user accounts`
 
 ### 6. Account data sync · planned · needs a decision · from spec 0016
 
