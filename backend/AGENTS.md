@@ -48,6 +48,8 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - The public `/api/health` route does not require the database. Confirm `CORS_ALLOWED_ORIGINS` includes the exact hosted frontend origin before deployment; wildcard origins and credentialed cookies are disabled.
 - Production runs on Render Free from `backend/Dockerfile` (Apache on `$PORT`). There is no worker or scheduler service: cron-job.org calls `POST /api/system/tick` every minute, which drains the database queue and runs `schedule:run` under a shared cache lock. The Auth API is gated by `AUTH_API_ENABLED`; its routes return `503` until enabled.
 - `backup:database` uses the dedicated direct `DB_BACKUP_URL`; restore credentials and `DB_RESTORE_URL` are temporary operator inputs, not persistent scheduled service variables.
+- Render deploys do not run migrations; the Dockerfile only installs dependencies. After merging a migration, check `php artisan migrate:status --database=pgsql_migrations` and apply pending ones with `php artisan migrate --database=pgsql_migrations --force` using `DB_MIGRATION_URL` (the Neon direct URL) before the feature goes live, or requests fail on missing relations.
+- On PostgreSQL, `insertGetId` compiles to `returning "id"`; tables whose key column is not `id` (for example `sync_versions.version`) must pass the column name as the second argument. SQLite tests cannot catch this grammar difference; `tests/Feature/SyncPostgresIntegrationTest.php` covers the sync path when `SYNC_PGSQL_TEST_URL` points at a disposable database.
 - `composer test` clears Laravel's configuration before running the PHPUnit suite.
 
 ## Agent skills

@@ -14,7 +14,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 1   | Laravel API foundation     | Foundation  | done        |
 | 4   | Railway feature test environment | Foundation | done |
 | 2   | Auth API (tokens)          | Slice 1     | done        |
-| 3   | Task sync API              | Slice 2     | planned |
+| 3   | Task sync API              | Slice 2     | done    |
 
 ## Foundations
 
@@ -67,13 +67,15 @@ code in `backend/`
 
 ## Slice 2: sync
 
-### 3. Task sync API · planned · needs a decision
+### 3. Task sync API · done
 
 Persist and sync tasks server-side.
 
 **Done when:** tasks sync between devices.
 
-- [ ] Design it (spec): `/architect task sync api`
+**Spec**: [0006](../../specs/_root/0006-account-data-sync/index.md)
+
+- [x] Design it (spec): `/architect task sync api`
 
 ## Deferred
 
