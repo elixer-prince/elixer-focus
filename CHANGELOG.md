@@ -39,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Wording fixes and save unsaved changes handling
+- Sync: prevent wiped local data from overwriting account data on the next sign in. Cleared profile and timer settings now carry epoch timestamps so they lose last write wins, the profile reset no longer stamps a fresh update time, and the sign out wipe fully clears tracked time intervals
+- Sync: stop the sync coordinator before wiping stores on session invalidation so cleared data is not queued as deletes that would remove the account's synced data on the next sign in
+- Music player: publish the YouTube player instance only after it is ready so controls cannot call player methods before they exist
 
 ### Security
 

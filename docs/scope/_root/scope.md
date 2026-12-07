@@ -155,7 +155,7 @@ code in `backend/app/Http/Controllers/Api/SyncController.php`, `backend/app/Serv
 - [x] Verify it: `/check verify account data sync`
 - [x] Test it: `/test account data sync`
 - [x] Review it (fresh model): `/check review account data sync`
-- [ ] Document it: `/document account data sync`
+- [x] Document it: `/document account data sync`
 
 ## Deferred
 

@@ -7,7 +7,7 @@ import {
 } from "@/features/music-player/stores/store";
 import useMusicPlayerContext from "@/features/music-player/hooks/useMusicPlayerContext";
 import { getVideoId } from "@/features/music-player/utils/conversion";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 // YouTube player state constants
 const YT_PLAYER_STATE_PLAYING = 1;
@@ -42,6 +42,11 @@ const useMusicPlayer = () => {
   // ready yet. When the player is created in onReady we load the song so the
   // user isn't left with a "paused" button and no sound on the first click.
   const playOnReadyRef = useRef(false);
+
+  // Set in onReady once the player facade is published to
+  // playerInstanceRef. The unified effect depends on it so pending play,
+  // pause, and song state is applied as soon as the player can accept calls.
+  const [playerApiReady, setPlayerApiReady] = useState(false);
 
   // Handle player state changes from external sources (e.g., another tab
   // stopping the video). When the player leaves PLAYING/BUFFERING state,
@@ -125,11 +130,10 @@ const useMusicPlayer = () => {
     // always act the first time the player is available.
     if (!songChanged && !pauseStateChanged) return;
 
-    // If the player isn't ready yet we can't control it, but we can still
-    // record the intent. If Play was clicked (paused → not paused) while the
-    // player wasn't ready, remember it so onReady loads the song once the
-    // player is created (fixes the first click being lost when Play is
-    // clicked before the YouTube API finishes loading).
+    // playerInstanceRef is only published inside onReady, so a non-null
+    // player is always ready to accept calls. While it is null the pending
+    // intent is preserved here; playerApiReady re-runs this effect once
+    // onReady publishes the instance.
     if (!player) {
       if (lastMusicPausedRef.current === true && !musicPaused) {
         playOnReadyRef.current = true;
@@ -201,6 +205,7 @@ const useMusicPlayer = () => {
     chosenSongId,
     musicPaused,
     songs,
+    playerApiReady,
     playerInstanceRef,
     isControllingPlayerRef,
     lastLoadedVideoIdRef,
@@ -215,47 +220,51 @@ const useMusicPlayer = () => {
         // effect loads the selected song explicitly, which prevents the
         // initial mount flicker caused by race conditions between the
         // constructor's implicit load and the effect.
-        playerInstanceRef.current = new globalThis.YT.Player(
-          playerRef.current,
-          {
-            playerVars: {
-              autoplay: 0,
-              playsinline: 1,
-            },
-            events: {
-              onReady: () => {
-                const player = playerInstanceRef.current;
-                if (!player) return;
+        const created = new globalThis.YT.Player(playerRef.current, {
+          playerVars: {
+            autoplay: 0,
+            playsinline: 1,
+          },
+          events: {
+            onReady: () => {
+              // The facade only accepts API calls once the widget is ready,
+              // so the instance is published here rather than at
+              // construction. This keeps every consumer (effects, click
+              // handlers, progress polling) from calling methods like
+              // cueVideoById before they exist.
+              playerInstanceRef.current = created;
+              setPlayerApiReady(true);
 
-                // Set initial volume from store
-                player.setVolume(volume);
+              const player = created;
 
-                // If Play was clicked while the player wasn't ready yet,
-                // load the song now so playback starts and the first click
-                // isn't lost. Otherwise the player is left paused to match
-                // the store (playback is started by PlayButton's gesture-based
-                // loadVideoById once the player is ready).
-                if (playOnReadyRef.current) {
-                  playOnReadyRef.current = false;
-                  const selectedSong = songs.find(
-                    (song) => song.id === chosenSongId,
-                  );
-                  if (selectedSong) {
-                    const videoId = getVideoId(selectedSong.src);
-                    player.loadVideoById({ videoId, startSeconds: 0 });
-                    lastLoadedVideoIdRef.current = videoId;
-                  }
+              // Set initial volume from store
+              player.setVolume(volume);
+
+              // If Play was clicked while the player wasn't ready yet,
+              // load the song now so playback starts and the first click
+              // isn't lost. Otherwise the player is left paused to match
+              // the store (playback is started by PlayButton's gesture-based
+              // loadVideoById once the player is ready).
+              if (playOnReadyRef.current) {
+                playOnReadyRef.current = false;
+                const selectedSong = songs.find(
+                  (song) => song.id === chosenSongId,
+                );
+                if (selectedSong) {
+                  const videoId = getVideoId(selectedSong.src);
+                  player.loadVideoById({ videoId, startSeconds: 0 });
+                  lastLoadedVideoIdRef.current = videoId;
                 }
-              },
-              onStateChange: (event: { data: number }) => {
-                handleStateChange(event.data);
-              },
-              onVolumeChange: () => {
-                handleVolumeChange();
-              },
+              }
+            },
+            onStateChange: (event: { data: number }) => {
+              handleStateChange(event.data);
+            },
+            onVolumeChange: () => {
+              handleVolumeChange();
             },
           },
-        );
+        });
       }
     };
     // handleStateChange and handleVolumeChange are stable (useCallback) and used
