@@ -135,6 +135,20 @@ cd app && npm run web           # Run web version
 
 ## Agent skills
 
+Workflow skills (the project pipeline, run in order):
+
+- [scope](.agents/skills/scope/): jsmastery-pro/skills, turn a product idea into a living coarse scope in docs/scope/
+- [architect](.agents/skills/architect/): jsmastery-pro/skills, technical decisions and build specs in docs/specs/
+- [develop](.agents/skills/develop/): jsmastery-pro/skills, build a feature, UI, or backend slice from an approved spec
+- [test](.agents/skills/test/): jsmastery-pro/skills, write a test suite for code just built or changed
+- [check](.agents/skills/check/): jsmastery-pro/skills, verify behavior against the spec and run senior code review before merge
+- [debug](.agents/skills/debug/): jsmastery-pro/skills, reproduce, localize, and fix a bug's root cause with a minimal fix
+- [document](.agents/skills/document/): jsmastery-pro/skills, human facing prose for a change: PR, changelog, release note, postmortem
+- [sync](.agents/skills/sync/): jsmastery-pro/skills, keep AGENTS.md, scope, and specs current after a change lands
+- [audit](.agents/skills/audit/): jsmastery-pro/skills, bootstrap or gap fill the AGENTS.md context files every other skill reads
+
+Tooling and platform skills:
+
 - [playwright-cli](.agents/skills/playwright-cli/): microsoft/playwright-cli, Playwright CLI conventions and best practices
 - [playwright-dev](.agents/skills/playwright-dev/): microsoft/playwright, Playwright development internals
 - [playwright-best-practices](.agents/skills/playwright-best-practices/): currents-dev/playwright-best-practices-skill, E2E testing best practices
@@ -155,6 +169,8 @@ cd app && npm run web           # Run web version
 MCP servers: Expo MCP (recommended)
 MCP servers: Neon MCP (recommended)
 MCP servers: Laravel Boost (recommended)
+
+Installing skills: always name one skill per command, `npx skills add <owner>/<repo> --skill <name> -y`. A bare `npx skills add <owner>/<repo>` installs every skill in that repo, which once flooded `.agents/skills/` with hundreds of unrelated skills and removed curated ones. Verify with `npx skills list` afterwards; `skills-lock.json` should gain exactly one entry per install.
 
 ## Context files
 

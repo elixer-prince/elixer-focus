@@ -77,6 +77,27 @@
       "source": "expo/skills",
       "sourceType": "github"
     },
+    "javascript-testing-patterns": {
+      "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
+      "computedHash": "df9a91c014dd91ee65d7008cd23929cbe4b9e2087d67cdb31ebd0ab3831134af",
+      "skillPath": "plugins/javascript-typescript/skills/javascript-testing-patterns/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "jest": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "87a2a312de276d28f481ad9afb58e606238f146b10418bb583d353b57bd218b2",
+      "skillPath": "jest/SKILL.md",
+      "source": "Mindrally/skills",
+      "sourceType": "github"
+    },
+    "jest-react-testing": {
+      "commit": "1861cc9720d5656410415e5c19b06bef3e4609e8",
+      "computedHash": "3ae1ce6625a7289e879593036a08372901ace4d886d4affe09671ec1b24b4da0",
+      "skillPath": "plugins/luxor-frontend-essentials/skills/jest-react-testing/SKILL.md",
+      "source": "manutej/luxor-claude-marketplace",
+      "sourceType": "github"
+    },
     "laravel-best-practices": {
       "commit": "7b70eb11fa402e6edb3ee1b1ed05c92ae5927bd0",
       "computedHash": "a92d7c727eaa27cb5153af54203ff6dbf283bf4b6b31aad6f6a12517b471a306",
@@ -131,6 +152,13 @@
       "computedHash": "831a3fa1d77af721028e9decf8ecf2ea0f841430d584e1d8b372580e94e64662",
       "skillPath": "skills/postgres-best-practices/SKILL.md",
       "source": "neondatabase/postgres-skills",
+      "sourceType": "github"
+    },
+    "react-native-testing": {
+      "commit": "a3ece5f8ac6e15800058a619e32ea9634475539d",
+      "computedHash": "9bed4271c080eb6ff6745db5a634b28552571f197d6b5efe58a734e75fe162f0",
+      "skillPath": "skills/react-native-testing/SKILL.md",
+      "source": "callstack/react-native-testing-library",
       "sourceType": "github"
     },
     "resend": {
