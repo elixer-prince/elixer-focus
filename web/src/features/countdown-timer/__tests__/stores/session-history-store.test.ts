@@ -7,7 +7,6 @@ const mocks = vi.hoisted(() => ({
   lastCompletedSession: null as CompletedSession | null,
   addSession: vi.fn(),
   removeSession: vi.fn(),
-  clearSessions: vi.fn(),
   clearLastCompletedSession: vi.fn(),
   timerRunning: false,
   sessionProgressInSeconds: 0,

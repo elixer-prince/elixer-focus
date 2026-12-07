@@ -10,15 +10,27 @@ import { useSleepScheduleStore } from "@/features/sleep-schedule/stores/sleep-sc
 import { setBrainDumpState } from "@/features/brain-dump/stores/brain-dump-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
-import { useProfileStore } from "@/features/profile/stores/profile-store";
+import {
+  DEFAULT_PROFILE_NAME,
+  useProfileStore,
+} from "@/features/profile/stores/profile-store";
 import { useMusicPlayerStore } from "@/features/music-player/stores/store";
 import {
   requestSyncNow,
   startSyncCoordinator,
 } from "@/features/sync/services/sync-coordinator";
 import { getSyncState } from "@/features/sync/stores/sync-store";
+import { getFromLocalStorage } from "@/utils/storage";
 
 const PULL_INTERVAL_MS = 5 * 60 * 1000;
+
+// Singleton adapters always emit one entity, so wiped defaults would upload
+// on the next migration sync and win last write wins against real account
+// data. Epoch timestamps make wiped singletons lose every comparison while
+// still inserting cleanly when the server has no row yet. createdAt is not
+// compared during conflict resolution, so its epoch value is a sentinel: on
+// first insert the server stores it as created_at, and it stays there.
+const WIPE_TIMESTAMP = 0;
 
 const wipeSyncedData = () => {
   getSyncState().reset();
@@ -37,6 +49,8 @@ const wipeSyncedData = () => {
       wakeTime: null,
       targetSleepDurationMinutes: 480,
       bedTimeOverride: null,
+      createdAt: WIPE_TIMESTAMP,
+      updatedAt: WIPE_TIMESTAMP,
     },
     actualRecords: [],
     recoveryEntries: [],
@@ -54,9 +68,32 @@ const wipeSyncedData = () => {
     previousSessionType: null,
     currentSessionCount: 0,
     totalSessionsCompleted: 0,
+    createdAt: WIPE_TIMESTAMP,
+    updatedAt: WIPE_TIMESTAMP,
   });
-  useSessionHistoryStore.getState().clearSessions();
-  useProfileStore.getState().updateProfile("Focus User", "");
+  useSessionHistoryStore.setState({
+    sessions: [],
+    lastCompletedSession: null,
+    trackedIntervals: [],
+    reflectionDraft: "",
+  });
+  const now = Date.now();
+  const timerEndTime = getFromLocalStorage<number>("timerEndTime");
+  useSessionHistoryStore
+    .getState()
+    .initializeTracking(
+      now,
+      timerEndTime !== null && timerEndTime > now,
+      useSessionStore.getState().attributeSessionOverrun,
+    );
+  // setState, not updateProfile: the action stamps updatedAt with Date.now(),
+  // which would win last write wins against the real account on re-login.
+  useProfileStore.setState({
+    displayName: DEFAULT_PROFILE_NAME,
+    bio: "",
+    createdAt: WIPE_TIMESTAMP,
+    updatedAt: WIPE_TIMESTAMP,
+  });
   useMusicPlayerStore.getState().setSongs([]);
 };
 
@@ -86,8 +123,8 @@ const useSync = () => {
       if (document.visibilityState === "visible") requestSyncNow();
     };
     const handleInvalidated = () => {
-      wipeSyncedData();
       stop();
+      wipeSyncedData();
     };
 
     window.addEventListener("focus", handleFocus);

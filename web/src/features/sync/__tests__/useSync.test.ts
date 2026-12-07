@@ -19,6 +19,10 @@ import useSync from "@/features/sync/hooks/useSync";
 import { AUTH_SESSION_INVALIDATED_EVENT } from "@/features/auth/services/auth-storage";
 import { useSyncStore } from "@/features/sync/stores/sync-store";
 import { useTasksStore } from "@/features/tasks/stores/tasks-store";
+import { useProfileStore } from "@/features/profile/stores/profile-store";
+import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
+import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
+import { useSleepScheduleStore } from "@/features/sleep-schedule/stores/sleep-schedule-store";
 
 const baseTask = {
   id: "task-1",
@@ -79,6 +83,97 @@ describe("useSync", () => {
     expect(useTasksStore.getState().tasks).toEqual([]);
     expect(useSyncStore.getState().outbox).toEqual([]);
     expect(useSyncStore.getState().lastSyncVersion).toBe(0);
+  });
+
+  it("clears session history and tracked intervals on sign out so account data cannot leak", () => {
+    const now = Date.now();
+    const session = {
+      id: "session-1",
+      sessionType: "Focus" as const,
+      durationInSeconds: 1500,
+      completedAt: now - 60_000,
+      createdAt: now - 60_000,
+      updatedAt: now - 60_000,
+    };
+    useSessionHistoryStore.setState({
+      sessions: [session],
+      lastCompletedSession: session,
+      trackedIntervals: [
+        {
+          id: "closed-idle",
+          kind: "idle",
+          startedAt: now - 120_000,
+          endedAt: now - 60_000,
+          sessionId: null,
+          userId: null,
+          createdAt: now - 120_000,
+          updatedAt: now - 60_000,
+        },
+        {
+          id: "open-overrun",
+          kind: "overrun",
+          startedAt: now - 30_000,
+          endedAt: null,
+          sessionId: "session-1",
+          userId: null,
+          createdAt: now - 30_000,
+          updatedAt: now - 30_000,
+        },
+      ],
+      reflectionDraft: "draft",
+    });
+    mockUseAuth.mockReturnValue({ sessionStatus: "authenticated" });
+    const { rerender } = renderHook(() => useSync());
+
+    const wipeStart = Date.now();
+    mockUseAuth.mockReturnValue({ sessionStatus: "guest" });
+    rerender();
+
+    const history = useSessionHistoryStore.getState();
+    expect(history.sessions).toEqual([]);
+    expect(history.lastCompletedSession).toBeNull();
+    expect(history.reflectionDraft).toBe("");
+    expect(history.trackedIntervals.map((i) => i.id)).not.toContain(
+      "closed-idle",
+    );
+    expect(history.trackedIntervals.map((i) => i.id)).not.toContain(
+      "open-overrun",
+    );
+    for (const interval of history.trackedIntervals) {
+      expect(interval.kind).toBe("idle");
+      expect(interval.startedAt).toBeGreaterThanOrEqual(wipeStart);
+    }
+  });
+
+  it("stamps wiped singleton stores with epoch timestamps so server data wins last write wins", () => {
+    useProfileStore.setState({
+      displayName: "Real Name",
+      bio: "bio",
+      createdAt: 111,
+      updatedAt: 222,
+    });
+    useSessionStore.setState({ createdAt: 333, updatedAt: 444 });
+    useSleepScheduleStore.setState({
+      settings: {
+        wakeTime: "07:00",
+        targetSleepDurationMinutes: 500,
+        bedTimeOverride: null,
+        createdAt: 555,
+        updatedAt: 666,
+      },
+    });
+    mockUseAuth.mockReturnValue({ sessionStatus: "authenticated" });
+    const { rerender } = renderHook(() => useSync());
+
+    mockUseAuth.mockReturnValue({ sessionStatus: "guest" });
+    rerender();
+
+    expect(useProfileStore.getState().updatedAt).toBe(0);
+    expect(useProfileStore.getState().createdAt).toBe(0);
+    expect(useSessionStore.getState().updatedAt).toBe(0);
+    expect(useSessionStore.getState().createdAt).toBe(0);
+    expect(useSleepScheduleStore.getState().settings.updatedAt).toBe(0);
+    expect(useSleepScheduleStore.getState().settings.createdAt).toBe(0);
   });
 
   it("AC-4: starts the coordinator and pulls on window focus while authenticated", () => {

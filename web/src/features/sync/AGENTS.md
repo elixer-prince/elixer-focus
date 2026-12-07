@@ -29,6 +29,7 @@ Syncs signed in user data across devices through one `POST /api/sync` endpoint. 
 - Diff caches refresh after `applyMergedState` via `seedCaches`, keeping them in sync with applied state.
 - Pull responses are incremental since `lastSyncVersion`; `apply` must merge by id, not replace local state.
 - Wire timestamps must parse with `Date.parse`; naive `Y-m-d H:i:s` strings parse as local time and shift values in non-UTC zones.
+- Wipes must run `stop()` before clearing stores so adapter subscriptions detach first; wiping while subscribed enqueues delete outbox items that delete server data on the next sign in. Wiped singleton stores carry epoch `createdAt`/`updatedAt` so cleared defaults always lose last write wins.
 
 ## Related specs
 

@@ -48,7 +48,6 @@ type SessionHistoryActions = {
   resolvePendingSession: (id: string, at: number) => void;
   setReflectionDraft: (draft: string) => void;
   removeSession: (id: string) => void;
-  clearSessions: () => void;
   clearLastCompletedSession: () => void;
 };
 
@@ -203,27 +202,6 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
             state.lastCompletedSession = null;
             state.reflectionDraft = "";
           }
-          if (openOverrun) {
-            state.trackedIntervals = openTrackedInterval(
-              state.trackedIntervals,
-              "idle",
-              Date.now(),
-            );
-          }
-        }),
-
-      clearSessions: () =>
-        set((state) => {
-          state.sessions = [];
-          const openOverrun = state.trackedIntervals.some(
-            (interval) =>
-              interval.kind === "overrun" && interval.endedAt === null,
-          );
-          state.trackedIntervals = state.trackedIntervals.filter(
-            (interval) => interval.kind !== "overrun",
-          );
-          state.lastCompletedSession = null;
-          state.reflectionDraft = "";
           if (openOverrun) {
             state.trackedIntervals = openTrackedInterval(
               state.trackedIntervals,
@@ -494,9 +472,6 @@ export const useSetReflectionDraft = () =>
 
 export const useRemoveSession = () =>
   useSessionHistoryStore((state) => state.removeSession);
-
-export const useClearSessions = () =>
-  useSessionHistoryStore((state) => state.clearSessions);
 
 export const useClearLastCompletedSession = () =>
   useSessionHistoryStore((state) => state.clearLastCompletedSession);

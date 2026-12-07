@@ -65,7 +65,6 @@ export {
   useSessions,
   useAddSession,
   useRemoveSession,
-  useClearSessions,
   getSessionsByDateRange,
   getSessionsByDay,
   useTrackedIntervals,
