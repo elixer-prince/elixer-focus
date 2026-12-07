@@ -13,5 +13,3 @@ node_modules
 .DS_Store
 # Keep reviews from git as they are just agent checks
 docs/reviews
-# Keep postmortems local; incident write ups stay out of git
-docs/postmortems
