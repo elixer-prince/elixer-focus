@@ -17,6 +17,9 @@ const migrateSessionStore = (
   if (persistedState.adaptiveBreakRatio == null) {
     persistedState.adaptiveBreakRatio = 1 / 3;
   }
+  const now = Date.now();
+  persistedState.createdAt ??= now;
+  persistedState.updatedAt ??= now;
   return persistedState as SessionStore;
 };
 
@@ -62,7 +65,7 @@ export const useSessionStore = create<SessionStore>()(
     }),
     createPersistOptions<SessionStore>({
       name: "session-storage",
-      version: 3,
+      version: 4,
       migrate: migrateSessionStore,
     }),
   ),

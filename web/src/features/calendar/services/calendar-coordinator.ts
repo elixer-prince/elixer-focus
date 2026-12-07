@@ -28,6 +28,7 @@ import {
   type TaskUpdate,
 } from "@elixer-focus/shared/tasks";
 import { getCurrentTimestamp } from "@/utils/date";
+import { stampSyncedEntities } from "@elixer-focus/shared/utils";
 import { subDays } from "date-fns";
 import toast from "react-hot-toast";
 
@@ -38,7 +39,7 @@ const SUBTASKS_STORAGE_KEY = "subtasks-storage";
 const CALENDAR_STORAGE_KEY = "calendar-storage";
 const TASKS_STORAGE_VERSION = 5;
 const SUBTASKS_STORAGE_VERSION = 1;
-const CALENDAR_STORAGE_VERSION = 2;
+const CALENDAR_STORAGE_VERSION = 3;
 const LEGACY_SUBTASK_OWNER_ERROR =
   "Subtasks are unavailable while an older tab owns the coordinator. Refresh that tab to continue.";
 
@@ -924,6 +925,22 @@ export const applyCalendarCoordinatorCommand = (
       next.calendar.pendingSleepEventMigration = [];
       break;
   }
+
+  next.calendar.recurrenceSeries = stampSyncedEntities(
+    snapshot.calendar.recurrenceSeries,
+    next.calendar.recurrenceSeries,
+    now,
+  );
+  next.calendar.recurrenceRuleSegments = stampSyncedEntities(
+    snapshot.calendar.recurrenceRuleSegments,
+    next.calendar.recurrenceRuleSegments,
+    now,
+  );
+  next.calendar.scheduledOccurrences = stampSyncedEntities(
+    snapshot.calendar.scheduledOccurrences,
+    next.calendar.scheduledOccurrences,
+    now,
+  );
 
   next.tasks = taskStore.getState().tasks;
   next.taskHistory = taskStore.getState().taskHistory;

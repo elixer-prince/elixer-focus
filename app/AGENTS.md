@@ -14,6 +14,7 @@ This workspace is the Expo and React Native mobile application. It uses Expo Rou
 | `app/index.tsx`    | Root route screen                                              |
 | `tsconfig.json`    | Strict TypeScript settings and `@/*` alias                     |
 | `eslint.config.js` | Expo ESLint flat configuration                                 |
+| `services/sync/`   | Account data sync services, adapters, and token refresh        |
 
 ## Commands
 
@@ -42,7 +43,15 @@ npm run lint
 ## Agent skills
 
 - [vercel-react-native-skills](../.agents/skills/vercel-react-native-skills/): `boostbrothers/agent-skills-fe`, React Native and Expo best practices
+- [expo-data-fetching](../.agents/skills/expo-data-fetching/): `expo/skills`, authenticated requests, caching, retries, and offline patterns
+- [auth-and-secure-storage](../.agents/skills/auth-and-secure-storage/): `zakariaf/ReactNative-Skills`, tokens in expo-secure-store and auth session patterns
+- [add-expo-secure-store](../.agents/skills/add-expo-secure-store/): `khadinakbarlabs/expo-mobile-app-builder`, expo-secure-store usage for tokens and secrets
+- [rn-state-and-storage](../.agents/skills/rn-state-and-storage/): `AratKruglik/claude-sdlc`, RN storage choice (AsyncStorage, MMKV, SecureStore) and Zustand persistence
 
 Declined: expo-crypto
+
+MCP servers: `react-native-mcp` (recommended)
+MCP servers: `react-native-mcp-kit` (recommended)
+MCP servers: `mcp-rn-devtools` (recommended)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

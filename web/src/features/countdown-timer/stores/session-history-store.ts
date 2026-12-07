@@ -86,6 +86,8 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
             sessionType,
             durationInSeconds,
             completedAt,
+            createdAt: completedAt,
+            updatedAt: completedAt,
           };
           state.sessions.push(newSession);
           state.lastCompletedSession = newSession;
@@ -238,8 +240,25 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
     })),
     createPersistOptions<SessionHistoryStore>({
       name: "session-history-storage",
-      version: 2,
-      migrate: (state) => state as SessionHistoryStore,
+      version: 3,
+      migrate: (state) => {
+        const persisted = state as Partial<SessionHistoryStore> | null;
+        persisted?.sessions?.forEach((session) => {
+          session.createdAt ??= session.completedAt;
+          session.updatedAt ??= session.completedAt;
+        });
+        if (persisted?.lastCompletedSession) {
+          persisted.lastCompletedSession.createdAt ??=
+            persisted.lastCompletedSession.completedAt;
+          persisted.lastCompletedSession.updatedAt ??=
+            persisted.lastCompletedSession.completedAt;
+        }
+        persisted?.trackedIntervals?.forEach((interval) => {
+          interval.createdAt ??= interval.startedAt;
+          interval.updatedAt ??= interval.startedAt;
+        });
+        return persisted as SessionHistoryStore;
+      },
     }),
   ),
 );

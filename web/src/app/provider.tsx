@@ -6,6 +6,7 @@ import useAutoSyncTimer from "@/features/countdown-timer/hooks/useAutoSyncTimer"
 import useCountdownTimer from "@/features/countdown-timer/hooks/useCountdownTimer";
 import { useTimerCoordinatorStatus } from "@/features/countdown-timer/hooks/useTimerCoordinator";
 import { AuthProvider } from "@/features/auth/context/AuthContext";
+import useSync from "@/features/sync/hooks/useSync";
 import useAppTheme from "@/hooks/useAppTheme";
 import { useDate } from "@/hooks/useDate";
 import { useLayoutEffect, type PropsWithChildren } from "react";
@@ -16,6 +17,7 @@ const GlobalHooks = () => {
   useCountdownTimer();
   useAutoSyncTimer();
   useAppTheme();
+  useSync();
 
   useLayoutEffect(() => {
     if (!coordinator.ready) return;

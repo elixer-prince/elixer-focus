@@ -1,0 +1,229 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\ApiResponse;
+use App\Http\Controllers\Controller;
+use App\Services\AuthAuditLogger;
+use App\Services\SyncService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+
+class SyncController extends Controller
+{
+    use ApiResponse;
+
+    private const RATE_LIMIT = 60;
+
+    private const CHUNK_TTL_HOURS = 1;
+
+    private const PAYLOAD_KEYS = [
+        'tasks', 'subtasks', 'journalEntries', 'journalNotes',
+        'calendarRecurrenceSeries', 'calendarRecurrenceRuleSegments', 'calendarScheduledOccurrences',
+        'sleepScheduleSettings', 'sleepActualRecords', 'sleepRecoveryEntries',
+        'brainDumpThoughts', 'timerSettings', 'completedSessions', 'trackedIntervals',
+        'profile', 'musicSongs',
+    ];
+
+    public function __construct(
+        private SyncService $sync,
+        private AuthAuditLogger $auditLogger,
+    ) {}
+
+    public function sync(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $userId = $user->getKey();
+
+        if (! $this->passesRateLimit($userId)) {
+            $this->auditLogger->record('sync', 'rate_limited', $user, $this->clientLabel($user));
+
+            $retryAfter = max(1, RateLimiter::availableIn('sync:'.$userId));
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Too Many Requests.',
+            ], 429, ['Retry-After' => (string) $retryAfter]);
+        }
+
+        $validated = $request->validate([
+            'lastSyncVersion' => ['required', 'integer', 'min:0'],
+            'chunkIndex' => ['sometimes', 'integer', 'min:0'],
+            // A chunk is only meaningful with its group key and size, so a
+            // lone chunkIndex must not slip through to a null sha insert.
+            'totalChunks' => ['required_with:chunkIndex', 'integer', 'min:1'],
+            'payloadSha256' => ['required_with:chunkIndex', 'string', 'size:64'],
+            // The chunk body and its hash let the server verify the exact bytes
+            // it received, without re serializing (PHP and JS disagree on empty
+            // objects, slashes, and unicode, which a re hash would reject).
+            'chunkJson' => ['required_with:chunkIndex', 'string'],
+            'chunkSha256' => ['required_with:chunkIndex', 'string', 'size:64'],
+        ]);
+
+        $isChunked = $request->has('chunkIndex');
+
+        if ($isChunked) {
+            return $this->handleChunk($request, $user, $userId, $validated);
+        }
+
+        $payload = $this->extractPayload($request);
+
+        return $this->respond($user, $userId, $payload, (int) $validated['lastSyncVersion']);
+    }
+
+    private function handleChunk(Request $request, $user, int $userId, array $validated): JsonResponse
+    {
+        $chunkIndex = (int) $validated['chunkIndex'];
+        $totalChunks = (int) $validated['totalChunks'];
+        $sha = $validated['payloadSha256'];
+        $chunkJson = $validated['chunkJson'];
+        $chunkSha256 = $validated['chunkSha256'];
+
+        if ($chunkIndex >= $totalChunks) {
+            return $this->error('chunkIndex must be below totalChunks.', null, 422);
+        }
+
+        // Verify the chunk against the hash of the exact bytes the client sent.
+        // A mismatch means the chunk was corrupted or forged, so reject it and
+        // store nothing; the group can never complete with a bad chunk.
+        if (! hash_equals($chunkSha256, hash('sha256', $chunkJson))) {
+            $this->auditLogger->record('sync', 'chunk_integrity_rejected', $user, $this->clientLabel($user));
+
+            return $this->error('chunkSha256 does not match chunkJson.', null, 422);
+        }
+
+        $existing = DB::table('sync_chunks')
+            ->where('user_id', $userId)
+            ->where('payload_sha256', $sha)
+            ->where('chunk_index', $chunkIndex)
+            ->first();
+
+        if ($existing && $existing->payload !== $chunkJson) {
+            // A retry arrived with different bytes for the same chunk index.
+            // Warn rather than overwrite silently.
+            \Illuminate\Support\Facades\Log::warning(
+                'Sync chunk retry with differing payload.',
+                ['user_id' => $userId, 'chunk_index' => $chunkIndex],
+            );
+        }
+
+        // updateOrInsert plus the unique index keeps a retried chunk idempotent:
+        // the row is replaced, never duplicated, so reassembly stays correct.
+        DB::table('sync_chunks')->updateOrInsert(
+            ['user_id' => $userId, 'payload_sha256' => $sha, 'chunk_index' => $chunkIndex],
+            [
+                'total_chunks' => $totalChunks,
+                'payload' => $chunkJson,
+                'created_at' => now(),
+                'expires_at' => now()->addHours(self::CHUNK_TTL_HOURS),
+            ],
+        );
+
+        $received = DB::table('sync_chunks')
+            ->where('user_id', $userId)
+            ->where('payload_sha256', $sha)
+            ->distinct()
+            ->count('chunk_index');
+
+        if ($received < $totalChunks) {
+            return $this->success([
+                'receivedChunks' => $received,
+                'totalChunks' => $totalChunks,
+                'complete' => false,
+            ], 'Chunk received.');
+        }
+
+        $chunks = DB::table('sync_chunks')
+            ->where('user_id', $userId)
+            ->where('payload_sha256', $sha)
+            ->orderBy('chunk_index')
+            ->get();
+
+        $merged = [];
+        foreach ($chunks as $chunk) {
+            $decoded = json_decode($chunk->payload, true);
+            if (! is_array($decoded)) {
+                continue;
+            }
+
+            foreach ($decoded as $featureKey => $value) {
+                $existingList = isset($merged[$featureKey]) && is_array($merged[$featureKey]) && array_is_list($merged[$featureKey]);
+                $incomingList = is_array($value) && array_is_list($value);
+
+                if ($existingList && $incomingList) {
+                    $merged[$featureKey] = array_merge($merged[$featureKey], $value);
+                } else {
+                    $merged[$featureKey] = $value;
+                }
+            }
+        }
+
+        DB::table('sync_chunks')->where('user_id', $userId)->where('payload_sha256', $sha)->delete();
+
+        // Each chunk was verified against its own hash on arrival, so the merged
+        // payload is intact. The group key (payloadSha256) is the client computed
+        // full payload hash, used only to group chunks, never recomputed here.
+        return $this->respond($user, $userId, $merged, (int) $validated['lastSyncVersion']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function respond($user, int $userId, array $payload, int $lastSyncVersion): JsonResponse
+    {
+        $startedAt = microtime(true);
+
+        $result = $this->sync->process($user, $payload, $lastSyncVersion);
+
+        $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
+        $this->auditLogger->record('sync', 'success', $user, $this->clientLabel($user));
+
+        $response = [
+            'serverVersion' => $result['serverVersion'],
+            'serverTime' => $result['serverTime'],
+            'conflicts' => $result['conflicts'],
+        ] + $result['state'];
+
+        return $this->success($response, 'Sync complete.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function extractPayload(Request $request): array
+    {
+        $payload = [];
+
+        foreach (self::PAYLOAD_KEYS as $key) {
+            if ($request->has($key)) {
+                $payload[$key] = $request->input($key);
+            }
+        }
+
+        return $payload;
+    }
+
+    private function passesRateLimit(int $userId): bool
+    {
+        // Intentionally keyed by user only (shared across tokens/devices) per spec AC-26.
+        // A compromised token on one device can exhaust the quota for all devices.
+        $key = 'sync:'.$userId;
+
+        if (RateLimiter::tooManyAttempts($key, self::RATE_LIMIT)) {
+            return false;
+        }
+
+        RateLimiter::hit($key, 60);
+
+        return true;
+    }
+
+    private function clientLabel($user): ?string
+    {
+        $name = $user?->currentAccessToken()?->name;
+
+        return in_array($name, ['web', 'mobile'], true) ? $name : null;
+    }
+}

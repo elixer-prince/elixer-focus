@@ -18,7 +18,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 7   | Account data backup and recovery | Foundation  | done        |
 | 5   | Production web sign in           | Slice 1     | done        |
 | 8   | Shared user accounts             | Slice 2     | done        |
-| 6   | Account data sync                | Slice 3     | planned     |
+| 6   | Account data sync                | Slice 3     | done        |
 
 ## Foundations
 
@@ -77,7 +77,7 @@ code in `backend/`
 
 ### 7. Account data backup and recovery · done · from spec 0003
 
-Define independent exports and a tested restore path for hosted account data before Neon becomes its only copy. This prerequisite was identified by spec 0003 and must be completed before account data sync relies on Neon for valuable data.
+Define independent exports and a tested restore path for hosted account data before Neon becomes its only copy. This prerequisite was identified by spec 003 and must be completed before account data sync relies on Neon for valuable data.
 
 **Done when:** the export schedule, retention, protected storage, and restore procedure are documented, and a restore succeeds before hosted authentication is enabled or account data sync depends on Neon as the only copy.
 
@@ -135,17 +135,30 @@ code in `backend/app/Http/Controllers/Api/AuthController.php`, `backend/app/Serv
 - [x] Review it (fresh model): `/check review shared user accounts`
 - [x] Document it: `/document shared user accounts`
 
-### 6. Account data sync · planned · needs a decision · from spec 0016
+### 6. Account data sync · done · from spec 0016
 
-Define Task, Subtask, and timer settings ownership and sync across web and mobile, including what happens to local data when a user signs in.
+Define Task, Subtask, journal, calendar, sleep schedule, brain dump, timer settings, session history, profile, and custom music song ownership and sync across web and mobile, including what happens to local data when a user signs in.
 
 **Done when:** signed in users can access their task and settings data across devices, and the pre account local data migration path is clear. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
 
-- [ ] Design it (spec): `/architect account data sync` (from spec 0016)
+**Spec**: [0006](../../specs/_root/0006-account-data-sync/index.md)
+
+- [x] Design it (spec): `/architect account data sync` (from spec 0016)
+- [x] Build it: `/develop account data sync`
+  - [x] Backend: sync tables, endpoint, chunk handling, singleton upserts, serverTime, rate limiting, audit logging
+  - [x] Web: sync store, BroadcastChannel coordinator, outbox with idempotency, clock skew, migration, status UI
+  - [x] Mobile: mirror web architecture, background token refresh, migration, sign out wipe
+  - [x] Integration: full sync cycle, offline flush, chunked upload, singleton upsert, clock skew, BroadcastChannel, idempotency, migration retry
+  - [x] Contract rework: `/develop account data sync` (spec 0006 build plan step 0, wire shapes, client timestamps, AC-28 contract test)
+
+code in `backend/app/Http/Controllers/Api/SyncController.php`, `backend/app/Services/SyncService.php`, `backend/database/migrations/2026_12_06_000000_create_sync_tables.php`, `web/src/features/sync/`, and `app/services/sync/`.
+- [x] Verify it: `/check verify account data sync`
+- [x] Test it: `/test account data sync`
+- [x] Review it (fresh model): `/check review account data sync`
+- [ ] Document it: `/document account data sync`
 
 ## Deferred
 
-- Browser session cookie auth for web: session login and logout routes, CSRF support, password reset session revocation, and the cookie based `AuthContext` swap were implemented then removed after review as premature. Bearer tokens through the same origin proxy cover web for now. Revisit when the app work or the shared account session contract needs it (from the production web sign in plan, Steps 1 and 2).
+- Browser session cookie auth for web: session login and logout routes, CSRF support, password reset session revocation, and the cookie based `AuthContext` swap were implemented then removed after review as premature. Bearer tokens through the same origin Vercel proxy cover web for now. Revisit when the app work or the shared account session contract needs it (from the production web sign in plan, Steps 1 and 2).
 - Verify the configured production API host can reach Neon and confirm co location before public launch (from spec 0003).
 - Reassess Neon Free limits, recovery, availability, and region before public launch or when approaching plan limits. Do not enable automatic paid upgrades (from spec 0003).
-

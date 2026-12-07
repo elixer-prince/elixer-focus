@@ -53,6 +53,7 @@ describe("profile data", () => {
       totalFocusHours: 1.5,
       completedTasks: 2,
       currentStreak: 1,
+      highestStreak: 1,
     });
   });
 

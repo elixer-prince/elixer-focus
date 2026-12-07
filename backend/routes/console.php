@@ -13,6 +13,7 @@ Artisan::command('inspire', function () {
 Schedule::command('auth:prune-unverified')->daily()->withoutOverlapping();
 Schedule::command('sanctum:prune-expired --hours=0')->daily()->withoutOverlapping();
 Schedule::command('auth:prune-audit-events')->daily()->withoutOverlapping();
+Schedule::command('sync:prune')->daily()->withoutOverlapping();
 Schedule::command('queue:prune-failed --hours=168')->daily()->withoutOverlapping();
 
 Schedule::command('backup:database')

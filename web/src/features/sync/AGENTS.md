@@ -1,0 +1,37 @@
+# Account data sync
+
+## Overview
+
+Syncs signed in user data across devices through one `POST /api/sync` endpoint. Feature adapters extract local entities, diff them against cached JSON, and queue outbox mutations. The coordinator pushes debounced, applies merged state, and pulls on focus, visibility change, and a five minute interval. Web tabs elect one leader through a Web Lock plus BroadcastChannel, mirroring the timer coordinator. Conflicts resolve with last write wins on client `updatedAt`; the server never overrides client timestamps. Spec [0006](../../../../docs/specs/_root/0006-account-data-sync/index.md).
+
+## Key files
+
+| File                                 | Owns                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------ |
+| `stores/sync-store.ts`               | Persisted outbox, lastSyncVersion, per feature status, clockOffsetMs     |
+| `services/sync-api.ts`               | `postSync` request and `SyncApiError` subtype classification             |
+| `services/sync-coordinator.ts`       | Leader election, diff caches, enqueueDiffs, migration, retry, broadcast  |
+| `services/sync-registry.ts`          | Feature adapters (`extract`/`apply`/`subscribe`) for all synced features |
+| `hooks/useSync.ts`                   | Lifecycle: start while authenticated, pull triggers, sign out wipe       |
+| `components/SyncStatusIndicator.tsx` | Global and per feature sync status display                               |
+
+## Conventions
+
+- Every synced entity carries client ISO 8601 UTC `createdAt` and `updatedAt`. Adapters must apply merged entities with those wire timestamps intact through one atomic `setState`, never through per field setters that stamp a fresh `updatedAt`, or last write wins ping pongs across devices.
+- Singleton adapters (`timerSettings`, `sleepScheduleSettings`, `profile`) send no `id`; `apply` skips when the pull returns `null`.
+- `completedSessions` and `trackedIntervals` carry an `idempotencyKey`; deletes travel as outbox items with `deletedAt`.
+- Outgoing `updatedAt` and `deletedAt` shift by `clockOffsetMs` before send; skew over 30 seconds logs a warning.
+- `applyMergedState` sets `coordinator.applying` so store subscriptions do not re-enqueue while applying.
+- Register a new synced feature by adding an adapter in `sync-registry.ts`, a matching entry in the backend `SyncService` FEATURES map, and contract fixture coverage.
+
+## Gotchas
+
+- Diff caches refresh after `applyMergedState` via `seedCaches`, keeping them in sync with applied state.
+- Pull responses are incremental since `lastSyncVersion`; `apply` must merge by id, not replace local state.
+- Wire timestamps must parse with `Date.parse`; naive `Y-m-d H:i:s` strings parse as local time and shift values in non-UTC zones.
+
+## Related specs
+
+- [0006 account data sync](../../../../docs/specs/_root/0006-account-data-sync/index.md)
+
+_Drafted by /sync from the introducing change, worth a quick human pass._

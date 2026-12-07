@@ -56,6 +56,13 @@ const createSnapshot = (): CalendarSnapshot => ({
   supportsSubtasks: true,
 });
 
+const withoutSyncTimestamps = <T>(value: T): T =>
+  JSON.parse(
+    JSON.stringify(value, (key, entry) =>
+      key === "createdAt" || key === "updatedAt" ? undefined : entry,
+    ),
+  ) as T;
+
 let stopCoordinator: (() => void) | undefined;
 
 beforeEach(() => {
@@ -245,7 +252,9 @@ describe("calendar coordinator commands", () => {
       updatedAt: 400,
     });
     expect(reopened.tasks[0]).not.toHaveProperty("completedAt");
-    expect(reopened.calendar).toEqual(calendarBefore);
+    expect(withoutSyncTimestamps(reopened.calendar)).toEqual(
+      withoutSyncTimestamps(calendarBefore),
+    );
     expect(reopened.subtasks).toEqual(subtasksBefore);
   });
 
@@ -653,7 +662,9 @@ describe("calendar coordinator commands", () => {
     );
 
     expect(setDeadline.tasks[0].dueAt).toBe(dueAt);
-    expect(setDeadline.calendar).toEqual(snapshot.calendar);
+    expect(withoutSyncTimestamps(setDeadline.calendar)).toEqual(
+      withoutSyncTimestamps(snapshot.calendar),
+    );
 
     const clearDeadline = applyCalendarCoordinatorCommand(
       setDeadline,
@@ -666,7 +677,9 @@ describe("calendar coordinator commands", () => {
     );
 
     expect(clearDeadline.tasks[0]).not.toHaveProperty("dueAt");
-    expect(clearDeadline.calendar).toEqual(snapshot.calendar);
+    expect(withoutSyncTimestamps(clearDeadline.calendar)).toEqual(
+      withoutSyncTimestamps(snapshot.calendar),
+    );
   });
 
   it("applies task reordering without replacing newer task details", () => {

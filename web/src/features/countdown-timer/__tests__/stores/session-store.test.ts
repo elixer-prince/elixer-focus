@@ -162,7 +162,7 @@ describe("Session Store", () => {
   });
 
   describe("persist configuration", () => {
-    it("should declare version 3 in the persist config", async () => {
+    it("should declare version 4 in the persist config", async () => {
       const { useSetFocusDuration } = await loadStore();
 
       const setFocusDuration = renderHook(() => useSetFocusDuration()).result;
@@ -174,7 +174,7 @@ describe("Session Store", () => {
       const stored = localStorage.getItem("session-storage");
       expect(stored).not.toBeNull();
       const parsed = JSON.parse(stored!);
-      expect(parsed.version).toBe(3);
+      expect(parsed.version).toBe(4);
     });
 
     it("should include the session state in the persisted data", async () => {

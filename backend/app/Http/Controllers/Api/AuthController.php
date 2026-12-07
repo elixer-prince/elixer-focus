@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -77,18 +78,70 @@ class AuthController extends Controller
             $expiresAt = now()->addDays(30);
             $token = $user->createToken(
                 $clientLabel,
-                ['account:read', 'account:logout'],
+                ['account:read', 'account:logout', 'data:read', 'data:write'],
                 $expiresAt,
             );
             $expiresAt = $token->accessToken->expires_at;
+
+            // A separate refresh token (longer lived, refresh ability only)
+            // lets the mobile app mint a fresh access token without ever
+            // storing the user's password on the device.
+            $refreshToken = $user->createToken(
+                "refresh:{$clientLabel}",
+                ['refresh'],
+                now()->addDays(60),
+            );
 
             $auditLogger->record('login', 'success', $user, $clientLabel);
 
             return $this->success([
                 'token' => $token->plainTextToken,
                 'expires_at' => $expiresAt->utc()->toISOString(),
+                'refresh_token' => $refreshToken->plainTextToken,
+                'refresh_expires_at' => $refreshToken->accessToken->expires_at->utc()->toISOString(),
                 'user' => $user->only(['id', 'name', 'email', 'email_verified_at']),
             ], 'Signed in.');
+        });
+    }
+
+    public function refresh(Request $request, AuthAuditLogger $auditLogger): JsonResponse
+    {
+        $validated = $request->validate([
+            'refresh_token' => ['required', 'string'],
+        ]);
+
+        return DB::transaction(function () use ($validated, $auditLogger): JsonResponse {
+            $presented = PersonalAccessToken::findToken($validated['refresh_token']);
+
+            if (! $presented || ! $presented->can('refresh')) {
+                $auditLogger->record('token_refresh', 'failure', null, 'mobile');
+
+                return $this->error('Invalid refresh token.', null, 401);
+            }
+
+            $user = $presented->tokenable;
+            $clientLabel = str_starts_with($presented->name, 'refresh:')
+                ? substr($presented->name, 8)
+                : 'mobile';
+
+            // Rotate the refresh token so a leaked one is single use.
+            $presented->delete();
+
+            $token = $user->createToken(
+                $clientLabel,
+                ['account:read', 'account:logout', 'data:read', 'data:write'],
+                now()->addDays(30),
+            );
+            $refreshToken = $user->createToken("refresh:{$clientLabel}", ['refresh'], now()->addDays(60));
+
+            $auditLogger->record('token_refresh', 'success', $user, $clientLabel);
+
+            return $this->success([
+                'token' => $token->plainTextToken,
+                'expires_at' => $token->accessToken->expires_at->utc()->toISOString(),
+                'refresh_token' => $refreshToken->plainTextToken,
+                'refresh_expires_at' => $refreshToken->accessToken->expires_at->utc()->toISOString(),
+            ], 'Token refreshed.');
         });
     }
 
@@ -107,6 +160,12 @@ class AuthController extends Controller
             $token = $user->currentAccessToken();
             $clientLabel = $token?->name;
             $token?->delete();
+
+            // Also revoke the refresh token paired with this device so a
+            // signed out session cannot mint new access tokens.
+            if ($clientLabel) {
+                $user->tokens()->where('name', "refresh:{$clientLabel}")->delete();
+            }
 
             $auditLogger->record('logout', 'success', $user, $clientLabel);
             $auditLogger->record('token_revocation', 'success', $user, $clientLabel);

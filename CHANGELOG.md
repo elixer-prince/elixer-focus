@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- New agent skill: `add-expo-secure-store` for secure token storage using Expo SecureStore and iOS Keychain
+- New agent skill: `auth-and-secure-storage` for complete sign-in flow with tokens, refresh, protected routes, OAuth PKCE, and Apple sign-in
+- New agent skill: `expo-data-fetching` for data fetching patterns in Expo apps (React Query, SWR, authenticated requests, offline support)
+- New agent skill: `rn-state-and-storage` for React Native state management and storage choices (AsyncStorage, MMKV, SecureStore, Keychain)
+- Backend authentication API with sign-up, sign-in, token refresh, and email verification (see spec 0002)
+- Brain dump: show saved thought count in section title (see spec 0009)
+- Music player: add lo-fi default songs and remove Linkin Park VOL 1
+- Tasks: include subtask titles in tasks page search
+
+### Changed
+
+- Countdown timer: keep adaptive break duration for the entire short break session (see spec 0017)
+- Tasks: keep dismissed completed tasks in profile history instead of removing them
+- Journal: reset reflection mood and images per session
+- Tasks: ignore stray dragover events after canceled drag ends to prevent stale preview resurrection
+- Scope: fix stale rollups and remove retired Railway pointer
+- Documentation: update for Render cutover (mark production web sign-in done, tick build box, pin Render blueprint to alpha branch)
+- Documentation: defer browser session cookie auth in root scope
+
+### Removed
+
+- Railway deployment artifacts after Render cutover (render.yaml, railway.json, railway.scheduler.json, railway.worker.json, railway-smoke-test.md, railway-trial.md, render-free.md)
+- Linkin Park VOL 1 from music player default songs
+
+### Fixed
+
+- Wording fixes and save unsaved changes handling
+
+### Security
+
+- None

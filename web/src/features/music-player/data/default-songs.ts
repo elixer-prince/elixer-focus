@@ -4,7 +4,7 @@ import type { Song } from "@/features/music-player/types/song";
  * Default playlist songs shown when the user has not added custom songs.
  * These are well-known, long-running YouTube streams suitable for focus.
  */
-export const defaultSongs: Song[] = [
+const recommendedSongs: Array<Omit<Song, "createdAt" | "updatedAt">> = [
   {
     id: "yLOM8R6lbzg",
     title: "Calming White Noise",
@@ -66,3 +66,9 @@ export const defaultSongs: Song[] = [
     isRecommended: false,
   },
 ];
+
+export const defaultSongs: Song[] = recommendedSongs.map((song) => ({
+  ...song,
+  createdAt: 0,
+  updatedAt: 0,
+}));

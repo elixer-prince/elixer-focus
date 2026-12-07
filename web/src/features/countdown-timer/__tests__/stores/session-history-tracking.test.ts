@@ -29,6 +29,8 @@ describe("session history tracking", () => {
       sessionType: "Focus",
       durationInSeconds: 1_500,
       completedAt: 5_000,
+      createdAt: 5_000,
+      updatedAt: 5_000,
     });
     expect(state.lastCompletedSession?.id).toBe("run-1");
     expect(state.trackedIntervals).toHaveLength(2);

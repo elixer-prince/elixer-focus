@@ -37,6 +37,13 @@ const data: SleepScheduleData = {
   settings,
 };
 
+const withoutSyncTimestamps = <T>(value: T): T =>
+  JSON.parse(
+    JSON.stringify(value, (key, entry) =>
+      key === "createdAt" || key === "updatedAt" ? undefined : entry,
+    ),
+  ) as T;
+
 const channels: FakeBroadcastChannel[] = [];
 
 class FakeBroadcastChannel {
@@ -100,12 +107,14 @@ describe("Sleep Schedule coordinator commands", () => {
       now,
     );
 
-    expect(cleared.settings).toEqual({
+    expect(withoutSyncTimestamps(cleared.settings)).toEqual({
       ...settings,
       wakeTime: null,
       bedTimeOverride: null,
     });
-    expect(cleared.actualRecords).toEqual(withRecord.actualRecords);
+    expect(withoutSyncTimestamps(cleared.actualRecords)).toEqual(
+      withRecord.actualRecords,
+    );
   });
 
   it("records a past bedtime and assigns wake time to the latest earlier incomplete night", () => {
@@ -131,7 +140,7 @@ describe("Sleep Schedule coordinator commands", () => {
     );
 
     expect(first.actualRecords).toHaveLength(2);
-    expect(completed.actualRecords).toEqual([
+    expect(withoutSyncTimestamps(completed.actualRecords)).toEqual([
       {
         ...record("night-a", firstBedAt, null, "2026-11-24"),
         wakeAt: null,
@@ -161,7 +170,9 @@ describe("Sleep Schedule coordinator commands", () => {
       now,
     );
 
-    expect(updated.actualRecords).toEqual([record("night-1", correctedBedAt)]);
+    expect(withoutSyncTimestamps(updated.actualRecords)).toEqual([
+      record("night-1", correctedBedAt),
+    ]);
   });
 
   it("rejects future actual timestamps and wake times before bedtime", () => {
@@ -224,10 +235,14 @@ describe("Sleep Schedule coordinator commands", () => {
     });
 
     expect(result.success).toBe(true);
-    expect(useSleepScheduleStore.getState().settings).toEqual(settings);
     expect(
-      JSON.parse(localStorage.getItem("sleep-schedule-storage")!).state
-        .settings,
+      withoutSyncTimestamps(useSleepScheduleStore.getState().settings),
+    ).toEqual(settings);
+    expect(
+      withoutSyncTimestamps(
+        JSON.parse(localStorage.getItem("sleep-schedule-storage")!).state
+          .settings,
+      ),
     ).toEqual(settings);
 
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
@@ -239,7 +254,9 @@ describe("Sleep Schedule coordinator commands", () => {
     });
 
     expect(failed).toEqual({ success: false, error: "Storage full" });
-    expect(useSleepScheduleStore.getState().settings).toEqual(settings);
+    expect(
+      withoutSyncTimestamps(useSleepScheduleStore.getState().settings),
+    ).toEqual(settings);
   });
 
   it("holds the Web Lock while persisting and broadcasting owner commands", async () => {
@@ -265,10 +282,12 @@ describe("Sleep Schedule coordinator commands", () => {
     });
 
     expect(result.success).toBe(true);
-    expect(useSleepScheduleStore.getState().settings).toEqual(settings);
+    expect(
+      withoutSyncTimestamps(useSleepScheduleStore.getState().settings),
+    ).toEqual(settings);
     expect(
       JSON.parse(localStorage.getItem("sleep-schedule-storage")!).version,
-    ).toBe(1);
+    ).toBe(2);
     expect(channels[0].messages).toContainEqual(
       expect.objectContaining({ type: "state" }),
     );
@@ -282,7 +301,9 @@ describe("Sleep Schedule coordinator commands", () => {
       },
     } as MessageEvent);
     await waitFor(() => {
-      expect(useSleepScheduleStore.getState().settings).toEqual(remoteSettings);
+      expect(
+        withoutSyncTimestamps(useSleepScheduleStore.getState().settings),
+      ).toEqual(remoteSettings);
     });
     expect(channels[0].messages).toContainEqual(
       expect.objectContaining({

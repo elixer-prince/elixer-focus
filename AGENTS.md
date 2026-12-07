@@ -88,6 +88,7 @@ cd app && npm run web           # Run web version
 - **Charts**: The Journal uses Chart.js v4 with `react-chartjs-2` for bar charts. Register scales and elements via `Chart.register()`. Use CSS variable colors (e.g., `var(--bc)`) for theme-aware styling.
 - **Session Reflection Trigger**: The session history store exposes `lastCompletedSession` (set by `addSession()`) and `clearLastCompletedSession()`. The `SessionReflectionModal` component in the layout files subscribes via `useLastCompletedSession()` and opens the reflection modal automatically on every page. The flag is cleared when the modal closes.
 - **Cross tab timer coordination**: Route timer and reflection commands through `dispatchTimerCommand()` in `web/src/features/countdown-timer/services/timer-coordinator.ts`. The coordinator acquires a Web Lock, persists state before broadcasting through `BroadcastChannel`, and falls back to one tab when either API is unavailable. Spec [0005](docs/specs/web/0005-idle-session-overrun/index.md).
+- **Account data sync**: Signed in data syncs through `POST /api/sync` with client UUIDs and client `updatedAt` timestamps (last write wins; the server never overrides them). Web coordination lives in `web/src/features/sync/services/sync-coordinator.ts` (Web Lock plus BroadcastChannel leader, debounced outbox, pull on focus and a five minute interval); the mobile mirror is `app/services/sync/`; the merge engine is `backend/app/Services/SyncService.php`. Adapter `apply` must preserve wire timestamps atomically. Spec [0006](docs/specs/_root/0006-account-data-sync/index.md).
 - **Mobile Navigation Drawers**: Main and settings mobile drawers share `MobileNavigationBackdrop` at `web/src/features/ui/navigation/Navbar/components/MobileNavigationBackdrop.tsx`. It dims content and locks page scrolling while open, then restores prior overflow styles. Keep the backdrop at `z-[35]`, drawers at `z-40`, and the music player at `z-30`.
 - **Timer cycle setting**: Keep `sessionCountLimit` in the persisted session store (default 4, valid values 1 to 8). Save changes through `dispatchTimerCommand()` so the active coordinator applies and broadcasts them. Spec [0006](docs/specs/web/0006-focus-sessions-before-long-break.md).
 - **Adaptive timer mode**: `timerMode` (`pomodoro` or `adaptive`, default `pomodoro`) and `adaptiveBreakRatio` (0.25 to 0.3333, default one third) live in the shared timer slice and the persisted session store. Mode, ratio, and `end-focus` changes route through `dispatchTimerCommand()`. The proportional Adaptive break uses `adaptiveBreakOverride` on the countdown store (minutes, persisted and broadcast in the coordinator snapshot), applied by the next Short Break reset and kept for that whole session until the timer leaves Short Break; Adaptive never runs the long break cycle. Spec [0017](docs/specs/web/0017-adaptive-timer-mode.md).
@@ -146,6 +147,10 @@ cd app && npm run web           # Run web version
 - [postgres-best-practices](.agents/skills/postgres-best-practices/): neondatabase/postgres-skills, PostgreSQL schema, migrations, security, and performance
 - [laravel-best-practices](.agents/skills/laravel-best-practices/): laravel/boost, Laravel configuration, migrations, security, and backend practices
 - [laravel-sanctum-api-auth](.agents/skills/laravel-sanctum-api-auth/): neuraliq/laravel-sanctum-api-auth, Laravel Sanctum token and SPA authentication
+- [jest](.agents/skills/jest/): mindrally/skills, Jest testing conventions and patterns for unit tests
+- [jest-react-testing](.agents/skills/jest-react-testing/): manutej/luxor-claude-marketplace, Jest and React Testing Library conventions
+- [react-native-testing](.agents/skills/react-native-testing/): callstack/react-native-testing-library, React Native Testing Library conventions
+- [javascript-testing-patterns](.agents/skills/javascript-testing-patterns/): wshobson/agents, JavaScript testing patterns and best practices
 
 MCP servers: Expo MCP (recommended)
 MCP servers: Neon MCP (recommended)
@@ -167,6 +172,8 @@ MCP servers: Laravel Boost (recommended)
 - [web/AGENTS.md](web/AGENTS.md): Web workspace React, composition, and interface guidance.
 - [web/src/features/auth/AGENTS.md](web/src/features/auth/AGENTS.md): Web auth state, API, and token storage boundaries.
 - [web/src/features/profile/AGENTS.md](web/src/features/profile/AGENTS.md): Profile store, calculation, component, and test conventions.
+- [web/src/features/sync/AGENTS.md](web/src/features/sync/AGENTS.md): Account data sync adapters, coordinator, outbox, and status conventions.
+- [app/services/sync/AGENTS.md](app/services/sync/AGENTS.md): Mobile account data sync services, token refresh, and wipe conventions.
 - [app/AGENTS.md](app/AGENTS.md): Expo app routing, platform settings, and workspace conventions.
 - [packages/shared/AGENTS.md](packages/shared/AGENTS.md): Shared package exports, commands, and platform boundaries.
 - [backend/AGENTS.md](backend/AGENTS.md): Laravel API workspace, database configuration, response envelope, and backend testing conventions.

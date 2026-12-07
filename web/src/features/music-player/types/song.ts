@@ -4,4 +4,6 @@ export type Song = {
   src: string;
   isRecommended: boolean;
   isCustom?: boolean;
+  createdAt?: number;
+  updatedAt?: number;
 };

@@ -1,0 +1,93 @@
+# 0006. Account data sync · rationale
+
+Decision record for spec 0006. The build spec lives in [index.md](index.md).
+
+## Context
+
+The web app and upcoming mobile app both store data locally today. Tasks, journal entries, calendar events, sleep schedule records, brain dump thoughts, timer settings, session history, profile details, and custom music songs all live in browser localStorage or Expo AsyncStorage. The shared user accounts spec (0005) established a common identity and Sanctum bearer token model across platforms. The backup and recovery spec (0004) proved a tested restore path before sync depends on the production database as the only copy.
+
+A user who starts as a guest on web, then on mobile, then signs in on both should not lose data. The server becomes the source of truth after first sign in. Each device pushes its local data on first sign in, the server merges with last write wins, and thereafter all devices sync incrementally. The sync endpoint uses the existing Sanctum token with new data:read and data:write abilities. The web client coordinates sync across tabs with a BroadcastChannel leader (like the timer coordinator). The mobile app mirrors the web architecture.
+
+## Options considered
+
+### Option 1: Full feature parity sync with batch endpoint (chosen)
+
+One bidirectional POST /api/sync endpoint with feature keyed payload. Client generated UUIDs, client timestamps for LWW, debounced push, focus/interval pull, offline queue, BroadcastChannel tab coordination. Mirrors the timer coordinator pattern for cross tab leadership.
+
+**Pros**:
+
+- Single endpoint simplifies client and server implementation
+- Feature keyed payload allows independent evolution of each feature's data shape
+- Client timestamps for LWW avoids server clock dependency and works offline
+- BroadcastChannel tab coordination reuses existing proven pattern
+- Offline queue with exponential backoff handles real world connectivity
+
+**Cons**:
+
+- Full state payloads can be large (mitigated by chunking over 100 KB and incremental versions)
+- Client trusted timestamps require all devices to have reasonably correct clocks
+- Soft deletes add a deletedAt field to every entity table
+
+### Option 2: Per feature REST endpoints with WebSocket push
+
+Separate endpoints per feature (GET/POST /api/tasks, /api/journal, etc.) plus Laravel Reverb WebSocket for real time push to all connected clients.
+
+**Pros**:
+
+- More RESTful, granular caching possible
+- WebSocket gives true real time updates without polling
+
+**Cons**:
+
+- Many more endpoints to build, test, and maintain
+- WebSocket adds infrastructure complexity (Reverb, scaling, connection management)
+- Mobile background WebSocket behavior differs from web; adds platform specific code
+- Offline queue must handle WebSocket disconnect and replay
+- Over engineering for the current scale and team size
+
+### Option 3: CRDT or operational transform library
+
+Use a library like Yjs or Automerge for automatic conflict free merging.
+
+**Pros**:
+
+- Mathematically sound conflict resolution
+- Handles concurrent edits gracefully
+
+**Cons**:
+
+- Significant learning curve and bundle size
+- Requires all data to fit the CRDT model (not all our types do)
+- Server must also run the CRDT logic or accept opaque blobs
+- Debugging merge issues is notoriously difficult
+- Overkill for last write wins requirement
+
+## Rationale
+
+The batch endpoint (Option 1) is the simplest approach that meets all requirements. It reuses the existing REST/Axios stack, the Sanctum token model from spec 0005, and the BroadcastChannel coordinator pattern from spec 0005. Client generated UUIDs and client timestamps for LWW work naturally with offline first because the client can create entities and assign timestamps without a server round trip. The five feature types already have well defined local store shapes (tasks, journal, calendar, sleep, brain dump, timer, session history, profile, music); a feature keyed payload lets each evolve independently. Chunking over 100 KB handles the occasional large payload (journal with images, many tasks) without complicating the common case. The timer coordinator pattern for cross tab leadership is already proven in production (spec 0005); reusing it for sync avoids a new coordination mechanism. Option 2 adds WebSocket infrastructure that the team does not yet operate and that behaves differently on mobile. Option 3 introduces CRDT complexity that is not needed for the stated last write wins requirement.
+
+## Contract correction (2026-12-06)
+
+The first build derived the server schema from this spec's original data model sketch, which invented fields the shipped client types do not have (`rrule`/`title` on calendar series, `start_at`/`end_at` on occurrences, `sleep_at`/`wake_at` timestamps and `quality`/`notes` on sleep records, `is_archived` on brain dump thoughts, `duration_seconds`, `date`/`recovery_minutes` on sleep recovery entries, `is_recommended` handling on songs). `/check verify` proved every real payload fails: `sleepScheduleSettings` alone returns HTTP 500 (`NOT NULL constraint failed: sleep_schedule_settings.target_duration_minutes`), and calendar, sleep record, and session payloads fail the same way. The correction makes the client feature store shapes canonical (they are governed by their own specs: calendar 0007, sleep schedule 0008, brain dump 0009, tasks 0013 to 0015, journal 0003) and rebuilds the server schema and `SyncService` maps to match. It also adds the missing pieces the sketch glossed over: `createdAt`/`updatedAt` on every entity (several local types lack them and LWW plus incremental pull cannot work without them), ISO 8601 UTC serialization on pull (naive `Y-m-d H:i:s` parses as local time and shifts `dueAt` in non-UTC zones), a `sleepRecoveryEntries` web adapter, custom songs only for `musicSongs`, `last_mutation_id` instead of `is_archived`, `duration_in_seconds`, and epoch millisecond `bedAt`/`wakeAt` columns. AC-28 pins the contract with a round trip test so the two sides cannot drift again.
+
+## References
+
+**Project sources** (verifiable, in this repo):
+- `AGENTS.md` (root): stack, build approach (Skateboard), conventions
+- `docs/specs/_root/0005-shared-user-accounts/index.md`: Sanctum token model, device_name, abilities
+- `docs/specs/_root/0004-account-data-backup-recovery/index.md`: backup gate before sync depends on Neon
+- `docs/specs/web/0005-idle-session-overrun/index.md`: timer coordinator BroadcastChannel pattern
+- `docs/specs/_root/0002-shared-code-package.md`: shared Task, Subtask, TimerSettings contracts
+- `web/src/features/countdown-timer/services/timer-coordinator.ts`: BroadcastChannel leader election reference implementation
+- `backend/app/Http/Controllers/Api/AuthController.php`: token issuance with abilities
+
+**Practices & standards**:
+- Last write wins with client timestamps for offline first sync
+- Soft delete pattern with deleted_at for syncable entities
+- BroadcastChannel for cross tab coordination in single page apps
+- Exponential backoff for offline queue retry
+- Idempotent upsert by client generated UUID
+- Per user rate limiting on authenticated endpoints
+
+**Links** (web verified only, `sources+links` level only):
+- none verified

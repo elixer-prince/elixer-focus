@@ -12,6 +12,13 @@ const schedule: SleepSettings = {
   bedTimeOverride: null,
 };
 
+const withoutSyncTimestamps = <T,>(value: T): T =>
+  JSON.parse(
+    JSON.stringify(value, (key, entry) =>
+      key === "createdAt" || key === "updatedAt" ? undefined : entry,
+    ),
+  ) as T;
+
 beforeEach(() => {
   localStorage.clear();
   useSleepScheduleStore.setState(initialSleepScheduleData);
@@ -100,14 +107,16 @@ describe("Sleep Schedule settings", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Clear schedule" }));
     await waitFor(() => {
-      expect(useSleepScheduleStore.getState().settings).toEqual({
+      expect(
+        withoutSyncTimestamps(useSleepScheduleStore.getState().settings),
+      ).toEqual({
         ...schedule,
         wakeTime: null,
       });
     });
-    expect(useSleepScheduleStore.getState().actualRecords).toEqual(
-      actualRecords,
-    );
+    expect(
+      withoutSyncTimestamps(useSleepScheduleStore.getState().actualRecords),
+    ).toEqual(actualRecords);
   });
 
   it("saves edited settings through the feature coordinator", async () => {
@@ -125,7 +134,9 @@ describe("Sleep Schedule settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save schedule" }));
 
     await waitFor(() => {
-      expect(useSleepScheduleStore.getState().settings).toEqual({
+      expect(
+        withoutSyncTimestamps(useSleepScheduleStore.getState().settings),
+      ).toEqual({
         wakeTime: "06:30",
         targetSleepDurationMinutes: 450,
         bedTimeOverride: null,

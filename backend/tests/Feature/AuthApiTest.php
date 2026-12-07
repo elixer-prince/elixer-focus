@@ -247,7 +247,7 @@ class AuthApiTest extends TestCase
 
         $this->assertSame($login->json('data.expires_at'), $webToken->expires_at->utc()->toISOString());
         $this->assertStringEndsWith('Z', $login->json('data.expires_at'));
-        $this->assertSame(['account:read', 'account:logout'], $webToken->abilities);
+        $this->assertSame(['account:read', 'account:logout', 'data:read', 'data:write'], $webToken->abilities);
 
         $mobileLogin = $this->postJson('/api/login', [
             'email' => 'login@example.com',
@@ -258,7 +258,7 @@ class AuthApiTest extends TestCase
         $mobileToken = $user->tokens()->where('name', 'mobile')->firstOrFail();
 
         $this->assertSame($mobileLogin->json('data.expires_at'), $mobileToken->expires_at->utc()->toISOString());
-        $this->assertSame(['account:read', 'account:logout'], $mobileToken->abilities);
+        $this->assertSame(['account:read', 'account:logout', 'data:read', 'data:write'], $mobileToken->abilities);
 
         foreach ([$webToken, $mobileToken] as $issuedToken) {
             $expectedExpiry = now()->addDays(30);
@@ -283,10 +283,69 @@ class AuthApiTest extends TestCase
             'tokenable_id' => $user->id,
             'name' => 'web',
         ]);
+        // The paired refresh token for the signed out device is revoked too.
+        $this->assertDatabaseMissing('personal_access_tokens', [
+            'tokenable_id' => $user->id,
+            'name' => 'refresh:web',
+        ]);
         Auth::forgetGuards();
         $this->withToken($token)->getJson('/api/user')->assertUnauthorized();
         $this->withToken($otherToken)->getJson('/api/user')->assertOk();
-        $this->assertSame(1, $user->tokens()->count());
+        // Only the mobile access token and its refresh token remain.
+        $this->assertSame(2, $user->tokens()->count());
+    }
+
+    public function test_refresh_rotates_the_refresh_token_and_issues_a_new_access_token(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'refresh@example.com',
+            'password' => 'test secure password',
+        ]);
+
+        $login = $this->postJson('/api/login', [
+            'email' => 'refresh@example.com',
+            'password' => 'test secure password',
+            'device_name' => 'mobile',
+        ])->assertOk();
+
+        $refreshToken = $login->json('data.refresh_token');
+        $this->assertIsString($refreshToken);
+        $this->assertStringEndsWith('Z', $login->json('data.refresh_expires_at'));
+
+        $refresh = $this->postJson('/api/refresh', [
+            'refresh_token' => $refreshToken,
+        ])->assertOk();
+
+        $newAccess = $refresh->json('data.token');
+        $rotatedRefresh = $refresh->json('data.refresh_token');
+        $this->assertIsString($newAccess);
+        $this->assertNotSame($refreshToken, $rotatedRefresh);
+
+        // The rotated refresh token works; the presented one is now revoked.
+        Auth::forgetGuards();
+        $this->withToken($newAccess)->getJson('/api/user')->assertOk();
+
+        $this->postJson('/api/refresh', [
+            'refresh_token' => $refreshToken,
+        ])->assertUnauthorized();
+    }
+
+    public function test_refresh_rejects_a_non_refresh_token(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'not-refresh@example.com',
+            'password' => 'test secure password',
+        ]);
+
+        $login = $this->postJson('/api/login', [
+            'email' => 'not-refresh@example.com',
+            'password' => 'test secure password',
+            'device_name' => 'mobile',
+        ])->assertOk();
+
+        $this->postJson('/api/refresh', [
+            'refresh_token' => $login->json('data.token'),
+        ])->assertUnauthorized();
     }
 
     // covers: AC-1, AC-4

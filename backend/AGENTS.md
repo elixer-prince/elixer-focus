@@ -18,6 +18,8 @@ The Laravel application in this workspace provides the PHP API for the web and m
 | `app/Console/Commands/RestoreDatabaseBackup.php`     | Operator restore with archive and target validation                |
 | `app/Services/DatabaseBackup/`                       | PostgreSQL export, Sodium framing, and R2 object storage           |
 | `app/Http/Controllers/Api/VerifyEmailController.php` | Signed email verification and fixed web redirects                  |
+| `app/Http/Controllers/Api/SyncController.php`        | `POST /api/sync` entry point, rate limit, chunk reassembly         |
+| `app/Services/SyncService.php`                       | Feature keyed merge engine, last write wins, versioned pull        |
 | `app/Http/Middleware/EnsureAuthApiEnabled.php`       | Fail closed Auth API switch                                        |
 | `app/Services/AuthEmailService.php`                  | Queued verification and password recovery email                    |
 | `app/Services/AuthAuditLogger.php`                   | Structured account lifecycle audit events                          |
@@ -67,5 +69,6 @@ MCP servers: `Cloudflare Docs MCP` (recommended)
 - [Auth API](../docs/specs/backend/0002-auth-api/index.md)
 - [Production database](../docs/specs/_root/0003-production-database/index.md)
 - [Account data backup and recovery](../docs/specs/_root/0004-account-data-backup-recovery/index.md)
+- [Account data sync](../docs/specs/_root/0006-account-data-sync/index.md)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

@@ -6,12 +6,14 @@ This private workspace package provides portable task, Subtask, timer settings, 
 
 ## Key files
 
-| File           | Owns                                                        |
-| -------------- | ----------------------------------------------------------- |
-| `package.json` | Package exports, dependencies, and workspace commands       |
-| `src/tasks.ts` | Task and Subtask contracts, stores, and domain utilities    |
-| `src/timer.ts` | Timer settings types, defaults, validation, and store slice |
-| `src/utils.ts` | Timestamp and duration conversion helpers                   |
+| File                | Owns                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| `package.json`      | Package exports, dependencies, and workspace commands                                                     |
+| `src/tasks.ts`      | Task and Subtask contracts, stores, and domain utilities                                                  |
+| `src/timer.ts`      | Timer settings types, defaults, validation, and store slice                                               |
+| `src/utils.ts`      | Timestamp and duration conversion helpers                                                                 |
+| `src/sync-chunk.ts` | Shared sync chunk builder: UTF-8 byte length, SHA-256 hex, payload splitting, and chunk body construction |
+| `src/types/api.ts`  | API response envelope types shared by the web and app clients                                             |
 
 ## Commands
 
@@ -25,7 +27,7 @@ npm run test:shared
 
 ## Conventions
 
-- Import public code through `@elixer-focus/shared/tasks`, `@elixer-focus/shared/timer`, or `@elixer-focus/shared/utils`.
+- Import public code through `@elixer-focus/shared/tasks`, `@elixer-focus/shared/timer`, `@elixer-focus/shared/utils`, or `@elixer-focus/shared/types`.
 - Keep shared code free of React UI, browser APIs, Expo APIs, local storage, and app coordinators.
 - Let consuming apps supply ID and timestamp providers, and keep persistence and coordination in their adapters.
 - Keep shared Task, Subtask, and timer settings behavior in this package rather than redeclaring it in an app.

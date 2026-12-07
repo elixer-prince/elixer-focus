@@ -22,19 +22,33 @@ export const migrateSleepScheduleData = (
     state && typeof state === "object"
       ? (state as Partial<SleepScheduleData>)
       : null;
-  const settings =
+  const now = Date.now();
+  const settings = (
     saved && "settings" in saved
       ? saved.settings
-      : initialSleepScheduleData.settings;
+      : initialSleepScheduleData.settings
+  ) as SleepScheduleData["settings"];
+  settings.createdAt ??= now;
+  settings.updatedAt ??= now;
+
+  const stamp = <T extends { createdAt?: number; updatedAt?: number }>(
+    entity: T,
+  ): T => ({
+    ...entity,
+    createdAt: entity.createdAt ?? now,
+    updatedAt: entity.updatedAt ?? now,
+  });
 
   return {
-    settings: settings as SleepScheduleData["settings"],
-    actualRecords: Array.isArray(saved?.actualRecords)
+    settings,
+    actualRecords: (Array.isArray(saved?.actualRecords)
       ? saved.actualRecords
-      : [],
-    recoveryEntries: Array.isArray(saved?.recoveryEntries)
+      : []
+    ).map(stamp),
+    recoveryEntries: (Array.isArray(saved?.recoveryEntries)
       ? saved.recoveryEntries
-      : [],
+      : []
+    ).map(stamp),
   } as SleepScheduleStore;
 };
 
@@ -46,7 +60,7 @@ export const useSleepScheduleStore = create<SleepScheduleStore>()(
     })),
     createPersistOptions<SleepScheduleStore>({
       name: "sleep-schedule-storage",
-      version: 1,
+      version: 2,
       migrate: migrateSleepScheduleData,
     }),
   ),

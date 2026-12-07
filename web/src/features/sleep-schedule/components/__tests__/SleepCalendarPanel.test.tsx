@@ -142,7 +142,13 @@ describe("Sleep Calendar panel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Clear wake time" }));
     await waitFor(() => {
-      expect(useSleepScheduleStore.getState().actualRecords).toEqual([
+      expect(
+        useSleepScheduleStore
+          .getState()
+          .actualRecords.map(
+            ({ createdAt: _c, updatedAt: _u, ...rest }) => rest,
+          ),
+      ).toEqual([
         {
           id: "night-1",
           sleepDate: yesterday,

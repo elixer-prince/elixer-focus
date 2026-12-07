@@ -63,12 +63,15 @@ export const useMusicPlayerStore = create<MusicPlayerStore>()(
             return state;
           }
           const trimmedTitle = title?.trim();
+          const now = Date.now();
           const newSong: Song = {
             id: videoId,
             title: trimmedTitle || `Custom song`,
             src: `https://www.youtube.com/watch?v=${videoId}`,
             isRecommended: false,
             isCustom: true,
+            createdAt: now,
+            updatedAt: now,
           };
           return { songs: [...state.songs, newSong] };
         }),
@@ -93,7 +96,7 @@ export const useMusicPlayerStore = create<MusicPlayerStore>()(
     }),
     {
       name: "music-player-storage",
-      version: 10,
+      version: 11,
       storage: localStorageStorage,
       merge: (persistedState, currentState) => {
         const persisted = persistedState as Partial<MusicPlayerState>;
@@ -204,6 +207,18 @@ export const useMusicPlayerStore = create<MusicPlayerStore>()(
             persistedState.chosenSongId =
               uniqueSongs[0]?.id ?? defaultSongs[0].id;
           }
+        }
+        // Backfill sync timestamps on songs persisted before they existed
+        if (version < 11 && persistedState.songs) {
+          const now = Date.now();
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          persistedState.songs = (persistedState.songs as any[]).map(
+            (song) => ({
+              ...song,
+              createdAt: song.createdAt ?? now,
+              updatedAt: song.updatedAt ?? song.createdAt ?? now,
+            }),
+          ) as Song[];
         }
         return persistedState as MusicPlayerStore;
       },

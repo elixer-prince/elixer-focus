@@ -2,6 +2,8 @@ export type SleepScheduleSettings = {
   wakeTime: string | null;
   targetSleepDurationMinutes: number;
   bedTimeOverride: string | null;
+  createdAt?: number;
+  updatedAt?: number;
 };
 
 export type ActualSleepRecord = {
@@ -9,12 +11,16 @@ export type ActualSleepRecord = {
   sleepDate: string;
   bedAt: number;
   wakeAt: number | null;
+  createdAt?: number;
+  updatedAt?: number;
 };
 
 export type SleepEventMigrationRecovery = {
   id: string;
   legacyEvent: unknown;
   reason: "unmatchedWake" | "invalidEvent" | "duplicateSleepDate";
+  createdAt?: number;
+  updatedAt?: number;
 };
 
 export type SleepScheduleData = {
@@ -58,6 +64,8 @@ export const initialSleepScheduleData: SleepScheduleData = {
     wakeTime: null,
     targetSleepDurationMinutes: 480,
     bedTimeOverride: null,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
   },
   actualRecords: [],
   recoveryEntries: [],

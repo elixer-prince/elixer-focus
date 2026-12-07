@@ -15,6 +15,8 @@ export type RecurrenceSeries = {
   taskId: string;
   startDate: string;
   isActive: boolean;
+  createdAt?: number;
+  updatedAt?: number;
 };
 
 export type RecurrenceRuleSegment = {
@@ -33,6 +35,8 @@ export type RecurrenceRuleSegment = {
   durationMinutes?: number;
   endDate?: string;
   occurrenceCount?: number;
+  createdAt?: number;
+  updatedAt?: number;
 };
 
 export type RecurrenceRuleDraft = Omit<
@@ -54,6 +58,8 @@ export type ScheduledOccurrence = {
   isCompleted: boolean;
   completedAt?: number;
   isSkipped: boolean;
+  createdAt?: number;
+  updatedAt?: number;
 };
 
 export type CalendarData = {

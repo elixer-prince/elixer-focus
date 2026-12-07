@@ -5,6 +5,7 @@ import SettingsLink from "@/features/ui/navigation/Navbar/components/SettingsLin
 import LoginLink from "@/features/ui/navigation/Navbar/components/LoginLink";
 import AuthAccountAction from "@/features/ui/navigation/Navbar/components/AuthAccountAction";
 import NavLogo from "@/features/ui/navigation/NavLogo";
+import SyncStatusIndicator from "@/features/sync/components/SyncStatusIndicator";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
 const Navbar = () => {
@@ -27,7 +28,14 @@ const Navbar = () => {
 
           {/* Inner Right Container */}
           <div className="flex items-center gap-4">
-            {user ? <AuthAccountAction /> : <LoginLink />}
+            {user ? (
+              <>
+                <SyncStatusIndicator />
+                <AuthAccountAction />
+              </>
+            ) : (
+              <LoginLink />
+            )}
             <CurrentTime />
             <SettingsLink />
           </div>
