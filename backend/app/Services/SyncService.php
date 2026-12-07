@@ -277,7 +277,7 @@ class SyncService
         $serverTime = now();
         $version = DB::table('sync_versions')->insertGetId([
             'timestamp' => $serverTime->format('Y-m-d H:i:s.u'),
-        ]);
+        ], 'version');
 
         $state = $this->pull($userId, $versionTimestamp);
 
