@@ -381,6 +381,7 @@ class SyncService
         }
 
         $row['updated_at'] = $this->normalizeTs($updatedAt);
+        $row['user_id'] = $userId;
 
         if (array_key_exists('deleted_at', $row)) {
             $row['deleted_at'] = $row['deleted_at'] !== null ? $this->normalizeTs($row['deleted_at']) : null;
