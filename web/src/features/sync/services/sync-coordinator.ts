@@ -375,7 +375,7 @@ const enqueueDiffs = () => {
             clientId: generateId(),
             feature: adapter.key,
             op: "delete",
-            entity: { id, deletedAt: nowIso() },
+            entity: { id, deletedAt: new Date().toISOString() },
             // Deletes are idempotent by entity id, so no idempotencyKey is needed.
             queuedAt: Date.now(),
           });
