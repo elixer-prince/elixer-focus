@@ -21,6 +21,7 @@ Daily writing space: a Markdown entry per day, session stats, a focus time chart
 
 - Entries are keyed by a `yyyy-MM-dd` date string. Notes belong to a daily entry and carry a `noteType` of `quick` or `reflection`.
 - Reflection notes dedupe by `sessionId`, so resolving the same session twice updates rather than duplicates.
+- Notes and session reflections may include an optional emoji, persisted as `JournalNote` metadata.
 - The Markdown editor is `@atomic-editor/editor`, controlled through `markdownSource` and `onMarkdownChange`. Pass a `documentId` that changes with the date to force a remount when switching days.
 - The streak comes from `calculateFocusSessionStreak` over session history, anchored on today or yesterday.
 

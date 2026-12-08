@@ -200,6 +200,7 @@ describe("SessionReflection component", () => {
       true,
       null,
       [],
+      null,
     );
   });
 
@@ -221,6 +222,7 @@ describe("SessionReflection component", () => {
       false,
       null,
       [],
+      null,
     );
   });
 
@@ -326,6 +328,7 @@ describe("SessionReflection component", () => {
       true,
       null,
       [fakeImageDataUrl],
+      null,
     );
   });
 

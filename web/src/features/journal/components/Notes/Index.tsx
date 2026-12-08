@@ -10,7 +10,7 @@ import type { JournalNote } from "@/features/journal/types/journal";
 import type { CountdownSession } from "@/features/countdown-timer/types/session";
 import { Badge, Button, Input } from "@/components/ui";
 import { format } from "date-fns";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { MdClose, MdEdit } from "react-icons/md";
 
 type NotesSectionProps = {
@@ -44,10 +44,76 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editContent, setEditContent] = useState("");
+  const [editEmoji, setEditEmoji] = useState<string | null>(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [emojiPickerFor, setEmojiPickerFor] = useState<"edit" | "new" | null>(
+    null,
+  );
   const [editImageUrls, setEditImageUrls] = useState<string[]>([]);
   const [newImageUrls, setNewImageUrls] = useState<string[]>([]);
   const editImageInputRef = useRef<HTMLInputElement>(null);
   const newImageInputRef = useRef<HTMLInputElement>(null);
+  const emojiPickerRef = useRef<HTMLDivElement>(null);
+
+  const EMOJI_OPTIONS = [
+    "✨",
+    "🌟",
+    "💫",
+    "🌈",
+    "🌿",
+    "🎉",
+    "💡",
+    "🎨",
+    "📚",
+    "☕",
+    "🌙",
+    "🚀",
+    "😊",
+    "😄",
+    "😍",
+    "🤔",
+    "😎",
+    "🥳",
+    "👍",
+    "👏",
+    "🙏",
+    "💪",
+    "🔥",
+    "💯",
+    "🌱",
+    "🌻",
+    "🍀",
+    "⭐",
+    "💎",
+    "🎁",
+  ];
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        emojiPickerRef.current &&
+        !emojiPickerRef.current.contains(event.target as Node)
+      ) {
+        setShowEmojiPicker(false);
+        setEmojiPickerFor(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const openEmojiPicker = (target: "edit" | "new") => {
+    setEmojiPickerFor(target);
+    setShowEmojiPicker(true);
+  };
+
+  const selectEmoji = (emoji: string) => {
+    if (emojiPickerFor === "edit") {
+      setEditEmoji(emoji);
+    }
+    setShowEmojiPicker(false);
+    setEmojiPickerFor(null);
+  };
 
   const dateStr = format(selectedDate, "yyyy-MM-dd");
   const entry = entries.find((e) => e.date === dateStr);
@@ -110,6 +176,7 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
     setEditingNoteId(note.id);
     setEditTitle(note.title);
     setEditContent(note.content);
+    setEditEmoji(note.emoji ?? null);
     setEditImageUrls(note.imageUrls ?? []);
   };
 
@@ -118,10 +185,12 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
       updateNote(noteId, {
         title: editTitle.trim(),
         content: editContent.trim(),
+        emoji: editEmoji,
         imageUrls: editImageUrls,
       });
     }
     setEditingNoteId(null);
+    setEditEmoji(null);
   };
 
   const handleDeleteNote = (noteId: string) => {
@@ -315,6 +384,41 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
                   onChange={(e) => setEditContent(e.target.value)}
                   rows={3}
                 />
+                <div className="relative mb-3" ref={emojiPickerRef}>
+                  <button
+                    type="button"
+                    aria-label={`Select emoji ${editEmoji ? `current: ${editEmoji}` : "none"}`}
+                    onClick={() => openEmojiPicker("edit")}
+                    className="border-base-300 bg-base-100 hover:bg-base-200 flex h-10 w-10 items-center justify-center rounded-lg border transition-colors"
+                  >
+                    {editEmoji ? (
+                      <span className="text-xl">{editEmoji}</span>
+                    ) : (
+                      <span className="text-base-content/40 text-sm">😊</span>
+                    )}
+                  </button>
+                  {showEmojiPicker && emojiPickerFor === "edit" && (
+                    <div className="bg-base-100 border-base-300 absolute bottom-full left-0 z-50 mb-2 w-64 rounded-lg border p-2 shadow-lg">
+                      <div className="grid max-h-48 grid-cols-7 gap-1 overflow-y-auto">
+                        {EMOJI_OPTIONS.map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            aria-label={`Emoji ${emoji}`}
+                            onClick={() => selectEmoji(emoji)}
+                            className={`flex h-10 w-10 items-center justify-center rounded text-xl transition ${
+                              editEmoji === emoji
+                                ? "bg-primary/20"
+                                : "hover:bg-base-200"
+                            }`}
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
                 {(editImageUrls ?? []).length > 0 && (
                   <div className="mb-3 flex flex-wrap gap-2">
                     {(editImageUrls ?? []).map((imageUrl, index) => (
@@ -378,6 +482,9 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
                   <div className="flex-1">
                     <h4 className="text-base-content font-medium">
                       {note.mood && <span className="mr-2">{note.mood}</span>}
+                      {note.emoji && (
+                        <span className="mr-2 text-xl">{note.emoji}</span>
+                      )}
                       {note.title}
                     </h4>
                     <div className="mt-1 flex items-center gap-2">

@@ -664,6 +664,7 @@ describe("timer coordinator", () => {
       save: false,
       mood: null,
       imageUrls: [],
+      emoji: null,
     });
 
     expect(useSessionStore.getState().currentSessionType).toBe("Short Break");
@@ -701,6 +702,7 @@ describe("timer coordinator", () => {
       save: false,
       mood: null,
       imageUrls: [],
+      emoji: null,
     });
     expect(useCountdownTimerStore.getState().adaptiveBreakOverride).toBeCloseTo(
       200 / 60,
@@ -745,6 +747,7 @@ describe("timer coordinator", () => {
       save: false,
       mood: null,
       imageUrls: [],
+      emoji: null,
     });
 
     expect(useSessionStore.getState().currentSessionType).toBe("Short Break");
@@ -830,6 +833,7 @@ describe("timer coordinator", () => {
       save: false,
       mood: null,
       imageUrls: [],
+      emoji: null,
     });
 
     // 25 minute max plus 10 minutes overrun = 35 minutes actual focus.
