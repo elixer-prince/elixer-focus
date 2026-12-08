@@ -1,4 +1,4 @@
-# Verify: account data sync · spec 0006 · updated 2026-12-06
+# Verify: account data sync · spec 0006 · updated 2026-12-07
 
 _Steps derived from spec 0006 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
@@ -25,9 +25,15 @@ _Steps derived from spec 0006 acceptance criteria. `/check verify` runs these; `
 - [x] Contract test feeds every adapter's real `extract()` output through `POST /api/sync` and round trips losslessly → AC-28
 - [x] Guest local data survives sign up, sign in, and page reloads (wipe only on authenticated to guest) → AC-12, AC-25
 - [x] Create a task whose `dueAt` is in a non UTC timezone → `dueAt` round trips between epoch milliseconds and ISO → value sourcing (migration upload, pull)
+- [ ] Force an adapter's local persistence to fail while applying an incremental response. Confirm the old `lastSyncVersion` remains and a later pull returns the change again → AC-6
+- [ ] Return 429 with `Retry-After` longer than 60 seconds and confirm the client waits at least that long. Return a validation 4xx and confirm it fails fast; return a 5xx and confirm the migration retry policy → AC-25, AC-26
+- [ ] Update the profile singleton and confirm it is not tombstoned. Confirm it is removed only when the account is deleted → AC-13, AC-14
 
 ## Acceptance-criteria coverage
 
 - Backend covered: AC-1, AC-2, AC-5, AC-6, AC-7, AC-9, AC-14, AC-17, AC-19, AC-20, AC-21, AC-23, AC-26
 - Web slice covered: AC-3, AC-4, AC-6, AC-8, AC-10, AC-12, AC-21, AC-22, AC-24, AC-25
-- Not yet built (remaining milestones): AC-11, AC-13, AC-16, AC-18, AC-27 (mobile and full integration)
+- Mobile implementation is partial: the app registers tasks, subtasks, and timer settings only. Its outbox is persisted, but shared feature stores are memory only. Full mobile feature coverage and durable local entity storage remain unverified.
+- Remaining gaps: full mobile coverage for AC-1 and AC-11, durable offline entity storage for AC-8 and AC-12, account deletion behavior for AC-13, and a full round trip contract test for every mobile adapter under AC-28.
+- Newly clarified behavior still needs verification: cursor rollback after adapter persistence failure, transient migration retry rules, `Retry-After` precedence, and profile deletion handling.
+- Mobile 401 handling attempts credential based refresh in the active coordinator. No operating system background task is configured; verify AC-27 only for active foreground sync.

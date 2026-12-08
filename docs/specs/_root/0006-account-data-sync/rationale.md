@@ -4,9 +4,9 @@ Decision record for spec 0006. The build spec lives in [index.md](index.md).
 
 ## Context
 
-The web app and upcoming mobile app both store data locally today. Tasks, journal entries, calendar events, sleep schedule records, brain dump thoughts, timer settings, session history, profile details, and custom music songs all live in browser localStorage or Expo AsyncStorage. The shared user accounts spec (0005) established a common identity and Sanctum bearer token model across platforms. The backup and recovery spec (0004) proved a tested restore path before sync depends on the production database as the only copy.
+The web app persists feature data in browser localStorage. The Expo sync foundation stores credentials in SecureStore and its outbox in AsyncStorage, but the shared task, Subtask, and timer settings stores remain memory only; the other mobile feature adapters are absent. The shared user accounts spec (0005) established a common identity and Sanctum bearer token model across platforms. The backup and recovery spec (0004) proved a tested restore path before sync depends on the production database as the only copy.
 
-A user who starts as a guest on web, then on mobile, then signs in on both should not lose data. The server becomes the source of truth after first sign in. Each device pushes its local data on first sign in, the server merges with last write wins, and thereafter all devices sync incrementally. The sync endpoint uses the existing Sanctum token with new data:read and data:write abilities. The web client coordinates sync across tabs with a BroadcastChannel leader (like the timer coordinator). The mobile app mirrors the web architecture.
+A user who starts as a guest on web, then on mobile, then signs in on both should not lose data. The server becomes the source of truth after first sign in. Each device pushes its local data on first sign in, the server merges with last write wins, and thereafter all devices sync incrementally. The sync endpoint uses the existing Sanctum token with data:read and data:write abilities. The web client coordinates sync across tabs with a BroadcastChannel leader (like the timer coordinator). Mobile feature parity remains a target, not a completed implementation.
 
 ## Options considered
 
@@ -64,11 +64,19 @@ Use a library like Yjs or Automerge for automatic conflict free merging.
 
 ## Rationale
 
-The batch endpoint (Option 1) is the simplest approach that meets all requirements. It reuses the existing REST/Axios stack, the Sanctum token model from spec 0005, and the BroadcastChannel coordinator pattern from spec 0005. Client generated UUIDs and client timestamps for LWW work naturally with offline first because the client can create entities and assign timestamps without a server round trip. The five feature types already have well defined local store shapes (tasks, journal, calendar, sleep, brain dump, timer, session history, profile, music); a feature keyed payload lets each evolve independently. Chunking over 100 KB handles the occasional large payload (journal with images, many tasks) without complicating the common case. The timer coordinator pattern for cross tab leadership is already proven in production (spec 0005); reusing it for sync avoids a new coordination mechanism. Option 2 adds WebSocket infrastructure that the team does not yet operate and that behaves differently on mobile. Option 3 introduces CRDT complexity that is not needed for the stated last write wins requirement.
+The batch endpoint (Option 1) is the simplest approach that meets all requirements. It reuses the existing REST/Axios stack, the Sanctum token model from spec 0005, and the BroadcastChannel coordinator pattern from spec 0005. Client generated UUIDs and client timestamps for LWW work naturally with offline first because the client can create entities and assign timestamps without a server round trip. The feature types have well defined local store shapes (tasks, journal, calendar, sleep, brain dump, timer, session history, profile, music); a feature keyed payload lets each evolve independently. Chunking over 100 KiB handles the occasional large payload without complicating the common case. The timer coordinator pattern for cross tab leadership is already proven in production (spec 0005); reusing it for sync avoids a new coordination mechanism. Option 2 adds WebSocket infrastructure that the team does not yet operate and that behaves differently on mobile. Option 3 introduces CRDT complexity that is not needed for the stated last write wins requirement.
 
 ## Contract correction (2026-12-06)
 
 The first build derived the server schema from this spec's original data model sketch, which invented fields the shipped client types do not have (`rrule`/`title` on calendar series, `start_at`/`end_at` on occurrences, `sleep_at`/`wake_at` timestamps and `quality`/`notes` on sleep records, `is_archived` on brain dump thoughts, `duration_seconds`, `date`/`recovery_minutes` on sleep recovery entries, `is_recommended` handling on songs). `/check verify` proved every real payload fails: `sleepScheduleSettings` alone returns HTTP 500 (`NOT NULL constraint failed: sleep_schedule_settings.target_duration_minutes`), and calendar, sleep record, and session payloads fail the same way. The correction makes the client feature store shapes canonical (they are governed by their own specs: calendar 0007, sleep schedule 0008, brain dump 0009, tasks 0013 to 0015, journal 0003) and rebuilds the server schema and `SyncService` maps to match. It also adds the missing pieces the sketch glossed over: `createdAt`/`updatedAt` on every entity (several local types lack them and LWW plus incremental pull cannot work without them), ISO 8601 UTC serialization on pull (naive `Y-m-d H:i:s` parses as local time and shifts `dueAt` in non-UTC zones), a `sleepRecoveryEntries` web adapter, custom songs only for `musicSongs`, `last_mutation_id` instead of `is_archived`, `duration_in_seconds`, and epoch millisecond `bedAt`/`wakeAt` columns. AC-28 pins the contract with a round trip test so the two sides cannot drift again.
+
+## Cursor and client coverage correction (2026-12-07)
+
+The server uses client `updatedAt` for last write wins, but it uses its own `synced_at` timestamp to find changes after a sync version. This prevents a late offline write with an old client timestamp from being skipped by another device. The migration adds and backfills `synced_at` on each entity table, and `SyncService` stamps it on every accepted write. (basis: `2026_12_07_000000_add_synced_at_to_sync_tables.php`, `SyncService::applyEntity`, and `SyncService::pull`)
+
+The chunked request now carries each feature subset as raw `chunkJson` with a `chunkSha256` hash of those exact bytes. `payloadSha256` groups chunks and is not recomputed by the server. Spec 0007 owns the integrity contract. The migration gate in spec 0008 keeps `lastSyncVersion` at zero until the full migration succeeds, on both web and mobile. (basis: spec 0007, spec 0008, and the web and mobile sync coordinators)
+
+The Expo client has sync coordination, a persisted outbox, and adapters for tasks, subtasks, and timer settings. Its shared entity stores remain memory only, and the other mobile feature adapters are absent. The full mobile parity requirement remains open rather than being recast as complete. (basis: `app/services/sync/sync-registry.ts`, `app/services/sync/sync-store.ts`, and `app/services/shared-stores.ts`)
 
 ## References
 
@@ -78,7 +86,11 @@ The first build derived the server schema from this spec's original data model s
 - `docs/specs/_root/0004-account-data-backup-recovery/index.md`: backup gate before sync depends on Neon
 - `docs/specs/web/0005-idle-session-overrun/index.md`: timer coordinator BroadcastChannel pattern
 - `docs/specs/_root/0002-shared-code-package.md`: shared Task, Subtask, TimerSettings contracts
+- `docs/specs/_root/0007-chunked-sync-payload-integrity.md`: per chunk byte integrity and chunk request shape
+- `docs/specs/_root/0008-migration-gate-sync-version.md`: migration only while `lastSyncVersion` is zero
 - `web/src/features/countdown-timer/services/timer-coordinator.ts`: BroadcastChannel leader election reference implementation
+- `web/src/features/sync/services/sync-registry.ts` and `app/services/sync/sync-registry.ts`: current client adapter coverage
+- `backend/database/migrations/2026_12_07_000000_add_synced_at_to_sync_tables.php`: server cursor column and backfill
 - `backend/app/Http/Controllers/Api/AuthController.php`: token issuance with abilities
 
 **Practices & standards**:

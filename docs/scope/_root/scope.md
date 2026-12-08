@@ -18,7 +18,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 7   | Account data backup and recovery | Foundation  | done        |
 | 5   | Production web sign in           | Slice 1     | done        |
 | 8   | Shared user accounts             | Slice 2     | done        |
-| 6   | Account data sync                | Slice 3     | done        |
+| 6   | Account data sync                | Slice 3     | in-progress |
 
 ## Foundations
 
@@ -135,21 +135,21 @@ code in `backend/app/Http/Controllers/Api/AuthController.php`, `backend/app/Serv
 - [x] Review it (fresh model): `/check review shared user accounts`
 - [x] Document it: `/document shared user accounts`
 
-### 6. Account data sync · done · from spec 0016
+### 6. Account data sync · in-progress · from spec 0006
 
-Define Task, Subtask, journal, calendar, sleep schedule, brain dump, timer settings, session history, profile, and custom music song ownership and sync across web and mobile, including what happens to local data when a user signs in.
+Provide signed in sync for the supported data across web and mobile, including migration of local data. The backend and web sync are built; Expo has a sync foundation with task, Subtask, and timer adapters, while its entity stores remain in memory.
 
-**Done when:** signed in users can access their task and settings data across devices, and the pre account local data migration path is clear. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
+**Done when:** signed in users can migrate and sync all supported data between web and mobile, with durable mobile entity storage, sign out behavior, and the full cross device flow verified. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
 
 **Spec**: [0006](../../specs/_root/0006-account-data-sync/index.md)
 
-- [x] Design it (spec): `/architect account data sync` (from spec 0016)
+- [x] Design it (spec): `/architect account data sync`
 - [x] Build it: `/develop account data sync`
-  - [x] Backend: sync tables, endpoint, chunk handling, singleton upserts, serverTime, rate limiting, audit logging
-  - [x] Web: sync store, BroadcastChannel coordinator, outbox with idempotency, clock skew, migration, status UI
-  - [x] Mobile: mirror web architecture, background token refresh, migration, sign out wipe
-  - [x] Integration: full sync cycle, offline flush, chunked upload, singleton upsert, clock skew, BroadcastChannel, idempotency, migration retry
-  - [x] Contract rework: `/develop account data sync` (spec 0006 build plan step 0, wire shapes, client timestamps, AC-28 contract test)
+  - [x] Backend: sync tables, endpoint, wire contract, chunk handling, server cursor, singleton upserts, serverTime, rate limiting, and audit logging
+  - [x] Web: sync store, BroadcastChannel coordinator, persisted outbox, feature adapters, migration, status UI, and sign out wipe
+  - [x] Mobile foundation: SecureStore credentials, persisted outbox, foreground sync, and Task, Subtask, and timer adapters
+  - [ ] Mobile parity: durable entity storage, remaining feature adapters, full migration, and sign out wipe
+  - [ ] Integration: full web and mobile sync cycle and remaining spec 0006 verification gaps
 
 code in `backend/app/Http/Controllers/Api/SyncController.php`, `backend/app/Services/SyncService.php`, `backend/database/migrations/2026_12_06_000000_create_sync_tables.php`, `web/src/features/sync/`, and `app/services/sync/`.
 - [x] Verify it: `/check verify account data sync`

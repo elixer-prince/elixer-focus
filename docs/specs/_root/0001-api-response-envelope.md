@@ -5,11 +5,11 @@
 
 ## Summary
 
-Every API endpoint in this project will return JSON in the same predictable shape. The backend wraps all responses in a consistent envelope with `success`, `data`, and `message` fields. The frontend defines matching TypeScript types so every API call is fully typed. This eliminates guesswork about what a response looks like and makes error handling uniform across the app.
+Every API endpoint returns JSON in the same predictable shape. Laravel wraps responses with `success`, `data`, and `message` fields, and the shared package exports matching TypeScript types. The web client still has a local copy of those types, while the app imports them from the shared package.
 
 ## Context
 
-The backend is a fresh Laravel 12 scaffold with no API routes yet. The web app has an Axios client in `web/src/config/axios.ts` that reads raw `response.data.message` from error responses, but there is no typed API layer and no guarantee the backend will produce consistent shapes. Once the API foundation, auth API, and task sync API features start building endpoints, each controller could return JSON in a different structure. Without a standard, the frontend would need to handle multiple response shapes, error formats would be inconsistent, and pagination would vary by endpoint. This spec defines the one right way before any API endpoint is written.
+The Laravel API now uses an `ApiResponse` trait, and the web Axios client reads the standard error envelope. The web app defines its API response types in `web/src/types/api.ts`; the shared package exports the same types for cross workspace use, and mobile sync imports them there. The two definitions currently duplicate one another. Successful responses remain wrapped, so API services read the payload from the envelope rather than relying on the interceptor to unwrap it.
 
 ## Requirements
 
@@ -24,14 +24,14 @@ The backend is a fresh Laravel 12 scaffold with no API routes yet. The web app h
 - **AC-1**: Every successful API response includes `success: true`, a `data` field (object or array), and a `message` string.
 - **AC-2**: Every error response includes `success: false`, an `errors` object (for validation errors) or a `message` string, and an appropriate HTTP status code.
 - **AC-3**: List endpoints include pagination metadata in a `meta` object with `page`, `per_page`, `total`, and `last_page` fields.
-- **AC-4**: The frontend Axios interceptor extracts the envelope automatically so calling code receives the `data` payload directly on success.
-- **AC-5**: TypeScript types on the frontend mirror the envelope structure, providing full type safety for any endpoint.
+- **AC-4**: The frontend Axios interceptor rejects an envelope with `success: false` and leaves successful responses wrapped. Rejected errors preserve the typed `ApiErrorResponse` and HTTP status. API services read the payload from the response envelope's `data` field.
+- **AC-5**: The web and app TypeScript contracts mirror the envelope structure, providing type safety for API responses on both clients.
 
 ## Options considered
 
 ### Option 1: Standardized JSON envelope with backend helper and frontend types
 
-Every response wraps in a consistent structure. The backend provides a trait or macro for controllers to use. The frontend defines generic TypeScript interfaces and updates the Axios interceptor to unwrap success responses.
+Every response wraps in a consistent structure. The backend provides a trait for controllers to use, and the clients use generic TypeScript interfaces. The Axios interceptor rejects unsuccessful envelopes and leaves successful responses wrapped.
 
 **Pros**:
 
@@ -78,11 +78,11 @@ Use Laravel API Resource classes to shape responses on the backend. No frontend 
 
 **Chosen option**: Option 1: Standardized JSON envelope with backend helper and frontend types
 
-Define a consistent JSON envelope used by all API endpoints, backed by a Laravel trait on the backend and generic TypeScript types on the frontend.
+Define a consistent JSON envelope used by all API endpoints, backed by a Laravel trait and generic TypeScript types. The shared package exports the types; the web currently keeps a matching local copy.
 
 ## Rationale
 
-Option 1 is the only approach that gives both sides a contract. The backend helper ensures every controller produces the same shape without remembering to do it manually. The frontend types make the contract enforceable at compile time. Option 2 leaves the backend unconstrained, so frontend types are just hopeful documentation. Option 3 solves half the problem by shaping success responses but leaves errors and the frontend untyped. For a project about to build its first API endpoints, establishing the envelope now is cheap and prevents a messy retrofit later when endpoints already return inconsistent shapes.
+Option 1 is the only approach that gives both sides a contract. The backend helper ensures every controller produces the same shape without remembering to do it manually. The frontend types make the contract enforceable at compile time. Option 2 leaves the backend unconstrained, so frontend types are just hopeful documentation. Option 3 solves half the problem by shaping success responses but leaves errors and the frontend untyped. The shared type export gives both apps a common contract, while the web still has a duplicate local copy that should be consolidated.
 
 ## Standard definition
 
@@ -175,7 +175,7 @@ class TaskController extends Controller
 
 **Rollout**:
 
-- Enforce immediately for new code. All new API endpoints must use the trait. No existing API endpoints exist to migrate.
+- Enforce immediately for new code. All API endpoints use the trait; the existing endpoints have been migrated to the envelope.
 
 **Exceptions**:
 
@@ -183,10 +183,11 @@ class TaskController extends Controller
 
 ### Frontend (TypeScript)
 
-**Canonical pattern**: Generic interfaces in a shared types file, consumed by the Axios interceptor.
+**Canonical pattern**: The shared package exports the generic API envelope types. The web currently keeps an identical local copy for its Axios client, and mobile sync imports the shared export.
 
 ```typescript
-// web/src/types/api.ts
+// packages/shared/src/types/api.ts
+// The web currently mirrors these declarations in web/src/types/api.ts.
 
 export interface ApiResponse<T = unknown> {
   success: true;
@@ -213,16 +214,24 @@ export interface PaginatedResponse<T = unknown> {
 }
 ```
 
-The Axios interceptor unwraps the envelope on success:
+The Axios interceptor rejects unsuccessful envelopes and leaves successful ones wrapped:
 
 ```typescript
 // web/src/config/axios.ts (updated)
+
+import type { ApiErrorResponse } from "@/types/api";
+
+type ApiResponseError = Error & {
+  response: { status: number; data: ApiErrorResponse };
+};
 
 axiosClient.interceptors.response.use(
   (response) => {
     const envelope = response.data;
     if (envelope.success === false) {
-      return Promise.reject(new Error(envelope.message));
+      const apiError = new Error(envelope.message) as ApiResponseError;
+      apiError.response = { status: response.status, data: envelope };
+      return Promise.reject(apiError);
     }
     return response;
   },
@@ -233,7 +242,9 @@ axiosClient.interceptors.response.use(
 );
 ```
 
-API service methods use generics for type safety:
+The rejection preserves the envelope's `message` and `errors` fields and the HTTP status, so callers do not lose validation details.
+
+API service methods use generics for type safety and read the payload from the envelope:
 
 ```typescript
 // Example: web/src/services/tasks.ts
@@ -241,9 +252,9 @@ API service methods use generics for type safety:
 import axiosClient from "@/config/axios";
 import type { ApiResponse } from "@/types/api";
 
-export async function getTasks(): Promise<ApiResponse<Task[]>> {
-  const { data } = await axiosClient.get<ApiResponse<Task[]>>("/tasks");
-  return data;
+export async function getTasks(): Promise<Task[]> {
+  const response = await axiosClient.get<ApiResponse<Task[]>>("/tasks");
+  return response.data.data;
 }
 ```
 
@@ -259,7 +270,7 @@ export async function getTasks(): Promise<ApiResponse<Task[]>> {
 
 **Rollout**:
 
-- Enforce immediately for new code. The `web/src/types/api.ts` file is created as part of the API foundation feature. All new API services import from it.
+- The web Axios client and API services currently import the local mirror at `web/src/types/api.ts`. Mobile sync imports from `@elixer-focus/shared/types`.
 
 **Exceptions**:
 
@@ -282,12 +293,13 @@ export async function getTasks(): Promise<ApiResponse<Task[]>> {
 
 **Neutral**:
 
-- Existing Axios error interceptor in `web/src/config/axios.ts` already reads `error.response.data.message`, which aligns with the envelope. The interceptor will need a small update to handle the success envelope unwrapping.
+- The Axios interceptor in `web/src/config/axios.ts` rejects unsuccessful envelopes but does not unwrap successful responses. Services read `response.data.data` when they need the enclosed payload.
 - Laravel validation errors (422 responses) will be wrapped in the envelope's `errors` field, preserving Laravel's native field-level error format.
 
 ## Follow-up
 
-- [x] Create the `ApiResponse` trait and `web/src/types/api.ts` as part of the Laravel API foundation feature (scope item 1)
-- [x] Update the Axios interceptor in `web/src/config/axios.ts` to unwrap the success envelope
+- [x] Create the `ApiResponse` trait and the web API response types as part of the Laravel API foundation feature (scope item 1)
+- [x] Update the Axios interceptor in `web/src/config/axios.ts` to reject unsuccessful envelopes
+- [ ] Move web API response imports to `@elixer-focus/shared/types` and remove the duplicate web declarations so there is one TypeScript contract source
 - [ ] Consider a PHPStan or Laravel Pint rule to flag direct `response()->json()` calls in API controllers
 

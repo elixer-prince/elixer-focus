@@ -221,16 +221,16 @@ There is no `design.md` recording design system decisions, component inventory, 
 
 ### 21. API response types · done
 
-Define a consistent JSON response envelope so every API call returns the same shape. The Laravel backend provides an ApiResponse trait with success, error, and paginated methods. The frontend defines matching TypeScript types (ApiResponse<T>, ApiErrorResponse, PaginatedResponse<T>) and an Axios interceptor that unwraps the envelope automatically.
+Define a consistent JSON response envelope so every API call returns the same shape. The Laravel backend provides an ApiResponse trait with success, error, and paginated methods. The shared package and web app define matching TypeScript types (ApiResponse<T>, ApiErrorResponse, PaginatedResponse<T>). The Axios interceptor rejects unsuccessful envelopes and keeps successful responses wrapped.
 
-**Done when:** the ApiResponse trait exists, TypeScript types match the envelope, and the Axios interceptor normalizes responses.
+**Done when:** the ApiResponse trait exists, TypeScript types match the envelope, and the Axios interceptor rejects unsuccessful responses while preserving successful envelopes and typed error details. API services read payloads from the envelope's `data` field.
 
-code in `backend/app/Http/Controllers/ApiResponse.php`, `web/src/types/api.ts`, `web/src/config/axios.ts`
+code in `backend/app/Http/Controllers/ApiResponse.php`, `packages/shared/src/types/api.ts`, `web/src/types/api.ts`, and `web/src/config/axios.ts`
 
 - [x] Design it (spec): `/architect api response types`
 - [x] Build it: `/develop api response types`
 
-      Spec [0001](../specs/_root/0001-api-response-envelope.md)
+      Spec [0001](../../specs/_root/0001-api-response-envelope.md)
 
 ## Slice 1: core focus loop (MVP)
 
