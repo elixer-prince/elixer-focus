@@ -3,6 +3,8 @@ import {
   useReflectionDraft,
   useTrackedIntervals,
 } from "@/features/countdown-timer/stores/session-history-store";
+import { useTimerMode } from "@/features/countdown-timer/stores/session-store";
+import { getSessionTypeLabel } from "@/features/countdown-timer/utils/session-label";
 import {
   broadcastReflectionDraft,
   requestReflectionResolution,
@@ -26,6 +28,7 @@ const SessionReflection = ({
 }: SessionReflectionProps) => {
   const reflection = useReflectionDraft();
   const trackedIntervals = useTrackedIntervals();
+  const timerMode = useTimerMode();
   const [localReflection, setLocalReflection] = useState(reflection);
   const [localMood, setLocalMood] = useState<string | null>(null);
   const [localImages, setLocalImages] = useState<string[]>([]);
@@ -138,7 +141,7 @@ const SessionReflection = ({
           <p className="text-base-content/70 text-sm">
             You just completed a{" "}
             <span className="text-primary font-semibold">
-              {session.sessionType}
+              {getSessionTypeLabel(session.sessionType, timerMode)}
             </span>{" "}
             session.
           </p>
@@ -148,7 +151,7 @@ const SessionReflection = ({
           <div className="bg-base-200 mb-4 rounded-lg p-3" role="status">
             <p className="text-base-content/60 text-sm">
               {overrunInterval
-                ? `Overrun for ${session.sessionType}`
+                ? `Overrun for ${getSessionTypeLabel(session.sessionType, timerMode)}`
                 : "Time since session end"}
             </p>
             {!overrunInterval && (

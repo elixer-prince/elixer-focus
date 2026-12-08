@@ -1,4 +1,6 @@
 import type { CountdownSession } from "@/features/countdown-timer/types/session";
+import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
+import { getSessionTypeLabel } from "@/features/countdown-timer/utils/session-label";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const APP_NAME = "Elixer Focus";
@@ -62,14 +64,13 @@ const useNotification = () => {
       }
 
       try {
-        const notification = new Notification(
-          `${APP_NAME} — ${sessionType} ended`,
-          {
-            body: `Your ${sessionType.toLowerCase()} session has ended.`,
-            icon: "/favicon.png",
-            tag: "timer-ended",
-          },
-        );
+        const { timerMode } = useSessionStore.getState();
+        const label = getSessionTypeLabel(sessionType, timerMode);
+        const notification = new Notification(`${APP_NAME} — ${label} ended`, {
+          body: `Your ${label.toLowerCase()} session has ended.`,
+          icon: "/favicon.png",
+          tag: "timer-ended",
+        });
 
         let showed = false;
 
