@@ -11,6 +11,10 @@ vi.mock("@/features/countdown-timer/components/TimerDisplay/Index", () => ({
   default: () => <div data-testid="countdown-display">CountdownDisplay</div>,
 }));
 
+vi.mock("@/features/countdown-timer/components/CountdownEndTime", () => ({
+  default: () => <p data-testid="countdown-end-time">CountdownEndTime</p>,
+}));
+
 vi.mock("@/features/countdown-timer/components/ButtonControls/Index", () => ({
   default: () => <div data-testid="button-controls">ButtonControls</div>,
 }));
@@ -29,6 +33,7 @@ describe("CountdownTimerContainer", () => {
 
     expect(screen.getByTestId("countdown-header")).toBeInTheDocument();
     expect(screen.getByTestId("countdown-display")).toBeInTheDocument();
+    expect(screen.getByTestId("countdown-end-time")).toBeInTheDocument();
     expect(screen.getByTestId("button-controls")).toBeInTheDocument();
     expect(screen.getByTestId("notification-status")).toBeInTheDocument();
   });
@@ -50,6 +55,7 @@ describe("CountdownTimerContainer", () => {
     const section = screen.getByTestId("countdown-header").closest("section");
     const children = section?.children;
 
-    expect(children?.length).toBe(4);
+    expect(children?.length).toBe(5);
+    expect(children?.[2]).toHaveAttribute("data-testid", "countdown-end-time");
   });
 });

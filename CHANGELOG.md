@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New agent skill: `jest-react-testing` for Jest and React Testing Library conventions
 - New agent skill: `react-native-testing` for React Native Testing Library conventions
 - New agent skill: `javascript-testing-patterns` for JavaScript testing patterns and best practices
+- Countdown timer: show the estimated end time for running and paused sessions, refreshing the paused estimate as time passes
 - Backend authentication API with sign-up, sign-in, token refresh, and email verification (see spec 0002)
 - Brain dump: show saved thought count in section title (see spec 0009)
 - Music player: add lo-fi default songs and remove Linkin Park VOL 1
