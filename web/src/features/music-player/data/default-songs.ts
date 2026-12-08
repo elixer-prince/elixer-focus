@@ -12,6 +12,12 @@ const recommendedSongs: Array<Omit<Song, "createdAt" | "updatedAt">> = [
     isRecommended: true,
   },
   {
+    id: "dA--VFiTuDA",
+    title: "Ultra Focus Gamma Waves",
+    src: "https://www.youtube.com/watch?v=dA--VFiTuDA",
+    isRecommended: true,
+  },
+  {
     id: "sF80I-TQiW0",
     title: "90's Chill Lofi Playlist",
     src: "https://www.youtube.com/watch?v=sF80I-TQiW0",
@@ -51,12 +57,6 @@ const recommendedSongs: Array<Omit<Song, "createdAt" | "updatedAt">> = [
     id: "uX6jCay0c6I",
     title: "Deep Work Music",
     src: "https://www.youtube.com/watch?v=uX6jCay0c6I",
-    isRecommended: true,
-  },
-  {
-    id: "dA--VFiTuDA",
-    title: "Ultra Focus Gamma Waves",
-    src: "https://www.youtube.com/watch?v=dA--VFiTuDA",
     isRecommended: true,
   },
   {

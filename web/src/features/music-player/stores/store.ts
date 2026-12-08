@@ -126,8 +126,26 @@ export const useMusicPlayerStore = create<MusicPlayerStore>()(
           const missingDefaults = defaultSongs.filter((s) => !seen.has(s.id));
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const mergedSongs = [...filteredSongs, ...missingDefaults] as any;
+          // Reorder default songs to match default-songs.ts so reordering the
+          // defaults reaches users with persisted playlists. Custom songs keep
+          // their positions; the slots held by default songs are refilled in
+          // codebase order.
+          const defaultOrder = new Map(
+            defaultSongs.map((s, index) => [s.id, index]),
+          );
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          songs = mergedSongs as any;
+          const orderedDefaults = mergedSongs
+            .filter((song: { id: string }) => defaultOrder.has(song.id))
+            .sort(
+              (a: { id: string }, b: { id: string }) =>
+                (defaultOrder.get(a.id) ?? 0) - (defaultOrder.get(b.id) ?? 0),
+            );
+          let defaultIndex = 0;
+          const orderedSongs = mergedSongs.map((song: { id: string }) =>
+            defaultOrder.has(song.id) ? orderedDefaults[defaultIndex++] : song,
+          );
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          songs = orderedSongs as any;
           // Ensure chosenSongId is valid after filtering
           const mergedIds = new Set(
             mergedSongs.map((s: { id: string }) => s.id),
