@@ -194,11 +194,22 @@ class SyncController extends Controller
      */
     private function extractPayload(Request $request): array
     {
+        // Decode the raw body rather than the input bag: the global
+        // ConvertEmptyStringsToNull middleware rewrites "" to null, which
+        // would turn legitimate empty strings (e.g. journal content) into
+        // NOT NULL violations downstream. Sync entities must pass through
+        // verbatim.
+        $decoded = json_decode($request->getContent(), true);
+
+        if (! is_array($decoded)) {
+            return [];
+        }
+
         $payload = [];
 
         foreach (self::PAYLOAD_KEYS as $key) {
-            if ($request->has($key)) {
-                $payload[$key] = $request->input($key);
+            if (array_key_exists($key, $decoded)) {
+                $payload[$key] = $decoded[$key];
             }
         }
 

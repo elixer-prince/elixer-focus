@@ -82,6 +82,37 @@ class SyncApiTest extends TestCase
         ]);
     }
 
+    public function test_empty_string_entity_fields_are_not_converted_to_null(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->token($user);
+
+        $entryId = (string) Str::uuid();
+        $now = now()->toIso8601String();
+
+        // ConvertEmptyStringsToNull middleware rewrites "" to null in the
+        // input bag; the sync payload must be read from the raw body so
+        // NOT NULL columns like journal_entries.content still receive ''.
+        $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+            'journalEntries' => [
+                [
+                    'id' => $entryId,
+                    'date' => '2026-12-07',
+                    'content' => '',
+                    'createdAt' => $now,
+                    'updatedAt' => $now,
+                ],
+            ],
+        ])->assertOk();
+
+        $this->assertDatabaseHas('journal_entries', [
+            'id' => $entryId,
+            'user_id' => $user->id,
+            'content' => '',
+        ]);
+    }
+
     public function test_incremental_pull_returns_only_changes_since_last_version(): void
     {
         $user = User::factory()->create();
