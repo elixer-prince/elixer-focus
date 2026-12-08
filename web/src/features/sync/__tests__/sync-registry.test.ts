@@ -1,8 +1,16 @@
+import { readBrainDumpThoughts } from "@/features/brain-dump/services/brain-dump-coordinator";
+import {
+  setBrainDumpState,
+  useBrainDumpStore,
+} from "@/features/brain-dump/stores/brain-dump-store";
 import { useTasksStore } from "@/features/tasks/stores/tasks-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import { syncAdapters } from "@/features/sync/services/sync-registry";
 import type { Task } from "@elixer-focus/shared/tasks";
 
+const brainDumpAdapter = syncAdapters.find(
+  (adapter) => adapter.key === "brainDumpThoughts",
+)!;
 const tasksAdapter = syncAdapters.find((adapter) => adapter.key === "tasks")!;
 const timerSettingsAdapter = syncAdapters.find(
   (adapter) => adapter.key === "timerSettings",
@@ -21,7 +29,45 @@ const makeTask = (overrides: Partial<Task> = {}): Task => ({
 
 beforeEach(() => {
   localStorage.clear();
+  setBrainDumpState({
+    thoughts: [],
+    readStatus: "loading",
+    readError: null,
+    captureDraft: "",
+  });
   useTasksStore.setState({ tasks: [], taskHistory: [] });
+});
+
+describe("brain dump sync adapter", () => {
+  it("keeps synced thoughts when local storage is reloaded", () => {
+    localStorage.setItem(
+      "brain-dump-storage",
+      JSON.stringify({
+        state: { thoughts: [], captureDraft: "Draft in progress" },
+        version: 1,
+      }),
+    );
+    brainDumpAdapter.apply([
+      {
+        id: "thought-1",
+        content: "From server",
+        createdAt: "2026-12-06T00:00:00.000Z",
+        updatedAt: "2026-12-06T01:00:00.000Z",
+        lastMutationId: "create-1",
+      },
+    ]);
+
+    readBrainDumpThoughts();
+
+    expect(useBrainDumpStore.getState().thoughts).toMatchObject([
+      { id: "thought-1", content: "From server" },
+    ]);
+    expect(useBrainDumpStore.getState().captureDraft).toBe("Draft in progress");
+    expect(
+      JSON.parse(localStorage.getItem("brain-dump-storage")!).state
+        .captureDraft,
+    ).toBe("Draft in progress");
+  });
 });
 
 describe("tasks sync adapter", () => {

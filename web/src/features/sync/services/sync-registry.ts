@@ -3,10 +3,8 @@ import { useSubtasksStore } from "@/features/tasks/stores/subtasks-store";
 import { useJournalStore } from "@/features/journal/stores/journal-store";
 import { useCalendarStore } from "@/features/calendar/stores/calendar-store";
 import { useSleepScheduleStore } from "@/features/sleep-schedule/stores/sleep-schedule-store";
-import {
-  useBrainDumpStore,
-  setBrainDumpState,
-} from "@/features/brain-dump/stores/brain-dump-store";
+import { useBrainDumpStore } from "@/features/brain-dump/stores/brain-dump-store";
+import { applySyncedBrainDumpThoughts } from "@/features/brain-dump/services/brain-dump-coordinator";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
 import { useProfileStore } from "@/features/profile/stores/profile-store";
@@ -617,7 +615,7 @@ const brainDumpThoughtsAdapter: FeatureAdapter = {
       entities,
       entityToBrainDumpThought,
     );
-    setBrainDumpState({ thoughts });
+    applySyncedBrainDumpThoughts(thoughts);
   },
   subscribe: (listener) => useBrainDumpStore.subscribe(listener),
 };
