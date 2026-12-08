@@ -1,7 +1,7 @@
 # 0006. Account data sync
 
 **Date**: 2026-12-06
-**Status**: Accepted
+**Status**: In Progress
 
 ## Summary
 

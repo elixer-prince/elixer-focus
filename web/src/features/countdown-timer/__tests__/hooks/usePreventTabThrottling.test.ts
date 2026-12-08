@@ -15,12 +15,14 @@ const mocks = vi.hoisted(() => ({
   },
   useTimerRunning: false,
   useTimerPaused: false,
+  useRemainingTimeInSeconds: 60,
   audioContextCreated: false,
 }));
 
 vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
   useTimerRunning: () => mocks.useTimerRunning,
   useTimerPaused: () => mocks.useTimerPaused,
+  useRemainingTimeInSeconds: () => mocks.useRemainingTimeInSeconds,
 }));
 
 // Mock Web Audio API with a class that acts as a constructor
@@ -51,6 +53,7 @@ describe("usePreventTabThrottling", () => {
     vi.clearAllMocks();
     mocks.useTimerRunning = false;
     mocks.useTimerPaused = false;
+    mocks.useRemainingTimeInSeconds = 60;
     mocks.audioContextCreated = false;
     mocks.oscillator.frequency.value = 0;
     mocks.gainNode.gain.value = 0;
@@ -122,6 +125,20 @@ describe("usePreventTabThrottling", () => {
     expect(mocks.oscillator.stop).toHaveBeenCalled();
     expect(mocks.oscillator.disconnect).toHaveBeenCalled();
     expect(mocks.gainNode.disconnect).toHaveBeenCalled();
+  });
+
+  it("should stop audio when the timer reaches zero while still running", () => {
+    mocks.useTimerRunning = true;
+
+    const { rerender } = renderHook(() => usePreventTabThrottling());
+
+    expect(mocks.oscillator.start).toHaveBeenCalled();
+
+    mocks.useRemainingTimeInSeconds = 0;
+    rerender();
+
+    expect(mocks.oscillator.stop).toHaveBeenCalled();
+    expect(mocks.audioContextCreated).toBe(true);
   });
 
   it("should clean up on unmount", () => {
