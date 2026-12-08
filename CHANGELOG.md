@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sync: prevent wiped local data from overwriting account data on the next sign in. Cleared profile and timer settings now carry epoch timestamps so they lose last write wins, the profile reset no longer stamps a fresh update time, and the sign out wipe fully clears tracked time intervals
 - Sync: stop the sync coordinator before wiping stores on session invalidation so cleared data is not queued as deletes that would remove the account's synced data on the next sign in
 - Music player: publish the YouTube player instance only after it is ready so controls cannot call player methods before they exist
+- Sync: fix a server error that rolled back the whole sync batch when an entity carried an empty string field, such as a blank journal entry. Laravel's empty string middleware rewrote the value to null before the controller saw it, so the endpoint now reads the raw request body instead (see spec 0006)
 
 ### Security
 

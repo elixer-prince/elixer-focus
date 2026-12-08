@@ -50,6 +50,7 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - `backup:database` uses the dedicated direct `DB_BACKUP_URL`; restore credentials and `DB_RESTORE_URL` are temporary operator inputs, not persistent scheduled service variables.
 - Render deploys do not run migrations; the Dockerfile only installs dependencies. After merging a migration, check `php artisan migrate:status --database=pgsql_migrations` and apply pending ones with `php artisan migrate --database=pgsql_migrations --force` using `DB_MIGRATION_URL` (the Neon direct URL) before the feature goes live, or requests fail on missing relations.
 - On PostgreSQL, `insertGetId` compiles to `returning "id"`; tables whose key column is not `id` (for example `sync_versions.version`) must pass the column name as the second argument. SQLite tests cannot catch this grammar difference; `tests/Feature/SyncPostgresIntegrationTest.php` covers the sync path when `SYNC_PGSQL_TEST_URL` points at a disposable database.
+- `SyncController` decodes the sync payload from the raw request body (`$request->getContent()`), not the input bag: the global `ConvertEmptyStringsToNull` middleware rewrites `""` to `null`, which violates NOT NULL columns such as `journal_entries.content`. Service-level `SyncService` tests bypass middleware, so only HTTP feature tests (for example `SyncApiTest`) cover this path.
 - `composer test` clears Laravel's configuration before running the PHPUnit suite.
 
 ## Agent skills
