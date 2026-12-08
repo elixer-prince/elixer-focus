@@ -246,6 +246,113 @@ class SyncApiTest extends TestCase
         ]);
     }
 
+    public function test_theme_initial_sync_seeds_once_and_returns_existing_theme_past_cursor(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->token($user);
+        $createdAt = now()->toIso8601String();
+        $firstUpdatedAt = now()->toIso8601String();
+
+        $firstResponse = $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+            'themeSettings' => [[
+                'theme' => 'cupcake',
+                'createdAt' => $createdAt,
+                'updatedAt' => $firstUpdatedAt,
+                'initialSync' => true,
+            ]],
+        ])->assertOk();
+
+        $this->assertSame('cupcake', $firstResponse->json('data.themeSettings.theme'));
+        $this->assertDatabaseHas('theme_settings', [
+            'user_id' => $user->id,
+            'theme' => 'cupcake',
+        ]);
+
+        $cursorVersion = DB::table('sync_versions')->insertGetId([
+            'timestamp' => Carbon::parse($firstResponse->json('data.serverTime'))
+                ->addMinute()
+                ->format('Y-m-d H:i:s.u'),
+        ], 'version');
+
+        $reconcileResponse = $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => $cursorVersion,
+            'themeSettings' => [[
+                'theme' => 'forest',
+                'createdAt' => $createdAt,
+                'updatedAt' => Carbon::parse($firstUpdatedAt)->addSeconds(5)->toIso8601String(),
+                'initialSync' => true,
+            ]],
+        ])->assertOk();
+
+        $this->assertSame('cupcake', $reconcileResponse->json('data.themeSettings.theme'));
+        $this->assertDatabaseHas('theme_settings', [
+            'user_id' => $user->id,
+            'theme' => 'cupcake',
+        ]);
+
+        $normalUpdate = $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => $reconcileResponse->json('data.serverVersion'),
+            'themeSettings' => [[
+                'theme' => 'forest',
+                'createdAt' => $createdAt,
+                'updatedAt' => Carbon::parse($firstUpdatedAt)->addSeconds(10)->toIso8601String(),
+            ]],
+        ])->assertOk();
+
+        $this->assertSame('forest', $normalUpdate->json('data.themeSettings.theme'));
+    }
+
+    public function test_theme_sync_rejects_malformed_values_without_creating_a_row(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->token($user);
+        $now = now()->toIso8601String();
+
+        $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+            'themeSettings' => [[
+                'theme' => '',
+                'createdAt' => $now,
+                'updatedAt' => $now,
+                'initialSync' => true,
+            ]],
+        ])->assertUnprocessable();
+
+        $this->assertDatabaseCount('theme_settings', 0);
+    }
+
+    public function test_theme_settings_are_isolated_and_removed_with_the_account(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $token = $this->token($user);
+        $otherToken = $this->token($otherUser);
+        $now = now()->toIso8601String();
+
+        $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+            'themeSettings' => [[
+                'theme' => 'forest',
+                'createdAt' => $now,
+                'updatedAt' => $now,
+                'initialSync' => true,
+            ]],
+        ])->assertOk();
+
+        Auth::forgetGuards();
+        $otherAccountResponse = $this->withToken($otherToken)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+        ])->assertOk();
+
+        $this->assertNull($otherAccountResponse->json('data.themeSettings'));
+        $this->assertDatabaseCount('theme_settings', 1);
+
+        $user->delete();
+
+        $this->assertDatabaseMissing('theme_settings', ['user_id' => $user->id]);
+    }
+
     public function test_active_timer_singleton_round_trips_and_is_isolated_by_user(): void
     {
         $user = User::factory()->create();

@@ -17,6 +17,7 @@ import { useSessionHistoryStore } from "@/features/countdown-timer/stores/sessio
 import { useProfileStore } from "@/features/profile/stores/profile-store";
 import { useMusicPlayerStore } from "@/features/music-player/stores/store";
 import { syncAdapters } from "@/features/sync/services/sync-registry";
+import { useThemeStore } from "@/stores/theme";
 
 const FIXTURE_PATH = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -360,6 +361,17 @@ const seedStores = () => {
       },
     ],
   });
+
+  useThemeStore.setState({
+    currentTheme: "forest",
+    createdAt: T0,
+    updatedAt: T1,
+    themeSyncInitialized: true,
+    themeSyncRequestStarted: false,
+    themeSyncRequestInFlight: false,
+    themeSelectionChangedDuringSync: false,
+    themeSyncNeedsPush: false,
+  });
 };
 
 const extractPayload = () => {
@@ -378,7 +390,23 @@ describe("sync wire contract fixture", () => {
     expect(Object.keys(payload).sort()).toEqual(
       syncAdapters.map((adapter) => adapter.key).sort(),
     );
-    expect(Object.keys(payload)).toHaveLength(17);
+    expect(Object.keys(payload)).toHaveLength(18);
+  });
+
+  it("extracts theme settings as a singleton without an id", () => {
+    const payload = extractPayload();
+    const themeSettings = payload.themeSettings as Array<
+      Record<string, unknown>
+    >;
+
+    expect(themeSettings).toHaveLength(1);
+    expect(themeSettings[0]).toMatchObject({
+      theme: "forest",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-02T00:00:00.000Z",
+    });
+    expect(themeSettings[0]).not.toHaveProperty("id");
+    expect(themeSettings[0]).not.toHaveProperty("initialSync");
   });
 
   it("stamps createdAt and updatedAt on every extracted entity", () => {

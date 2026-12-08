@@ -222,6 +222,15 @@ class SyncService
             ],
             'timestamps' => ['created_at', 'updated_at'],
         ],
+        'themeSettings' => [
+            'table' => 'theme_settings',
+            'singleton' => true,
+            'initial_insert_only' => true,
+            'map' => [
+                'theme' => 'theme', 'createdAt' => 'created_at', 'updatedAt' => 'updated_at',
+            ],
+            'timestamps' => ['created_at', 'updated_at'],
+        ],
         'musicSongs' => [
             'table' => 'music_songs',
             // Synced songs are always custom (is_custom = true); recommended
@@ -294,6 +303,13 @@ class SyncService
         ], 'version');
 
         $state = $this->pull($userId, $versionTimestamp);
+        if ($this->hasInitialThemeSync($payload['themeSettings'] ?? null)) {
+            $feature = self::FEATURES['themeSettings'];
+            $row = DB::table($feature['table'])->where('user_id', $userId)->first();
+            $state['themeSettings'] = $row
+                ? $this->rowToEntity($feature, (array) $row)
+                : null;
+        }
 
         return [
             'serverVersion' => (int) $version,
@@ -322,6 +338,13 @@ class SyncService
         $lookup = $singleton
             ? DB::table($table)->where('user_id', $userId)->first()
             : DB::table($table)->where('user_id', $userId)->where('id', $entity['id'] ?? null)->first();
+
+        $initialInsertOnly = ($feature['initial_insert_only'] ?? false)
+            && filter_var($entity['initialSync'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        if ($initialInsertOnly && $lookup) {
+            return;
+        }
 
         // A deletion for an entity the server has never seen is a no-op.
         // Inserting the tombstone would violate NOT NULL columns and fail
@@ -417,7 +440,32 @@ class SyncService
             unset($row['id']);
         }
 
+        if ($initialInsertOnly) {
+            DB::table($table)->insertOrIgnore($row);
+
+            return;
+        }
+
         DB::table($table)->insert($row);
+    }
+
+    private function hasInitialThemeSync(mixed $entities): bool
+    {
+        if (! is_array($entities)) {
+            return false;
+        }
+
+        if (array_key_exists('initialSync', $entities)) {
+            return filter_var($entities['initialSync'], FILTER_VALIDATE_BOOLEAN);
+        }
+
+        foreach ($entities as $entity) {
+            if (is_array($entity) && filter_var($entity['initialSync'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

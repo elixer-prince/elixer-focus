@@ -88,6 +88,62 @@ Remote snapshots pass through the existing timer coordinator rather than writing
 
 The countdown sync is web only. Guest timers stay local, mobile timer settings remain separate, mobile countdown UI stays deferred, and notifications and reflection UI state remain local to each web session. (basis: `web/src/features/countdown-timer/services/timer-coordinator.ts`, `web/src/features/sync/services/sync-coordinator.ts`, `web/src/features/sync/services/sync-registry.ts`, and the active timer requirements in [index.md](index.md))
 
+## Theme sync extension (2026-12-08)
+
+### Context
+
+The web theme store persists a selected theme name, but it has no client timestamp and no sync adapter. The theme registry already provides the supported values. The web coordinator sends every adapter snapshot during first sign in, but an account that has already completed migration only sends later outbox changes. Therefore, a new theme adapter must initialize existing accounts as well as new accounts, without treating a browser default as a newer choice than an existing account preference. (basis: `web/src/stores/theme.ts`, `web/src/config/themes.ts`, `web/src/features/sync/services/sync-coordinator.ts`, and `web/src/features/sync/services/sync-registry.ts`)
+
+### Options considered
+
+#### Option 1: Add a theme settings singleton to the existing sync endpoint (chosen)
+
+Store one `theme_settings` row per account and add a `themeSettings` adapter to the current web sync flow. A request only `initialSync` marker lets the server insert the local value only when the account has no saved theme. (basis: existing sync registry and account keyed singleton patterns)
+
+**Pros**:
+
+- Reuses account ownership, authorization, offline outbox, pull cursor, and conflict handling already operated by the project
+- Keeps theme preference separate from profile data and gives each browser the same account value
+- An insert only initialization rule protects an existing account theme from an unmodified local default
+
+**Cons**:
+
+- Adds a table, a persisted browser marker, and a small theme specific branch in the sync service
+- Theme sync remains web only until the Expo app has a theme feature
+
+#### Option 2: Add the theme field to the profile singleton
+
+Reuse the existing profile row and adapter by adding a theme field to profile data. (basis: `profiles` singleton in `SyncService` and the profile adapter)
+
+**Pros**:
+
+- Avoids a new server table
+- Keeps account preferences in one existing record
+
+**Cons**:
+
+- Couples an appearance preference to display name and bio updates, so stale profile writes can affect theme state
+- Requires profile store and adapter changes even though the theme store owns the value today
+
+#### Option 3: Keep theme local or add a separate theme endpoint
+
+Leave theme selection in local storage, or add a dedicated endpoint and its own reconciliation behavior. (basis: the current local theme store and existing `POST /api/sync` boundary)
+
+**Pros**:
+
+- Local storage needs no server migration, while a dedicated endpoint could isolate the setting from general sync payloads
+
+**Cons**:
+
+- Local only behavior does not meet the cross browser requirement
+- A separate endpoint duplicates authentication, retry, polling, and conflict handling already provided by account sync
+
+### Rationale
+
+Option 1 reuses the service that already handles cross device account state and leaves the theme store as the owner of the selected value. A separate table avoids coupling theme edits to profile edits. The current theme store has no timestamp, and browsers with a nonzero sync cursor do not rerun full migration. A persisted `themeSyncInitialized` marker plus a request only `initialSync` flag handles both cases: the server returns an existing account theme directly even when its `synced_at` is older than the browser cursor, or creates one from the first browser when none exists. Legacy local values receive migration timestamps, and later user selections update `updatedAt`. The unique `user_id` key makes concurrent first writes safe when the server inserts only if absent. The web registry remains the source of valid theme names, while the backend checks the input shape without maintaining a duplicate theme catalog. (basis: account sync spec 0006, `SyncService::applyEntity`, the sync coordinator, and Postgres unique key and atomic insert practices)
+
+A theme selection made after the initial request starts is a newer user action, not an unmodified local default. The browser applies the account response first, then restores that selection and sends it as a regular update, with the existing server time offset ensuring it wins last write wins. This adds a brief possible theme transition during first sync but avoids silently losing an explicit user choice. (basis: AC-21, AC-40, and offline outbox durability)
+
 ## References
 
 **Project sources** (verifiable, in this repo):
@@ -100,6 +156,10 @@ The countdown sync is web only. Guest timers stay local, mobile timer settings r
 - `docs/specs/_root/0008-migration-gate-sync-version.md`: migration only while `lastSyncVersion` is zero
 - `web/src/features/countdown-timer/services/timer-coordinator.ts`: BroadcastChannel leader election reference implementation
 - `web/src/features/sync/services/sync-registry.ts` and `app/services/sync/sync-registry.ts`: current client adapter coverage
+- `web/src/features/sync/services/sync-coordinator.ts`: initial migration and incremental outbox behavior
+- `web/src/stores/theme.ts` and `web/src/config/themes.ts`: selected theme persistence and supported theme registry
+- `web/src/features/settings/theme/AGENTS.md` and `web/src/features/sync/AGENTS.md`: theme and sync area conventions
+- `backend/app/Services/SyncService.php`: server feature mapping and singleton upsert behavior
 - `backend/database/migrations/2026_12_07_000000_add_synced_at_to_sync_tables.php`: server cursor column and backfill
 - `backend/app/Http/Controllers/Api/AuthController.php`: token issuance with abilities
 
@@ -110,6 +170,8 @@ The countdown sync is web only. Guest timers stay local, mobile timer settings r
 - Exponential backoff for offline queue retry
 - Idempotent upsert by client generated UUID
 - Per user rate limiting on authenticated endpoints
+- Additive migrations for live schemas, unique keys for singleton ownership, and insert only initialization for first writes
+- Validate request shape at the API boundary, and keep the supported theme catalog in its existing client registry
 
 **Links** (web verified only, `sources+links` level only):
 - none verified

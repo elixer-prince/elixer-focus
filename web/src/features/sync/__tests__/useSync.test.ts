@@ -31,6 +31,7 @@ import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countd
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
 import { useSleepScheduleStore } from "@/features/sleep-schedule/stores/sleep-schedule-store";
+import { DEFAULT_THEME, useThemeStore } from "@/stores/theme";
 
 const baseTask = {
   id: "task-1",
@@ -48,6 +49,16 @@ beforeEach(() => {
   mockStartSyncCoordinator.mockReturnValue(mockStop);
   useSyncStore.getState().reset();
   useTasksStore.setState({ tasks: [], taskHistory: [] });
+  useThemeStore.setState({
+    currentTheme: DEFAULT_THEME,
+    createdAt: 0,
+    updatedAt: 0,
+    themeSyncInitialized: false,
+    themeSyncRequestStarted: false,
+    themeSyncRequestInFlight: false,
+    themeSelectionChangedDuringSync: false,
+    themeSyncNeedsPush: false,
+  });
 });
 
 afterEach(() => {
@@ -105,6 +116,16 @@ describe("useSync", () => {
   it("AC-12: wipes synced local data on sign out (authenticated to guest)", () => {
     vi.useFakeTimers();
     useTasksStore.setState({ tasks: [baseTask], taskHistory: [] });
+    useThemeStore.setState({
+      currentTheme: "forest",
+      createdAt: 10,
+      updatedAt: 20,
+      themeSyncInitialized: true,
+      themeSyncRequestStarted: true,
+      themeSyncRequestInFlight: true,
+      themeSelectionChangedDuringSync: true,
+      themeSyncNeedsPush: true,
+    });
     useSessionStore.setState({
       currentSessionType: "Short Break",
       currentSessionCount: 3,
@@ -149,6 +170,16 @@ describe("useSync", () => {
     expect(useSyncStore.getState().outbox).toEqual([]);
     expect(useSyncStore.getState().lastSyncVersion).toBe(0);
     expect(useCountdownTimerStore.getState().activeTimerSnapshot).toBeNull();
+    expect(useThemeStore.getState()).toMatchObject({
+      currentTheme: DEFAULT_THEME,
+      createdAt: 0,
+      updatedAt: 0,
+      themeSyncInitialized: false,
+      themeSyncRequestStarted: false,
+      themeSyncRequestInFlight: false,
+      themeSelectionChangedDuringSync: false,
+      themeSyncNeedsPush: false,
+    });
     expect(useCountdownTimerStore.getState().timerRunning).toBe(true);
     expect(useSessionStore.getState()).toMatchObject({
       currentSessionType: "Short Break",

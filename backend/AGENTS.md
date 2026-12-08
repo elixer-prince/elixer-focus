@@ -55,6 +55,7 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - `SyncController` decodes the sync payload from the raw request body (`$request->getContent()`), not the input bag: the global `ConvertEmptyStringsToNull` middleware rewrites `""` to `null`, which violates NOT NULL columns such as `journal_entries.content`. Service-level `SyncService` tests bypass middleware, so only HTTP feature tests (for example `SyncApiTest`) cover this path.
 - Incremental sync pull is a server stamped change feed: `SyncService` sets `synced_at` on every upsert and `pull()` filters `synced_at > versionTimestamp`. `updated_at`/`deleted_at` stay client owned for last write wins; never filter pull on them, or rows written after a client's cursor with an older client timestamp (late offline flushes, first sign in migration) become invisible to every other device.
 - Active countdown state uses the user owned `active_timers` singleton under the `activeTimer` wire key. Keep it separate from timer settings and history; its field map and state constraints are defined in spec 0006.
+- `theme_settings` is a per user singleton. Requests carrying `initialSync` return an existing row regardless of the pull cursor and insert the local theme only when no row exists; the `user_id` primary key handles concurrent initialization and account deletion cascades.
 - `composer test` clears Laravel's configuration before running the PHPUnit suite.
 
 ## Agent skills

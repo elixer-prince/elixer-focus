@@ -7,6 +7,7 @@ import { useTasksStore } from "@/features/tasks/stores/tasks-store";
 import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import { syncAdapters } from "@/features/sync/services/sync-registry";
+import { DEFAULT_THEME, useThemeStore } from "@/stores/theme";
 import type { Task } from "@elixer-focus/shared/tasks";
 
 const brainDumpAdapter = syncAdapters.find(
@@ -18,6 +19,9 @@ const timerSettingsAdapter = syncAdapters.find(
 )!;
 const activeTimerAdapter = syncAdapters.find(
   (adapter) => adapter.key === "activeTimer",
+)!;
+const themeSettingsAdapter = syncAdapters.find(
+  (adapter) => adapter.key === "themeSettings",
 )!;
 
 const ACTIVE_TIMER = {
@@ -58,6 +62,16 @@ beforeEach(() => {
   });
   useTasksStore.setState({ tasks: [], taskHistory: [] });
   useCountdownTimerStore.setState({ activeTimerSnapshot: null });
+  useThemeStore.setState({
+    currentTheme: DEFAULT_THEME,
+    createdAt: 0,
+    updatedAt: 0,
+    themeSyncInitialized: false,
+    themeSyncRequestStarted: false,
+    themeSyncRequestInFlight: false,
+    themeSelectionChangedDuringSync: false,
+    themeSyncNeedsPush: false,
+  });
 });
 
 describe("brain dump sync adapter", () => {
@@ -235,5 +249,94 @@ describe("active timer sync adapter", () => {
       ACTIVE_TIMER,
     );
     expect(activeTimerAdapter.extract()).toEqual([ACTIVE_TIMER]);
+  });
+});
+
+describe("theme settings sync adapter", () => {
+  it("extracts the selected theme as a timestamped singleton", () => {
+    useThemeStore.setState({
+      currentTheme: "forest",
+      createdAt: Date.parse("2026-12-06T00:00:00.000Z"),
+      updatedAt: Date.parse("2026-12-06T01:00:00.000Z"),
+    });
+
+    expect(themeSettingsAdapter.singleton).toBe(true);
+    expect(themeSettingsAdapter.extract()).toEqual([
+      {
+        theme: "forest",
+        createdAt: "2026-12-06T00:00:00.000Z",
+        updatedAt: "2026-12-06T01:00:00.000Z",
+      },
+    ]);
+  });
+
+  it("applies a supported account theme and preserves its timestamps", () => {
+    themeSettingsAdapter.apply([
+      {
+        theme: "forest",
+        createdAt: "2026-12-06T00:00:00.000Z",
+        updatedAt: "2026-12-06T02:00:00.000Z",
+      },
+    ]);
+
+    expect(useThemeStore.getState()).toMatchObject({
+      currentTheme: "forest",
+      createdAt: Date.parse("2026-12-06T00:00:00.000Z"),
+      updatedAt: Date.parse("2026-12-06T02:00:00.000Z"),
+      themeSyncInitialized: true,
+    });
+    expect(themeSettingsAdapter.extract()[0].updatedAt).toBe(
+      "2026-12-06T02:00:00.000Z",
+    );
+  });
+
+  it("preserves a local theme selection made during initial sync with a later timestamp", () => {
+    useThemeStore.setState({
+      currentTheme: "forest",
+      createdAt: 1_000,
+      updatedAt: 3_000,
+      themeSyncRequestStarted: true,
+      themeSyncRequestInFlight: true,
+      themeSelectionChangedDuringSync: true,
+    });
+
+    themeSettingsAdapter.apply(
+      [
+        {
+          theme: DEFAULT_THEME,
+          createdAt: "1970-01-01T00:00:01.000Z",
+          updatedAt: "1970-01-01T00:00:05.000Z",
+        },
+      ],
+      { clockOffsetMs: 1_000 },
+    );
+
+    expect(useThemeStore.getState()).toMatchObject({
+      currentTheme: "forest",
+      createdAt: 1_000,
+      updatedAt: 4_001,
+      themeSyncInitialized: true,
+      themeSelectionChangedDuringSync: false,
+      themeSyncNeedsPush: true,
+    });
+    const locallyStoredUpdatedAt = Date.parse(
+      themeSettingsAdapter.extract()[0].updatedAt as string,
+    );
+    expect(locallyStoredUpdatedAt + 1_000).toBeGreaterThan(5_000);
+  });
+
+  it("ignores a remote theme that this browser does not support", () => {
+    useThemeStore.setState({ currentTheme: "forest" });
+
+    themeSettingsAdapter.apply([
+      {
+        theme: "unregistered-theme",
+        createdAt: "2026-12-06T00:00:00.000Z",
+        updatedAt: "2026-12-06T02:00:00.000Z",
+      },
+    ]);
+
+    expect(useThemeStore.getState().currentTheme).toBe("forest");
+    expect(useThemeStore.getState().themeSyncInitialized).toBe(true);
   });
 });

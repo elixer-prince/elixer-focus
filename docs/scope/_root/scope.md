@@ -137,25 +137,26 @@ code in `backend/app/Http/Controllers/Api/AuthController.php`, `backend/app/Serv
 
 ### 6. Account data sync · in-progress · from spec 0006
 
-Provide signed in sync for the supported data across web and mobile, including migration of local data. The backend and web sync are built; Expo has a sync foundation with task, Subtask, and timer adapters, while its entity stores remain in memory.
+Provide signed in sync for the supported data across web and mobile, including migration of local data. The backend and web sync are built; Expo has a sync foundation with task, Subtask, and timer adapters, while its entity stores remain in memory. Signed in web users can also sync their selected built in theme across browsers.
 
-**Done when:** signed in users can migrate and sync all supported data between web and mobile, with durable mobile entity storage, sign out behavior, and the full cross device flow verified. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
+**Done when:** signed in users can migrate and sync all supported data between web and mobile, with durable mobile entity storage, sign out behavior, and the full cross device flow verified. Signed in web browsers also converge on the account theme without a local default overwriting an existing account choice. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
 
 **Spec**: [0006](../../specs/_root/0006-account-data-sync/index.md)
 
 - [x] Design it (spec): `/architect account data sync`
-- [x] Build it: `/develop account data sync`
+- [ ] Build it: `/develop account data sync`
   - [x] Backend: sync tables, endpoint, wire contract, chunk handling, server cursor, singleton upserts, serverTime, rate limiting, and audit logging
   - [x] Web: sync store, BroadcastChannel coordinator, persisted outbox, feature adapters, migration, status UI, and sign out wipe
   - [x] Mobile foundation: SecureStore credentials, persisted outbox, foreground sync, and Task, Subtask, and timer adapters
+  - [x] Backend and web: add the `theme_settings` singleton, account first reconciliation, web theme adapter, and preserve newer selections made during initial sync (AC-5, AC-12, AC-13, AC-20, AC-21, AC-28, AC-37, AC-38, AC-39, AC-40)
   - [ ] Mobile parity: durable entity storage, remaining feature adapters, full migration, and sign out wipe
-  - [ ] Integration: full web and mobile sync cycle and remaining spec 0006 verification gaps
+  - [ ] Integration: full web and mobile sync cycle, web theme convergence and in flight selection race, and remaining spec 0006 verification gaps (AC-1 to AC-7, AC-10, AC-11, AC-37 to AC-40)
 
-code in `backend/app/Http/Controllers/Api/SyncController.php`, `backend/app/Services/SyncService.php`, `backend/database/migrations/2026_12_06_000000_create_sync_tables.php`, `backend/database/migrations/2026_12_08_072540_create_active_timers_table.php`, `web/src/features/countdown-timer/services/timer-coordinator.ts`, `web/src/features/countdown-timer/stores/session-history-store.ts`, `web/src/features/sync/`, and `app/services/sync/`.
-- [x] Verify it: `/check verify account data sync`
+code in `backend/app/Http/Controllers/Api/SyncController.php`, `backend/app/Services/SyncService.php`, `backend/database/migrations/`, `web/src/stores/theme.ts`, `web/src/config/themes.ts`, `web/src/features/countdown-timer/services/timer-coordinator.ts`, `web/src/features/countdown-timer/stores/session-history-store.ts`, `web/src/features/sync/`, and `app/services/sync/`.
+- [ ] Verify it: `/check verify account data sync`
 - [x] Test it: `/test account data sync`
-- [x] Review it (fresh model): `/check review account data sync`
-- [x] Document it: `/document account data sync`
+- [ ] Review it (fresh model): `/check review account data sync`
+- [ ] Document it: `/document account data sync`
 
 ## Deferred
 

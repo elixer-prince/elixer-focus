@@ -33,7 +33,7 @@ The force that shapes the fix is that lastSyncVersion is doing double duty. It i
 - **AC-5**: On migration success the diff caches are refreshed, the outbox is kept, and an ordinary flush is scheduled, so edits made during the retry window are sent as diffs, with nothing lost and nothing sent twice.
 - **AC-6**: The same gate applies to the mobile coordinator (`app/services/sync/`) as to the web coordinator (`web/src/features/sync/`).
 - **AC-7**: No new persisted field is added; "migration not yet done" is inferred from lastSyncVersion being 0.
-- **AC-8**: The server and the sync API contract are unchanged; lastSyncVersion 0 already means a full sync on the server.
+- **AC-8**: This migration gate does not change the server or sync API contract; lastSyncVersion 0 already means a full sync on the server. Other API fields remain governed by spec 0006, including the request only `initialSync` marker for theme reconciliation.
 - **AC-9**: While a migration is in progress (including its retry delays) the coordinator stays marked syncing, so a pull trigger cannot start a second concurrent migration.
 
 ## Options considered
@@ -44,7 +44,7 @@ While lastSyncVersion is 0, `runSync` does not run. Any pull trigger routes to t
 
 **Pros**:
 - Makes "lastSyncVersion 0 means never fully uploaded" always true, which is the invariant the whole design leans on.
-- Small, local change in each coordinator; no schema, no API change.
+- Small, local change in each coordinator; this gate needs no schema or API change.
 
 **Cons**:
 - Edits made while migration keeps failing wait in the outbox rather than syncing, so a user who is offline through a long migration sees an error and their new edits do not send until migration succeeds.
@@ -96,7 +96,7 @@ The sync state machine from spec 0006 is unchanged in its states, but the guard 
 | /api/sync (migration) | POST | lastSyncVersion:0 (req), full feature keyed payload | serverVersion, serverTime, conflicts, state | bearer | unchanged |
 | /api/sync (ordinary) | POST | lastSyncVersion:int > 0 (req), outbox feature keyed payload | serverVersion, serverTime, conflicts, state | bearer | unchanged |
 
-No request or response field changes. The only rule is which shape the client sends while lastSyncVersion is 0.
+This decision adds no request or response fields. Spec 0006 defines the current sync API fields, including the request only `initialSync` marker for theme reconciliation. This decision changes only which existing request shape the client sends while lastSyncVersion is 0.
 
 **Value sourcing** (every value each action produces, computes, or displays names where it comes from):
 | Action | Value produced / displayed | Source |
@@ -147,7 +147,7 @@ Ordered for the Skateboard approach (thinnest usable whole first, then grow). Th
 **Positive**:
 - A failed first migration can never strand local data; the version stays 0 until the full upload is acknowledged.
 - One gate rule shared by web and mobile, so the clients stay in step.
-- No schema change and no API change.
+- This migration gate changes neither the server schema nor the API fields. Theme reconciliation's `initialSync` marker is a separate API extension defined by spec 0006.
 
 **Negative / tradeoffs**:
 - While migration keeps failing, new edits wait in the outbox and do not send until migration succeeds; an offline user sees an error and their edits are delayed.

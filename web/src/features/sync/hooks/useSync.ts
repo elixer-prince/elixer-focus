@@ -22,6 +22,7 @@ import {
   startSyncCoordinator,
 } from "@/features/sync/services/sync-coordinator";
 import { getSyncState } from "@/features/sync/stores/sync-store";
+import { DEFAULT_THEME, useThemeStore } from "@/stores/theme";
 import { getFromLocalStorage } from "@/utils/storage";
 
 const PULL_INTERVAL_MS = 10 * 1000;
@@ -100,6 +101,16 @@ const wipeSyncedData = () => {
     updatedAt: WIPE_TIMESTAMP,
   });
   useMusicPlayerStore.getState().setSongs([]);
+  useThemeStore.setState({
+    currentTheme: DEFAULT_THEME,
+    createdAt: WIPE_TIMESTAMP,
+    updatedAt: WIPE_TIMESTAMP,
+    themeSyncInitialized: false,
+    themeSyncRequestStarted: false,
+    themeSyncRequestInFlight: false,
+    themeSelectionChangedDuringSync: false,
+    themeSyncNeedsPush: false,
+  });
 };
 
 /**

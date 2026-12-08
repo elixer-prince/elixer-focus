@@ -26,7 +26,7 @@ class SyncController extends Controller
         'calendarRecurrenceSeries', 'calendarRecurrenceRuleSegments', 'calendarScheduledOccurrences',
         'sleepScheduleSettings', 'sleepActualRecords', 'sleepRecoveryEntries',
         'brainDumpThoughts', 'timerSettings', 'activeTimer', 'completedSessions', 'trackedIntervals',
-        'profile', 'musicSongs',
+        'profile', 'musicSongs', 'themeSettings',
     ];
 
     public function __construct(
@@ -179,6 +179,7 @@ class SyncController extends Controller
         $startedAt = microtime(true);
 
         $this->validateActiveTimerPayload($payload);
+        $this->validateThemeSettingsPayload($payload);
 
         $result = $this->sync->process($user, $payload, $lastSyncVersion);
 
@@ -258,6 +259,27 @@ class SyncController extends Controller
                 }
             }
         });
+
+        $validator->validate();
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function validateThemeSettingsPayload(array $payload): void
+    {
+        if (! array_key_exists('themeSettings', $payload)) {
+            return;
+        }
+
+        $validator = Validator::make(['themeSettings' => $payload['themeSettings']], [
+            'themeSettings' => ['required', 'array', 'max:1'],
+            'themeSettings.*' => ['required', 'array'],
+            'themeSettings.*.theme' => ['required', 'string', 'min:1', 'max:100'],
+            'themeSettings.*.createdAt' => ['required', 'date'],
+            'themeSettings.*.updatedAt' => ['required', 'date'],
+            'themeSettings.*.initialSync' => ['sometimes', 'boolean'],
+        ]);
 
         $validator->validate();
     }

@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Music player: add lo-fi default songs and remove Linkin Park VOL 1
 - Tasks: include subtask titles in tasks page search
 - Sync: persist the active countdown for signed in web accounts, restore running and paused timers across web sessions, and deduplicate repeated completion and interval records (see spec 0006)
+- Sync: sync theme preferences across signed in web browsers, applying the account theme on first sync while preserving choices made during setup (see spec 0006)
 
 ### Changed
 

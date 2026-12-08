@@ -14,6 +14,7 @@ import {
   getAdapterKeys,
   syncAdapters,
 } from "@/features/sync/services/sync-registry";
+import { useThemeStore } from "@/stores/theme";
 
 const LOCK_NAME = "elixer-focus-sync-coordinator";
 const CHANNEL_NAME = "elixer-focus-sync";
@@ -144,8 +145,67 @@ const buildPayload = (
   return payload;
 };
 
-const applyMergedState = async (state: Record<string, unknown>) => {
+const replaceThemeOutboxWithCurrentSelection = () => {
+  const adapter = syncAdapters.find((item) => item.key === "themeSettings");
+  const entity = adapter?.extract()[0];
+  if (!entity) return;
+
+  const pendingThemeItems = getSyncState().outbox.filter(
+    (item) => item.feature === "themeSettings",
+  );
+  if (pendingThemeItems.length > 0) {
+    getSyncState().removeByClientIds(
+      pendingThemeItems.map((item) => item.clientId),
+    );
+  }
+
+  getSyncState().enqueue([
+    {
+      clientId: generateId(),
+      feature: "themeSettings",
+      op: "upsert",
+      entity,
+      queuedAt: Date.now(),
+    },
+  ]);
+  useThemeStore.setState({
+    themeSyncNeedsPush: false,
+    themeSelectionChangedDuringSync: false,
+  });
+};
+
+const enqueueInitialThemeSync = (): boolean => {
+  if (useThemeStore.getState().themeSyncInitialized) return false;
+
+  const hasInitialTheme = getSyncState().outbox.some(
+    (item) =>
+      item.feature === "themeSettings" && item.entity.initialSync === true,
+  );
+  if (hasInitialTheme) return false;
+
+  const adapter = syncAdapters.find((item) => item.key === "themeSettings");
+  const entity = adapter?.extract()[0];
+  if (!entity) return false;
+
+  getSyncState().enqueue([
+    {
+      clientId: generateId(),
+      feature: "themeSettings",
+      op: "upsert",
+      entity: { ...entity, initialSync: true },
+      queuedAt: Date.now(),
+    },
+  ]);
+
+  return true;
+};
+
+const applyMergedState = async (
+  state: Record<string, unknown>,
+  clockOffsetMs = getSyncState().clockOffsetMs,
+) => {
   const coordinator = activeCoordinator;
+  const themeWasInitialized = useThemeStore.getState().themeSyncInitialized;
   if (coordinator) coordinator.applying = true;
 
   try {
@@ -156,10 +216,30 @@ const applyMergedState = async (state: Record<string, unknown>) => {
       if (entities === undefined || entities === null) continue;
       if (adapter.singleton) {
         if (typeof entities === "object" && !Array.isArray(entities)) {
-          await adapter.apply([entities as SyncEntity]);
+          await adapter.apply([entities as SyncEntity], { clockOffsetMs });
         }
       } else if (Array.isArray(entities)) {
-        await adapter.apply(entities as SyncEntity[]);
+        await adapter.apply(entities as SyncEntity[], { clockOffsetMs });
+      }
+    }
+
+    const themeStore = useThemeStore.getState();
+    if (themeStore.themeSelectionChangedDuringSync) {
+      useThemeStore.setState({ themeSyncNeedsPush: true });
+    }
+
+    const resolvedThemeInitialization =
+      !themeWasInitialized && themeStore.themeSyncInitialized;
+    if (themeStore.themeSyncNeedsPush) {
+      replaceThemeOutboxWithCurrentSelection();
+    } else if (resolvedThemeInitialization) {
+      const pendingThemeItems = getSyncState().outbox.filter(
+        (item) => item.feature === "themeSettings",
+      );
+      if (pendingThemeItems.length > 0) {
+        getSyncState().removeByClientIds(
+          pendingThemeItems.map((item) => item.clientId),
+        );
       }
     }
 
@@ -203,7 +283,7 @@ const runSync = async () => {
   const coordinator = activeCoordinator;
   if (!coordinator || !coordinator.isLeader || coordinator.syncing) return;
 
-  const { outbox, lastSyncVersion } = getSyncState();
+  const lastSyncVersion = getSyncState().lastSyncVersion;
 
   // Migration gate: while lastSyncVersion is 0, only migration may run
   if (lastSyncVersion === 0) {
@@ -211,7 +291,25 @@ const runSync = async () => {
     return;
   }
 
-  const sentIds = outbox.map((item) => item.clientId);
+  if (useThemeStore.getState().themeSyncNeedsPush) {
+    replaceThemeOutboxWithCurrentSelection();
+  }
+  enqueueInitialThemeSync();
+
+  const outbox = getSyncState().outbox;
+  const initialThemeItem = outbox.find(
+    (item) =>
+      item.feature === "themeSettings" && item.entity.initialSync === true,
+  );
+  const itemsToSend =
+    initialThemeItem && !useThemeStore.getState().themeSyncInitialized
+      ? outbox.filter(
+          (item) =>
+            item.feature !== "themeSettings" || item === initialThemeItem,
+        )
+      : outbox;
+
+  const sentIds = itemsToSend.map((item) => item.clientId);
 
   coordinator.syncing = true;
   coordinator.retryAttempt = 0;
@@ -219,15 +317,23 @@ const runSync = async () => {
   broadcast({ type: "SYNC_START" });
 
   try {
-    const payload = buildPayload(outbox);
-    const response = await postSync({ lastSyncVersion, ...payload });
+    const themeState = useThemeStore.getState();
+    if (!themeState.themeSyncInitialized && initialThemeItem) {
+      useThemeStore.setState({ themeSyncRequestStarted: true });
+    }
+    useThemeStore.setState({ themeSyncRequestInFlight: true });
 
-    await applyMergedState(response);
+    const payload = buildPayload(itemsToSend);
+    const localTimeAtSend = Date.now();
+    const response = await postSync({ lastSyncVersion, ...payload });
+    const clockOffsetMs = Date.parse(response.serverTime) - localTimeAtSend;
+
+    await applyMergedState(response, clockOffsetMs);
     getSyncState().removeByClientIds(sentIds);
     getSyncState().applySyncResult({
       version: response.serverVersion,
       serverTime: response.serverTime,
-      sentAt: Date.now(),
+      sentAt: localTimeAtSend,
       features: getAdapterKeys(),
     });
 
@@ -248,6 +354,7 @@ const runSync = async () => {
     broadcast({ type: "SYNC_ERROR", subtype, message });
     scheduleRetry();
   } finally {
+    useThemeStore.setState({ themeSyncRequestInFlight: false });
     coordinator.syncing = false;
     getSyncState().setSyncing(false);
   }
@@ -269,16 +376,32 @@ const runMigration = async (retryCount = 0) => {
   syncAdapters.forEach((adapter) => {
     const entities = adapter.extract();
     if (adapter.singleton && entities.length === 0) return;
-    payload[adapter.key] = entities.map(adjustEntityForClockSkew);
+    const initialThemeSync =
+      adapter.key === "themeSettings" &&
+      !useThemeStore.getState().themeSyncInitialized;
+    payload[adapter.key] = entities.map((entity) =>
+      adjustEntityForClockSkew(
+        initialThemeSync ? { ...entity, initialSync: true } : entity,
+      ),
+    );
   });
 
   try {
+    const initialThemeSync = !useThemeStore.getState().themeSyncInitialized;
+    if (initialThemeSync) {
+      useThemeStore.setState({ themeSyncRequestStarted: true });
+    }
+    useThemeStore.setState({ themeSyncRequestInFlight: true });
+
+    const localTimeAtSend = Date.now();
     const response = await postSync({ lastSyncVersion: 0, ...payload });
-    await applyMergedState(response);
+    const clockOffsetMs = Date.parse(response.serverTime) - localTimeAtSend;
+    await applyMergedState(response, clockOffsetMs);
+    useThemeStore.setState({ themeSyncRequestInFlight: false });
     getSyncState().applySyncResult({
       version: response.serverVersion,
       serverTime: response.serverTime,
-      sentAt: Date.now(),
+      sentAt: localTimeAtSend,
       features: getAdapterKeys(),
     });
     seedCaches();
@@ -292,6 +415,7 @@ const runMigration = async (retryCount = 0) => {
     coordinator.syncing = false;
     getSyncState().setSyncing(false);
   } catch (error) {
+    useThemeStore.setState({ themeSyncRequestInFlight: false });
     const subtype =
       error instanceof SyncApiError ? error.subtype : "server_error";
     const message =

@@ -32,6 +32,7 @@ import {
 } from "@/features/sync/services/sync-coordinator";
 import { useTasksStore } from "@/features/tasks/stores/tasks-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
+import { DEFAULT_THEME, useThemeStore } from "@/stores/theme";
 
 type SyncResponseBody = {
   serverVersion?: number;
@@ -92,6 +93,16 @@ beforeEach(async () => {
   localStorage.clear();
   useSyncStore.getState().reset();
   useTasksStore.setState({ tasks: [], taskHistory: [] });
+  useThemeStore.setState({
+    currentTheme: DEFAULT_THEME,
+    createdAt: 0,
+    updatedAt: 0,
+    themeSyncInitialized: false,
+    themeSyncRequestStarted: false,
+    themeSyncRequestInFlight: false,
+    themeSelectionChangedDuringSync: false,
+    themeSyncNeedsPush: false,
+  });
   vi.clearAllMocks();
   mockLockRequest.mockImplementation((_name: string, callback: () => void) => {
     callback();
@@ -177,6 +188,83 @@ describe("full sync cycle", () => {
     const store = useSyncStore.getState();
     expect(store.lastSyncVersion).toBe(5);
     expect(mockAxiosPost).toHaveBeenCalled();
+  });
+
+  it("preserves and sends a newer theme selection made during initial reconciliation", async () => {
+    const serverTime = new Date(Date.now() + 1_000).toISOString();
+    const accountUpdatedAt = new Date(Date.now() + 500).toISOString();
+    useSyncStore.setState({ lastSyncVersion: 5 });
+    useThemeStore.setState({
+      currentTheme: "cupcake",
+      createdAt: Date.parse("2026-12-05T00:00:00.000Z"),
+      updatedAt: Date.parse("2026-12-05T01:00:00.000Z"),
+    });
+
+    let resolveInitialRequest!: (response: unknown) => void;
+    const initialRequest = new Promise((resolve) => {
+      resolveInitialRequest = resolve;
+    });
+    mockAxiosPost
+      .mockReturnValueOnce(initialRequest)
+      .mockImplementationOnce(
+        (_url: string, payload: Record<string, unknown>) =>
+          Promise.resolve({
+            data: {
+              success: true,
+              data: {
+                serverVersion: 7,
+                serverTime: new Date(Date.now() + 1_000).toISOString(),
+                conflicts: [],
+                themeSettings: (
+                  payload.themeSettings as Record<string, unknown>[]
+                )[0],
+              },
+            },
+          }),
+      );
+
+    await startAndWait();
+    requestSyncNow();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const initialCall = findSyncCall(5);
+    expect(initialCall?.[1].themeSettings).toEqual([
+      expect.objectContaining({ theme: "cupcake", initialSync: true }),
+    ]);
+
+    useThemeStore.getState().setCurrentTheme("forest");
+    resolveInitialRequest({
+      data: {
+        success: true,
+        data: {
+          serverVersion: 6,
+          serverTime,
+          conflicts: [],
+          themeSettings: {
+            theme: DEFAULT_THEME,
+            createdAt: "2026-12-01T00:00:00.000Z",
+            updatedAt: accountUpdatedAt,
+          },
+        },
+      },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(useThemeStore.getState().currentTheme).toBe("forest");
+    expect(useSyncStore.getState().outbox).toHaveLength(1);
+
+    requestSyncNow();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const regularUpdate = findSyncCall(6);
+    const themeEntity = (
+      regularUpdate?.[1].themeSettings as Record<string, unknown>[] | undefined
+    )?.[0];
+    expect(themeEntity).toMatchObject({ theme: "forest" });
+    expect(themeEntity?.initialSync).toBeUndefined();
+    expect(Date.parse(themeEntity?.updatedAt as string)).toBeGreaterThan(
+      Date.parse(accountUpdatedAt),
+    );
   });
 
   it("pushes local changes and pulls merged state", async () => {

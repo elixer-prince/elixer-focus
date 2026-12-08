@@ -12,6 +12,8 @@ import { restoreActiveTimerSnapshot } from "@/features/countdown-timer/services/
 import type { ActiveTimerSnapshot } from "@/features/countdown-timer/types/active-timer";
 import { useProfileStore } from "@/features/profile/stores/profile-store";
 import { useMusicPlayerStore } from "@/features/music-player/stores/store";
+import { validThemeNames } from "@/config/themes";
+import { useThemeStore } from "@/stores/theme";
 import type { Task, Subtask } from "@elixer-focus/shared/tasks";
 import type { DailyEntry, JournalNote } from "@/features/journal/types/journal";
 import type {
@@ -36,7 +38,10 @@ export type FeatureAdapter = {
   key: string;
   singleton?: boolean;
   extract: () => SyncEntity[];
-  apply: (entities: SyncEntity[]) => void | Promise<void>;
+  apply: (
+    entities: SyncEntity[],
+    context?: { clockOffsetMs?: number },
+  ) => void | Promise<void>;
   subscribe: (listener: () => void) => () => void;
 };
 
@@ -847,6 +852,68 @@ const profileAdapter: FeatureAdapter = {
   subscribe: (listener) => useProfileStore.subscribe(listener),
 };
 
+const themeSettingsAdapter: FeatureAdapter = {
+  key: "themeSettings",
+  singleton: true,
+  extract: () => {
+    const { currentTheme, createdAt, updatedAt } = useThemeStore.getState();
+    return [
+      {
+        theme: currentTheme,
+        createdAt: toIso(createdAt),
+        updatedAt: toIso(updatedAt),
+      },
+    ];
+  },
+  apply: (entities, context) => {
+    const entity = entities[0];
+    if (!entity) return;
+
+    const store = useThemeStore.getState();
+    const preserveLocalSelection = store.themeSelectionChangedDuringSync;
+    const localSelection = preserveLocalSelection
+      ? {
+          currentTheme: store.currentTheme,
+          createdAt: store.createdAt,
+          updatedAt: store.updatedAt,
+        }
+      : null;
+    const remoteTheme = String(entity.theme ?? "");
+    const remoteThemeIsSupported = validThemeNames.has(remoteTheme);
+    const remoteCreatedAt = toMillis(entity.createdAt);
+    const remoteUpdatedAt = toMillis(entity.updatedAt);
+
+    useThemeStore.setState({
+      currentTheme: remoteThemeIsSupported ? remoteTheme : store.currentTheme,
+      createdAt: remoteCreatedAt ?? store.createdAt,
+      updatedAt: remoteUpdatedAt ?? store.updatedAt,
+      themeSyncInitialized: true,
+      themeSyncRequestStarted: false,
+      themeSyncRequestInFlight: false,
+      themeSelectionChangedDuringSync: false,
+      themeSyncNeedsPush: false,
+    });
+
+    if (localSelection && localSelection.currentTheme !== remoteTheme) {
+      const localAccountUpdatedAt =
+        remoteUpdatedAt === undefined
+          ? 0
+          : remoteUpdatedAt - (context?.clockOffsetMs ?? 0);
+
+      useThemeStore.setState({
+        currentTheme: localSelection.currentTheme,
+        createdAt: localSelection.createdAt,
+        updatedAt: Math.max(
+          localSelection.updatedAt,
+          localAccountUpdatedAt + 1,
+        ),
+        themeSyncNeedsPush: true,
+      });
+    }
+  },
+  subscribe: (listener) => useThemeStore.subscribe(listener),
+};
+
 /*-------------------------------------
 | Music songs
 |-------------------------------------*/
@@ -926,6 +993,7 @@ export const syncAdapters: FeatureAdapter[] = [
   activeTimerAdapter,
   profileAdapter,
   musicSongsAdapter,
+  themeSettingsAdapter,
 ];
 
 export const getAdapterKeys = () => syncAdapters.map((adapter) => adapter.key);
