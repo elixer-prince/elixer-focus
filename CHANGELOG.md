@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sync: fix a server error that rolled back the whole sync batch when an entity carried an empty string field, such as a blank journal entry. Laravel's empty string middleware rewrote the value to null before the controller saw it, so the endpoint now reads the raw request body instead (see spec 0006)
 - Sync: persist brain dump thoughts received from the server locally, so reloading the browser does not treat them as deleted and keeps any capture draft
 - Countdown timer: stop the ticking sound at zero even when overrun tracking keeps the timer running
+- Music player: fix the volume slider disappearing in Safari when opened
 
 ### Security
 

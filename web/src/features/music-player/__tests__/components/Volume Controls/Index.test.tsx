@@ -57,9 +57,9 @@ describe("Volume Controls", () => {
 
     render(<VolumeControls />);
 
-    expect(
-      screen.getByRole("slider", { name: /volume slider/i }),
-    ).toBeVisible();
+    const slider = screen.getByRole("slider", { name: /volume slider/i });
+    expect(slider).toBeVisible();
+    expect(slider).toHaveClass("w-32", "shrink-0");
   });
 
   it("should hide the volume slider when disabled", () => {
