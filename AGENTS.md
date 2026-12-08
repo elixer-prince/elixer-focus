@@ -70,6 +70,7 @@ cd app && npm run start        # Start Expo
 cd app && npm run android      # Run on Android
 cd app && npm run ios          # Run on iOS
 cd app && npm run web           # Run web version
+cd app && npm run test         # Run app tests with Jest
 ```
 
 ## Critical Patterns

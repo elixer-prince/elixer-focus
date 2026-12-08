@@ -119,11 +119,32 @@
       "source": "Umami-Creative-GmbH/Agent-Skills",
       "sourceType": "github"
     },
+    "mobile-local-storage": {
+      "commit": "76f15e69b13fc4d0c362ec1383ba8fd32e9439e7",
+      "computedHash": "974346e69054bf9ccf423c7e11c9a413ffc8f90614ee34cf156b9ed6c82d9210",
+      "skillPath": "skills/mobile-local-storage/SKILL.md",
+      "source": "TMHSDigital/Mobile-App-Developer-Tools",
+      "sourceType": "github"
+    },
+    "mobile-offline-sync": {
+      "commit": "76f15e69b13fc4d0c362ec1383ba8fd32e9439e7",
+      "computedHash": "507fe5aa8e430a1946d40cd1da2f2a284e8ad5c4a66cda0fa3d90247d3cc6967",
+      "skillPath": "skills/mobile-offline-sync/SKILL.md",
+      "source": "TMHSDigital/Mobile-App-Developer-Tools",
+      "sourceType": "github"
+    },
     "neon-postgres": {
       "commit": "d3601d9e1f9398b96a1ee25047bafba5f04199eb",
       "computedHash": "0e1db49f25e9208cb24fa2084a542d52d60a85c09271b915acc3dad6901de6a0",
       "skillPath": "skills/neon-postgres/SKILL.md",
       "source": "neondatabase/agent-skills",
+      "sourceType": "github"
+    },
+    "persistence-and-migrations": {
+      "commit": "41a0e66d4d09de5b46e6537f59a97c7192473486",
+      "computedHash": "2d141681240fbef8129c095d13f13f4ec890e73b591716829506d92ce86f860a",
+      "skillPath": "skills/persistence-and-migrations/SKILL.md",
+      "source": "zakariaf/ReactNative-Skills",
       "sourceType": "github"
     },
     "playwright-best-practices": {

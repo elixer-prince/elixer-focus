@@ -1,7 +1,7 @@
 # 0008. Gate lastSyncVersion on a completed migration
 
 **Date**: 2026-12-07
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 

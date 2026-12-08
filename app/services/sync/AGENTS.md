@@ -30,6 +30,12 @@ Mobile mirror of the web sync architecture for signed in users: the same `POST /
 - Session status is module state set through `setSessionStatus`; `useSync` reads it once at mount.
 - Mobile currently syncs tasks, subtasks, and timer settings only. New adapters must match the web `extract`/`apply` contract and the backend FEATURES map.
 
+## Agent skills
+
+- [mobile-local-storage](../../../.agents/skills/mobile-local-storage/): `TMHSDigital/Mobile-App-Developer-Tools`, mobile persistence with AsyncStorage and Expo SecureStore
+- [mobile-offline-sync](../../../.agents/skills/mobile-offline-sync/): `TMHSDigital/Mobile-App-Developer-Tools`, offline first sync patterns for mobile apps
+- [persistence-and-migrations](../../../.agents/skills/persistence-and-migrations/): `zakariaf/ReactNative-Skills`, React Native data persistence and migrations
+
 ## Related specs
 
 - [0006 account data sync](../../../docs/specs/_root/0006-account-data-sync/index.md)

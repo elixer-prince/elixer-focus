@@ -27,7 +27,7 @@ npm run test:shared
 
 ## Conventions
 
-- Import public code through `@elixer-focus/shared/tasks`, `@elixer-focus/shared/timer`, `@elixer-focus/shared/utils`, or `@elixer-focus/shared/types`.
+- Import public code through `@elixer-focus/shared/tasks`, `@elixer-focus/shared/timer`, `@elixer-focus/shared/utils`, `@elixer-focus/shared/sync-chunk`, or `@elixer-focus/shared/types`.
 - Keep shared code free of React UI, browser APIs, Expo APIs, local storage, and app coordinators.
 - Let consuming apps supply ID and timestamp providers, and keep persistence and coordination in their adapters.
 - Keep shared Task, Subtask, and timer settings behavior in this package rather than redeclaring it in an app.
