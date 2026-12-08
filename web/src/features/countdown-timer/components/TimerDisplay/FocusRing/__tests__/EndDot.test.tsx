@@ -29,6 +29,17 @@ describe("EndDot", () => {
       expect(circle).toBeInTheDocument();
     });
 
+    it("should rotate around the SVG view box center", () => {
+      const { container } = render(<EndDot isPulsing={false} />);
+
+      const circle = container.querySelector("circle");
+      expect(circle).toHaveStyle({
+        transformBox: "view-box",
+        transformOrigin: "center",
+        transition: "transform 1s linear",
+      });
+    });
+
     it("should apply static drop-shadow filter", () => {
       const { container } = render(<EndDot isPulsing={false} />);
 

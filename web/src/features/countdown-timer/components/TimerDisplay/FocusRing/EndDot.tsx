@@ -6,15 +6,16 @@ const EndDot = ({ isPulsing }: { isPulsing: boolean }) => {
   return (
     <circle
       className={
-        "fill-primary text-primary transition-transform duration-1000 ease-linear" +
-        (isPulsing ? " focus-ring-pulse" : "")
+        "fill-primary text-primary" + (isPulsing ? " focus-ring-pulse" : "")
       }
       cx={CENTER + radius}
       cy={CENTER}
       r={12}
       style={{
-        transformOrigin: `${CENTER / 16}rem ${CENTER / 16}rem`,
+        transformBox: "view-box",
+        transformOrigin: "center",
         transform: `rotate(${angleDeg}deg)`,
+        transition: "transform 1s linear",
         ...(isPulsing
           ? {}
           : { filter: "drop-shadow(0 0 0.25rem currentColor)" }),

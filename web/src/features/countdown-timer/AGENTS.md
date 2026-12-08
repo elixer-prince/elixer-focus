@@ -31,6 +31,7 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 - `usePreventTabThrottling` plays a nearly silent oscillator only while the timer is running, unpaused, and has time remaining. It stops at zero even when overrun tracking leaves `timerRunning` true, so the browser does not throttle `setInterval` during the countdown.
 - `useNotification` sends an OS notification when a session ends. Permission is requested on start, and the `tag` deduplicates notifications.
 - The focus ring pulses through the `focus-ring-pulse` CSS class. When pulsing, omit the inline `filter` style (spread it out) so the CSS animation is not blocked.
+- Rotate `EndDot` around the SVG view box center with `transformBox: "view-box"` and `transformOrigin: "center"`; keep the explicit one second linear transform transition so the dot follows the arc on reset and timer restoration.
 - A running timer keeps its current duration until the next session. Idle only auto apply lives in the timer settings save flow.
 
 ## Related specs
