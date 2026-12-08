@@ -22,7 +22,7 @@ import {
 import { getSyncState } from "@/features/sync/stores/sync-store";
 import { getFromLocalStorage } from "@/utils/storage";
 
-const PULL_INTERVAL_MS = 5 * 60 * 1000;
+const PULL_INTERVAL_MS = 10 * 1000;
 
 // Singleton adapters always emit one entity, so wiped defaults would upload
 // on the next migration sync and win last write wins against real account
@@ -99,7 +99,7 @@ const wipeSyncedData = () => {
 
 /**
  * Starts the sync coordinator while authenticated, pulls on focus and on a
- * five minute interval, and wipes synced local data on sign out.
+ * 10 second interval, and wipes synced local data on sign out.
  */
 const useSync = () => {
   const { sessionStatus } = useAuth();

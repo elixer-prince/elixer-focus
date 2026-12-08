@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Sync: poll authenticated web clients every 10 seconds instead of every five minutes, while retaining immediate pulls on focus and visibility changes (see spec 0006)
 - Countdown timer: keep adaptive break duration for the entire short break session (see spec 0017)
 - Tasks: keep dismissed completed tasks in profile history instead of removing them
 - Journal: reset reflection mood and images per session

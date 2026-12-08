@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 
 const mockStartSyncCoordinator = vi.hoisted(() => vi.fn());
@@ -42,8 +42,13 @@ beforeEach(() => {
   useTasksStore.setState({ tasks: [], taskHistory: [] });
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("useSync", () => {
   it("preserves local data for guests so guest work is never wiped", () => {
+    vi.useFakeTimers();
     useTasksStore.setState({ tasks: [baseTask], taskHistory: [] });
     useSyncStore.getState().enqueue([
       {
@@ -56,14 +61,18 @@ describe("useSync", () => {
     ]);
     mockUseAuth.mockReturnValue({ sessionStatus: "guest" });
 
-    renderHook(() => useSync());
+    const { unmount } = renderHook(() => useSync());
+    vi.advanceTimersByTime(10_000);
 
     expect(useTasksStore.getState().tasks).toEqual([baseTask]);
     expect(useSyncStore.getState().outbox).toHaveLength(1);
     expect(mockStartSyncCoordinator).not.toHaveBeenCalled();
+    expect(mockRequestSyncNow).not.toHaveBeenCalled();
+    unmount();
   });
 
   it("AC-12: wipes synced local data on sign out (authenticated to guest)", () => {
+    vi.useFakeTimers();
     useTasksStore.setState({ tasks: [baseTask], taskHistory: [] });
     useSyncStore.getState().enqueue([
       {
@@ -79,10 +88,12 @@ describe("useSync", () => {
 
     mockUseAuth.mockReturnValue({ sessionStatus: "guest" });
     rerender();
+    vi.advanceTimersByTime(10_000);
 
     expect(useTasksStore.getState().tasks).toEqual([]);
     expect(useSyncStore.getState().outbox).toEqual([]);
     expect(useSyncStore.getState().lastSyncVersion).toBe(0);
+    expect(mockRequestSyncNow).not.toHaveBeenCalled();
   });
 
   it("clears session history and tracked intervals on sign out so account data cannot leak", () => {
@@ -186,6 +197,31 @@ describe("useSync", () => {
     window.dispatchEvent(new Event("focus"));
 
     expect(mockRequestSyncNow).toHaveBeenCalledTimes(1);
+  });
+
+  it("AC-4: polls every 10 seconds while authenticated", () => {
+    vi.useFakeTimers();
+    mockUseAuth.mockReturnValue({ sessionStatus: "authenticated" });
+
+    const { unmount } = renderHook(() => useSync());
+
+    vi.advanceTimersByTime(9_999);
+    expect(mockRequestSyncNow).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    expect(mockRequestSyncNow).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
+  it("AC-4: clears periodic sync on unmount", () => {
+    vi.useFakeTimers();
+    mockUseAuth.mockReturnValue({ sessionStatus: "authenticated" });
+
+    const { unmount } = renderHook(() => useSync());
+    unmount();
+    vi.advanceTimersByTime(10_000);
+
+    expect(mockRequestSyncNow).not.toHaveBeenCalled();
   });
 
   it("AC-4: pulls when the document becomes visible", () => {

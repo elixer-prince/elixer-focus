@@ -2,7 +2,7 @@
 
 ## Overview
 
-Syncs signed in user data across devices through one `POST /api/sync` endpoint. Feature adapters extract local entities, diff them against cached JSON, and queue outbox mutations. The coordinator pushes debounced, applies merged state, and pulls on focus, visibility change, and a five minute interval. Web tabs elect one leader through a Web Lock plus BroadcastChannel, mirroring the timer coordinator. Conflicts resolve with last write wins on client `updatedAt`; the server never overrides client timestamps. Spec [0006](../../../../docs/specs/_root/0006-account-data-sync/index.md).
+Syncs signed in user data across devices through one `POST /api/sync` endpoint. Feature adapters extract local entities, diff them against cached JSON, and queue outbox mutations. The coordinator pushes debounced, applies merged state, and pulls on focus, visibility change, and a 10 second interval. Web tabs elect one leader through a Web Lock plus BroadcastChannel, mirroring the timer coordinator. Conflicts resolve with last write wins on client `updatedAt`; the server never overrides client timestamps. Spec [0006](../../../../docs/specs/_root/0006-account-data-sync/index.md).
 
 ## Key files
 
