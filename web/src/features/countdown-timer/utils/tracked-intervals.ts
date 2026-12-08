@@ -28,6 +28,8 @@ export const openTrackedInterval = (
   sessionId: string | null = null,
   id: string = crypto.randomUUID(),
 ): TrackedInterval[] => {
+  if (intervals.some((interval) => interval.id === id)) return intervals;
+
   const openIntervals = intervals.filter(
     (interval) => interval.endedAt === null,
   );

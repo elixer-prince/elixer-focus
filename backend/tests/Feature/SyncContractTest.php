@@ -20,6 +20,7 @@ class SyncContractTest extends TestCase
     use RefreshDatabase;
 
     private const SINGLETON_FEATURES = [
+        'activeTimer',
         'sleepScheduleSettings',
         'timerSettings',
         'profile',
@@ -44,7 +45,7 @@ class SyncContractTest extends TestCase
         $token = $user->createToken('web', ['data:read', 'data:write'])->plainTextToken;
 
         $payload = $this->fixture();
-        $this->assertCount(16, $payload);
+        $this->assertCount(17, $payload);
 
         $response = $this->withToken($token)->postJson('/api/sync', [
             'lastSyncVersion' => 0,

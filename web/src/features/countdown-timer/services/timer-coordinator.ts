@@ -2,8 +2,10 @@ import { format } from "date-fns";
 import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
+import type { ActiveTimerSnapshot } from "@/features/countdown-timer/types/active-timer";
 import type { CountdownSession } from "@/features/countdown-timer/types/session";
 import { getTrackedIntervalElapsedSeconds } from "@/features/countdown-timer/utils/tracked-intervals";
+import { createStableTimerTransitionId } from "@/features/countdown-timer/utils/timer-identities";
 import { useJournalStore } from "@/features/journal/stores/journal-store";
 import { convertMinutesToSeconds } from "@/utils/conversion";
 import { getFromLocalStorage, saveToLocalStorage } from "@/utils/storage";
@@ -17,16 +19,27 @@ const LOCK_NAME = "elixer-focus-timer-coordinator";
 const CHANNEL_NAME = "elixer-focus-timer";
 
 export type TimerCoordinatorCommand =
-  | { type: "start" }
-  | { type: "pause" }
-  | { type: "reset" }
-  | { type: "skip" }
-  | { type: "switch-session"; sessionType: CountdownSession }
+  | { type: "start"; transitionId?: string }
+  | { type: "pause"; transitionId?: string }
+  | { type: "reset"; transitionId?: string }
+  | { type: "skip"; transitionId?: string }
+  | {
+      type: "switch-session";
+      sessionType: CountdownSession;
+      transitionId?: string;
+    }
   | { type: "set-overrun-attribution"; enabled: boolean }
   | { type: "set-session-count-limit"; limit: number }
   | { type: "set-timer-mode"; mode: "pomodoro" | "adaptive" }
   | { type: "set-adaptive-break-ratio"; ratio: number }
-  | { type: "end-focus" }
+  | { type: "end-focus"; transitionId?: string }
+  | {
+      type: "timer-ended";
+      endTime: number;
+      timerRunId: string;
+      transitionId: string;
+    }
+  | { type: "restore-active-timer"; snapshot: ActiveTimerSnapshot }
   | { type: "reflection-draft"; draft: string }
   | {
       type: "resolve-reflection";
@@ -36,6 +49,7 @@ export type TimerCoordinatorCommand =
       mood: string | null;
       imageUrls: string[];
       emoji: string | null;
+      transitionId?: string;
     };
 
 type TimerSnapshot = {
@@ -46,12 +60,30 @@ type TimerSnapshot = {
   timerEndTime: number | null;
   timerPausedRemainingTime: number | null;
   adaptiveBreakOverride: number | null;
+  currentSessionType: CountdownSession;
+  currentSessionCount: number;
+  activeTimerSnapshot: ActiveTimerSnapshot | null;
 };
 
 type TimerCoordinatorMessage =
-  | { type: "command"; command: TimerCoordinatorCommand }
+  | { type: "command"; command: TimerCoordinatorCommand; requestId?: string }
+  | { type: "command-result"; requestId: string; error?: string }
   | { type: "request-state" }
   | { type: "state"; snapshot: TimerSnapshot };
+
+type QueuedCommand = {
+  command: TimerCoordinatorCommand;
+  requestId?: string;
+};
+
+type PendingRestore = {
+  transitionId: string;
+  commandCompleted: boolean;
+  stateApplied: boolean;
+  resolve: () => void;
+  reject: (error: Error) => void;
+  timeout: ReturnType<typeof setTimeout>;
+};
 
 export type TimerCoordinatorStatus = {
   ready: boolean;
@@ -71,14 +103,53 @@ let activeCoordinator: {
   disposed: boolean;
   isOwner: boolean;
   releaseLock: (() => void) | null;
-  queuedCommands: TimerCoordinatorCommand[];
+  queuedCommands: QueuedCommand[];
   commandQueue: Promise<void>;
 } | null = null;
 const listeners = new Set<() => void>();
+const pendingRestores = new Map<string, PendingRestore>();
+const RESTORE_TIMEOUT_MS = 15_000;
 
 const updateStatus = (status: TimerCoordinatorStatus) => {
   coordinatorStatus = status;
   listeners.forEach((listener) => listener());
+};
+
+const rejectPendingRestore = (requestId: string, error: Error) => {
+  const pending = pendingRestores.get(requestId);
+  if (!pending) return;
+  clearTimeout(pending.timeout);
+  pendingRestores.delete(requestId);
+  pending.reject(error);
+};
+
+const completePendingRestore = (requestId: string) => {
+  const pending = pendingRestores.get(requestId);
+  if (!pending || !pending.commandCompleted || !pending.stateApplied) return;
+  clearTimeout(pending.timeout);
+  pendingRestores.delete(requestId);
+  pending.resolve();
+};
+
+const markRestoreStateApplied = (transitionId: string | undefined) => {
+  if (!transitionId) return;
+  pendingRestores.forEach((pending, requestId) => {
+    if (pending.transitionId !== transitionId) return;
+    pending.stateApplied = true;
+    completePendingRestore(requestId);
+  });
+};
+
+const rejectPendingRestoresForTransition = (
+  transitionId: string | undefined,
+  error: Error,
+) => {
+  if (!transitionId) return;
+  pendingRestores.forEach((pending, requestId) => {
+    if (pending.transitionId === transitionId) {
+      rejectPendingRestore(requestId, error);
+    }
+  });
 };
 
 export const getTimerCoordinatorStatus = () => coordinatorStatus;
@@ -100,6 +171,9 @@ const getSnapshot = (): TimerSnapshot => {
       "timerPausedRemainingTime",
     ),
     adaptiveBreakOverride: timer.adaptiveBreakOverride,
+    currentSessionType: useSessionStore.getState().currentSessionType,
+    currentSessionCount: useSessionStore.getState().currentSessionCount,
+    activeTimerSnapshot: timer.activeTimerSnapshot,
   };
 };
 
@@ -132,6 +206,7 @@ const resetTimerForSession = (
   sessionType: CountdownSession,
   at: number,
   startIdle: boolean,
+  transitionId?: string,
 ) => {
   const timer = useCountdownTimerStore.getState();
   const duration = getDurationForSession(sessionType);
@@ -151,10 +226,16 @@ const resetTimerForSession = (
     timer.clearAdaptiveBreakOverride();
   }
 
-  if (startIdle) useSessionHistoryStore.getState().startIdleInterval(at);
+  if (startIdle) {
+    useSessionHistoryStore.getState().startIdleInterval(at, transitionId);
+  }
 };
 
-const advanceSession = (at: number, startIdle: boolean) => {
+const advanceSession = (
+  at: number,
+  startIdle: boolean,
+  transitionId?: string,
+) => {
   const session = useSessionStore.getState();
   let nextSession: CountdownSession;
 
@@ -187,7 +268,7 @@ const advanceSession = (at: number, startIdle: boolean) => {
   }
 
   session.setCurrentSessionType(nextSession);
-  resetTimerForSession(nextSession, at, startIdle);
+  resetTimerForSession(nextSession, at, startIdle, transitionId);
 };
 
 const saveReflection = (
@@ -217,8 +298,134 @@ const saveReflection = (
   );
 };
 
+const updateLocalActiveTimerSnapshot = (
+  now: number,
+  transitionId: string = crypto.randomUUID(),
+) => {
+  const timer = useCountdownTimerStore.getState();
+  const session = useSessionStore.getState();
+  const previous = timer.activeTimerSnapshot;
+  const endTime = getFromLocalStorage<number>("timerEndTime");
+  const pausedRemaining = getFromLocalStorage<number>(
+    "timerPausedRemainingTime",
+  );
+  const status =
+    !timer.timerPaused && (timer.timerRunning || timer.timerRunId !== null)
+      ? "running"
+      : timer.timerRunId !== null
+        ? "paused"
+        : "idle";
+  const sessionDurationSeconds = convertMinutesToSeconds(
+    timer.startTimeInMinutes,
+  );
+  const activeRunDurationSeconds =
+    status === "idle"
+      ? null
+      : (timer.activeRunDurationInSeconds ?? sessionDurationSeconds);
+  const timerRunId =
+    status === "idle" ? null : (timer.timerRunId ?? crypto.randomUUID());
+
+  if (
+    status !== "idle" &&
+    (timer.timerRunId === null || timer.activeRunDurationInSeconds === null)
+  ) {
+    timer.setTimerRun(timerRunId!, activeRunDurationSeconds!);
+  }
+
+  const snapshot: ActiveTimerSnapshot = {
+    status,
+    currentSessionType: session.currentSessionType,
+    currentSessionCount: session.currentSessionCount,
+    sessionDurationSeconds,
+    sessionProgressSeconds: timer.sessionProgressInSeconds,
+    segmentStartedAt: status === "running" ? new Date(now).toISOString() : null,
+    endsAt:
+      status === "running"
+        ? new Date(
+            endTime ?? now + timer.remainingTimeInSeconds * 1_000,
+          ).toISOString()
+        : null,
+    pausedRemainingSeconds:
+      status === "paused"
+        ? (pausedRemaining ?? timer.remainingTimeInSeconds)
+        : null,
+    timerRunId,
+    activeRunDurationSeconds,
+    adaptiveBreakOverrideSeconds:
+      timer.adaptiveBreakOverride === null
+        ? null
+        : convertMinutesToSeconds(timer.adaptiveBreakOverride),
+    transitionId,
+    createdAt: previous?.createdAt ?? new Date(now).toISOString(),
+    updatedAt: new Date(now).toISOString(),
+  };
+
+  if (previous) {
+    const previousState = { ...previous, updatedAt: "" };
+    const nextState = { ...snapshot, updatedAt: "" };
+    if (JSON.stringify(previousState) === JSON.stringify(nextState)) return;
+  }
+
+  useCountdownTimerStore.setState({ activeTimerSnapshot: snapshot });
+};
+
+const applyActiveTimerSnapshot = (snapshot: ActiveTimerSnapshot) => {
+  const now = Date.now();
+  const endsAt = snapshot.endsAt === null ? null : Date.parse(snapshot.endsAt);
+  const remainingTimeInSeconds =
+    snapshot.status === "running"
+      ? Math.max(0, Math.round(((endsAt ?? now) - now) / 1_000))
+      : snapshot.status === "paused"
+        ? (snapshot.pausedRemainingSeconds ?? 0)
+        : Math.max(
+            0,
+            snapshot.sessionDurationSeconds - snapshot.sessionProgressSeconds,
+          );
+
+  useCountdownTimerStore.setState({
+    timerRunning: snapshot.status === "running",
+    timerPaused: snapshot.status !== "running",
+    remainingTimeInSeconds,
+    startTimeInMinutes: snapshot.sessionDurationSeconds / 60,
+    sessionProgressInSeconds: snapshot.sessionProgressSeconds,
+    timerRunId: snapshot.timerRunId,
+    activeRunDurationInSeconds: snapshot.activeRunDurationSeconds,
+    adaptiveBreakOverride:
+      snapshot.adaptiveBreakOverrideSeconds === null
+        ? null
+        : snapshot.adaptiveBreakOverrideSeconds / 60,
+    activeTimerSnapshot: snapshot,
+  });
+  useSessionStore.setState({
+    currentSessionType: snapshot.currentSessionType,
+    currentSessionCount: snapshot.currentSessionCount,
+  });
+  saveToLocalStorage(
+    "timerEndTime",
+    snapshot.status === "running" ? endsAt : null,
+  );
+  saveToLocalStorage(
+    "timerPausedRemainingTime",
+    snapshot.status === "paused" ? snapshot.pausedRemainingSeconds : null,
+  );
+};
+
 const applyCommand = (command: TimerCoordinatorCommand) => {
   const now = Date.now();
+
+  if (command.type === "restore-active-timer") {
+    applyActiveTimerSnapshot(command.snapshot);
+    return;
+  }
+
+  const transitionId =
+    "transitionId" in command && command.transitionId
+      ? command.transitionId
+      : command.type === "resolve-reflection"
+        ? createStableTimerTransitionId(
+            `session:${command.sessionId}:reflection-resolved`,
+          )
+        : crypto.randomUUID();
 
   if (command.type === "set-overrun-attribution") {
     useSessionStore.getState().setAttributeSessionOverrun(command.enabled);
@@ -292,16 +499,40 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
         command.imageUrls,
         command.emoji,
       );
-    history.resolvePendingSession(command.sessionId, now);
+    history.resolvePendingSession(command.sessionId, now, transitionId);
     if (shouldAdvanceAdaptive) {
-      advanceSession(now, false);
+      advanceSession(now, false, transitionId);
     }
+    updateLocalActiveTimerSnapshot(now, transitionId);
     return;
   }
 
   const timer = useCountdownTimerStore.getState();
   const history = useSessionHistoryStore.getState();
   const session = useSessionStore.getState();
+
+  if (command.type === "timer-ended") {
+    if (timer.timerRunId !== command.timerRunId) return;
+    const currentSessionType = session.currentSessionType;
+    history.completeSession(
+      currentSessionType,
+      timer.activeRunDurationInSeconds ??
+        convertMinutesToSeconds(timer.startTimeInMinutes),
+      command.endTime,
+      command.timerRunId,
+      session.attributeSessionOverrun,
+      command.transitionId,
+    );
+    session.setPreviousSessionType(currentSessionType);
+    const isAdaptiveFocusEnd =
+      session.timerMode === "adaptive" && currentSessionType === "Focus";
+    if (!isAdaptiveFocusEnd) {
+      advanceSession(now, false, command.transitionId);
+    }
+    updateLocalActiveTimerSnapshot(now, command.transitionId);
+    return;
+  }
+
   if (history.lastCompletedSession) return;
 
   if (command.type === "start") {
@@ -319,6 +550,7 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
     const endTime = now + timer.remainingTimeInSeconds * 1_000;
     saveToLocalStorage("timerEndTime", endTime);
     saveToLocalStorage("timerPausedRemainingTime", null);
+    updateLocalActiveTimerSnapshot(now, transitionId);
     return;
   }
 
@@ -330,35 +562,44 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
       timer.remainingTimeInSeconds,
     );
     saveToLocalStorage("timerEndTime", null);
-    history.startIdleInterval(now);
+    history.startIdleInterval(now, transitionId);
+    updateLocalActiveTimerSnapshot(now, transitionId);
     return;
   }
 
   if (command.type === "reset") {
-    resetTimerForSession(session.currentSessionType, now, true);
+    resetTimerForSession(session.currentSessionType, now, true, transitionId);
+    updateLocalActiveTimerSnapshot(now, transitionId);
     return;
   }
 
   if (command.type === "skip") {
-    advanceSession(now, true);
+    advanceSession(now, true, transitionId);
+    updateLocalActiveTimerSnapshot(now, transitionId);
     return;
   }
 
   if (command.type === "switch-session") {
     if (command.sessionType === session.currentSessionType) return;
     session.setCurrentSessionType(command.sessionType);
-    resetTimerForSession(command.sessionType, now, true);
+    resetTimerForSession(command.sessionType, now, true, transitionId);
+    updateLocalActiveTimerSnapshot(now, transitionId);
   }
 
   if (command.type === "end-focus") {
     if (session.currentSessionType !== "Focus") return;
     const actualFocus = timer.sessionProgressInSeconds;
+    const runId = timer.timerRunId ?? crypto.randomUUID();
+    const completionTransitionId =
+      command.transitionId ??
+      createStableTimerTransitionId(`run:${runId}:completion`);
     history.completeSession(
       "Focus",
       actualFocus,
       now,
-      timer.timerRunId ?? crypto.randomUUID(),
+      runId,
       session.attributeSessionOverrun,
+      completionTransitionId,
     );
     session.setPreviousSessionType("Focus");
     const breakSeconds = computeAdaptiveBreak(
@@ -367,17 +608,40 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
     );
     // The override is stored in minutes to match the duration contract
     timer.setAdaptiveBreakOverride(breakSeconds / 60);
-    advanceSession(now, true);
+    advanceSession(now, true, completionTransitionId);
+    updateLocalActiveTimerSnapshot(now, completionTransitionId);
     return;
   }
 };
 
-const enqueueCommand = (command: TimerCoordinatorCommand) => {
+const enqueueCommand = (
+  command: TimerCoordinatorCommand,
+  requestId?: string,
+) => {
   const coordinator = activeCoordinator;
-  if (!coordinator) return;
-  coordinator.commandQueue = coordinator.commandQueue
+  if (!coordinator) return Promise.resolve();
+  const operation = coordinator.commandQueue
     .then(() => applyCommand(command))
-    .then(() => broadcastTimerState());
+    .then(() => {
+      broadcastTimerState();
+      if (requestId) {
+        coordinator.channel?.postMessage({
+          type: "command-result",
+          requestId,
+        } satisfies TimerCoordinatorMessage);
+      }
+    });
+  coordinator.commandQueue = operation.catch((error: unknown) => {
+    if (requestId) {
+      coordinator.channel?.postMessage({
+        type: "command-result",
+        requestId,
+        error: error instanceof Error ? error.message : "Timer restore failed.",
+      } satisfies TimerCoordinatorMessage);
+    }
+  });
+
+  return operation;
 };
 
 const recoverCoordinatorState = () => {
@@ -387,11 +651,32 @@ const recoverCoordinatorState = () => {
   const now = Date.now();
   const endTime = getFromLocalStorage<number>("timerEndTime");
 
+  if (timer.activeTimerSnapshot) {
+    const snapshot = timer.activeTimerSnapshot;
+    applyActiveTimerSnapshot(snapshot);
+    const isRunning = snapshot.status === "running";
+    history.initializeTracking(
+      isRunning && snapshot.endsAt
+        ? Date.parse(snapshot.endsAt) -
+            (snapshot.activeRunDurationSeconds ?? 0) * 1_000
+        : now,
+      isRunning,
+      session.attributeSessionOverrun,
+      snapshot.transitionId,
+    );
+    return;
+  }
+
+  let recoveryTransitionId: string = crypto.randomUUID();
+
   if (endTime !== null) {
     const runId = timer.timerRunId ?? crypto.randomUUID();
     const duration =
       timer.activeRunDurationInSeconds ??
       convertMinutesToSeconds(timer.startTimeInMinutes);
+    recoveryTransitionId = createStableTimerTransitionId(
+      endTime <= now ? `run:${runId}:completion` : `run:${runId}:recovered`,
+    );
     if (!timer.timerRunId || timer.activeRunDurationInSeconds === null) {
       timer.setTimerRun(runId, duration);
     }
@@ -409,7 +694,7 @@ const recoverCoordinatorState = () => {
           "Focus";
       const settleExpiredFocus = () => {
         if (!isAdaptiveFocusEnd) {
-          advanceSession(now, false);
+          advanceSession(now, false, recoveryTransitionId);
           return;
         }
         const overrunInterval = useSessionHistoryStore
@@ -431,17 +716,19 @@ const recoverCoordinatorState = () => {
         );
         // The override is stored in minutes to match the duration contract
         timer.setAdaptiveBreakOverride(breakSeconds / 60);
-        advanceSession(now, false);
+        advanceSession(now, false, recoveryTransitionId);
       };
 
+      history.completeSession(
+        completedSession?.sessionType ?? session.currentSessionType,
+        completedSession?.durationInSeconds ?? duration,
+        endTime,
+        runId,
+        session.attributeSessionOverrun,
+        recoveryTransitionId,
+      );
+
       if (!completedSession) {
-        history.completeSession(
-          session.currentSessionType,
-          duration,
-          endTime,
-          runId,
-          session.attributeSessionOverrun,
-        );
         session.setPreviousSessionType(session.currentSessionType);
         settleExpiredFocus();
       } else if (
@@ -451,7 +738,12 @@ const recoverCoordinatorState = () => {
         session.setPreviousSessionType(completedSession.sessionType);
         settleExpiredFocus();
       } else {
-        resetTimerForSession(session.currentSessionType, now, false);
+        resetTimerForSession(
+          session.currentSessionType,
+          now,
+          false,
+          recoveryTransitionId,
+        );
       }
     } else {
       timer.setTimerRunning(true);
@@ -464,8 +756,19 @@ const recoverCoordinatorState = () => {
     const pausedRemaining = getFromLocalStorage<number>(
       "timerPausedRemainingTime",
     );
-    if (pausedRemaining !== null)
+    if (pausedRemaining !== null) {
       timer.setRemainingTimeInSeconds(pausedRemaining);
+      const runId = timer.timerRunId ?? crypto.randomUUID();
+      const duration =
+        timer.activeRunDurationInSeconds ??
+        convertMinutesToSeconds(timer.startTimeInMinutes);
+      if (!timer.timerRunId || timer.activeRunDurationInSeconds === null) {
+        timer.setTimerRun(runId, duration);
+      }
+      recoveryTransitionId = createStableTimerTransitionId(
+        `run:${runId}:paused-recovery`,
+      );
+    }
   }
 
   const timerIsActive = endTime !== null && endTime > now;
@@ -475,7 +778,26 @@ const recoverCoordinatorState = () => {
       : now,
     timerIsActive,
     session.attributeSessionOverrun,
+    recoveryTransitionId,
   );
+
+  const recoveredTimer = useCountdownTimerStore.getState();
+  const recoveredSession = useSessionStore.getState();
+  const pausedRemaining = getFromLocalStorage<number>(
+    "timerPausedRemainingTime",
+  );
+  const hasLocalTimerState =
+    endTime !== null ||
+    pausedRemaining !== null ||
+    recoveredTimer.timerRunId !== null ||
+    recoveredTimer.sessionProgressInSeconds > 0 ||
+    recoveredTimer.adaptiveBreakOverride !== null ||
+    recoveredSession.currentSessionType !== "Focus" ||
+    recoveredSession.currentSessionCount > 0;
+
+  if (hasLocalTimerState) {
+    updateLocalActiveTimerSnapshot(now, recoveryTransitionId);
+  }
 };
 
 const applyRemoteSnapshot = async (snapshot: TimerSnapshot) => {
@@ -491,6 +813,11 @@ const applyRemoteSnapshot = async (snapshot: TimerSnapshot) => {
     remainingTimeInSeconds: snapshot.remainingTimeInSeconds,
     sessionProgressInSeconds: snapshot.sessionProgressInSeconds,
     adaptiveBreakOverride: snapshot.adaptiveBreakOverride ?? null,
+    activeTimerSnapshot: snapshot.activeTimerSnapshot,
+  });
+  useSessionStore.setState({
+    currentSessionType: snapshot.currentSessionType,
+    currentSessionCount: snapshot.currentSessionCount,
   });
   saveToLocalStorage("timerEndTime", snapshot.timerEndTime);
   saveToLocalStorage(
@@ -498,7 +825,34 @@ const applyRemoteSnapshot = async (snapshot: TimerSnapshot) => {
     snapshot.timerPausedRemainingTime,
   );
   updateStatus({ ready: true, supported: true, isCoordinator: false });
+  markRestoreStateApplied(snapshot.activeTimerSnapshot?.transitionId);
 };
+
+const waitForCoordinatorReady = (
+  coordinator: NonNullable<typeof activeCoordinator>,
+) =>
+  new Promise<void>((resolve, reject) => {
+    if (coordinatorStatus.ready) {
+      resolve();
+      return;
+    }
+
+    const unsubscribe = subscribeToTimerCoordinator(() => {
+      if (coordinator.disposed || activeCoordinator !== coordinator) {
+        clearTimeout(timeout);
+        unsubscribe();
+        reject(new Error("Timer coordinator stopped before restore."));
+      } else if (coordinatorStatus.ready) {
+        clearTimeout(timeout);
+        unsubscribe();
+        resolve();
+      }
+    });
+    const timeout = setTimeout(() => {
+      unsubscribe();
+      reject(new Error("Timed out waiting for the timer coordinator."));
+    }, RESTORE_TIMEOUT_MS);
+  });
 
 const initializeCoordinator = () => {
   const coordinator = activeCoordinator;
@@ -508,7 +862,9 @@ const initializeCoordinator = () => {
   if (coordinator.disposed) return;
   updateStatus({ ready: true, supported: true, isCoordinator: true });
   broadcastTimerState();
-  coordinator.queuedCommands.forEach(enqueueCommand);
+  coordinator.queuedCommands.forEach(({ command, requestId }) => {
+    void enqueueCommand(command, requestId).catch(() => undefined);
+  });
   coordinator.queuedCommands = [];
 };
 
@@ -524,7 +880,7 @@ export const startTimerCoordinator = () => {
     disposed: false,
     isOwner: false,
     releaseLock: null as (() => void) | null,
-    queuedCommands: [] as TimerCoordinatorCommand[],
+    queuedCommands: [] as QueuedCommand[],
     commandQueue: Promise.resolve(),
   };
   activeCoordinator = coordinator;
@@ -542,8 +898,28 @@ export const startTimerCoordinator = () => {
     const message = event.data;
     if (message.type === "command") {
       if (coordinator.isOwner) {
-        if (coordinatorStatus.ready) enqueueCommand(message.command);
-        else coordinator.queuedCommands.push(message.command);
+        if (coordinatorStatus.ready) {
+          void enqueueCommand(message.command, message.requestId).catch(
+            () => undefined,
+          );
+        } else {
+          coordinator.queuedCommands.push({
+            command: message.command,
+            requestId: message.requestId,
+          });
+        }
+      }
+      return;
+    }
+
+    if (message.type === "command-result") {
+      const pending = pendingRestores.get(message.requestId);
+      if (!pending) return;
+      if (message.error) {
+        rejectPendingRestore(message.requestId, new Error(message.error));
+      } else {
+        pending.commandCompleted = true;
+        completePendingRestore(message.requestId);
       }
       return;
     }
@@ -553,7 +929,16 @@ export const startTimerCoordinator = () => {
       return;
     }
 
-    if (!coordinator.isOwner) void applyRemoteSnapshot(message.snapshot);
+    if (!coordinator.isOwner) {
+      void applyRemoteSnapshot(message.snapshot).catch((error: unknown) => {
+        rejectPendingRestoresForTransition(
+          message.snapshot.activeTimerSnapshot?.transitionId,
+          error instanceof Error
+            ? error
+            : new Error("Timer state restore failed."),
+        );
+      });
+    }
   };
   coordinator.channel!.postMessage({
     type: "request-state",
@@ -596,6 +981,12 @@ const stopTimerCoordinator = (
   coordinator.disposed = true;
   coordinator.releaseLock?.();
   coordinator.channel?.close();
+  pendingRestores.forEach((_pending, requestId) => {
+    rejectPendingRestore(
+      requestId,
+      new Error("Timer coordinator stopped before restore completed."),
+    );
+  });
   if (activeCoordinator === coordinator) activeCoordinator = null;
   updateStatus({ ready: false, supported: true, isCoordinator: false });
 };
@@ -604,7 +995,7 @@ export const dispatchTimerCommand = (command: TimerCoordinatorCommand) => {
   const coordinator = activeCoordinator;
   if (coordinator?.channel && coordinatorStatus.supported) {
     if (coordinator.isOwner && coordinatorStatus.ready) {
-      enqueueCommand(command);
+      void enqueueCommand(command).catch(() => undefined);
     } else {
       coordinator.channel.postMessage({
         type: "command",
@@ -615,6 +1006,58 @@ export const dispatchTimerCommand = (command: TimerCoordinatorCommand) => {
   }
 
   applyCommand(command);
+};
+
+export const restoreActiveTimerSnapshot = async (
+  snapshot: ActiveTimerSnapshot,
+): Promise<void> => {
+  const command: TimerCoordinatorCommand = {
+    type: "restore-active-timer",
+    snapshot,
+  };
+  const coordinator = activeCoordinator;
+
+  if (!coordinator) {
+    await Promise.all([
+      useCountdownTimerStore.persist.rehydrate(),
+      useSessionStore.persist.rehydrate(),
+    ]);
+    applyActiveTimerSnapshot(snapshot);
+    return;
+  }
+
+  if (!coordinatorStatus.ready) await waitForCoordinatorReady(coordinator);
+  if (activeCoordinator !== coordinator || coordinator.disposed) {
+    throw new Error("Timer coordinator stopped before restore completed.");
+  }
+
+  if (coordinator.isOwner || !coordinator.channel) {
+    await enqueueCommand(command);
+    return;
+  }
+
+  const requestId = crypto.randomUUID();
+  await new Promise<void>((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      rejectPendingRestore(
+        requestId,
+        new Error("Timed out waiting for the timer snapshot to restore."),
+      );
+    }, RESTORE_TIMEOUT_MS);
+    pendingRestores.set(requestId, {
+      transitionId: snapshot.transitionId,
+      commandCompleted: false,
+      stateApplied: false,
+      resolve,
+      reject,
+      timeout,
+    });
+    coordinator.channel!.postMessage({
+      type: "command",
+      command,
+      requestId,
+    } satisfies TimerCoordinatorMessage);
+  });
 };
 
 export const isTimerCoordinatorOwner = () =>

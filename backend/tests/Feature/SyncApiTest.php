@@ -246,6 +246,157 @@ class SyncApiTest extends TestCase
         ]);
     }
 
+    public function test_active_timer_singleton_round_trips_and_is_isolated_by_user(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $token = $this->token($user);
+        $otherToken = $this->token($otherUser, ['data:read', 'data:write', 'account:read']);
+        $now = now()->toIso8601String();
+        $activeTimer = [
+            'status' => 'running',
+            'currentSessionType' => 'Focus',
+            'currentSessionCount' => 2,
+            'sessionDurationSeconds' => 1500,
+            'sessionProgressSeconds' => 300,
+            'segmentStartedAt' => $now,
+            'endsAt' => now()->addMinutes(20)->toIso8601String(),
+            'pausedRemainingSeconds' => null,
+            'timerRunId' => (string) Str::uuid(),
+            'activeRunDurationSeconds' => 1500,
+            'adaptiveBreakOverrideSeconds' => null,
+            'transitionId' => (string) Str::uuid(),
+            'createdAt' => $now,
+            'updatedAt' => $now,
+        ];
+
+        $response = $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+            'activeTimer' => [$activeTimer],
+        ])->assertOk();
+
+        foreach (['createdAt', 'updatedAt', 'segmentStartedAt', 'endsAt'] as $field) {
+            if ($activeTimer[$field] !== null) {
+                $activeTimer[$field] = Carbon::parse($activeTimer[$field])
+                    ->utc()
+                    ->format('Y-m-d\\TH:i:s.v\\Z');
+            }
+        }
+
+        $this->assertSame($activeTimer, $response->json('data.activeTimer'));
+        $this->assertDatabaseHas('active_timers', [
+            'user_id' => $user->id,
+            'status' => 'running',
+            'timer_run_id' => $activeTimer['timerRunId'],
+            'updated_at' => Carbon::parse($activeTimer['updatedAt'])
+                ->utc()
+                ->format('Y-m-d H:i:s.u'),
+        ]);
+        $this->assertDatabaseCount('active_timers', 1);
+
+        Auth::forgetGuards();
+        $identityResponse = $this->withToken($otherToken)->getJson('/api/user');
+        $this->assertSame(200, $identityResponse->status(), $identityResponse->getContent());
+        $identityResponse->assertJsonPath('data.id', $otherUser->id);
+
+        $otherResponse = $this->withToken($otherToken)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+        ])->assertOk();
+
+        $this->assertNotSame($user->id, $otherUser->id);
+        $this->assertNull($otherResponse->json('data.activeTimer'), $otherResponse->getContent());
+        $this->assertDatabaseCount('active_timers', 1);
+
+        $user->delete();
+
+        $this->assertDatabaseMissing('active_timers', [
+            'user_id' => $user->id,
+        ]);
+    }
+
+    public function test_active_timer_rejects_invalid_states(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->token($user);
+        $now = now()->toIso8601String();
+        $timer = [
+            'status' => 'running',
+            'currentSessionType' => 'Focus',
+            'currentSessionCount' => 0,
+            'sessionDurationSeconds' => 1500,
+            'sessionProgressSeconds' => 0,
+            'segmentStartedAt' => $now,
+            'endsAt' => now()->addMinutes(25)->toIso8601String(),
+            'pausedRemainingSeconds' => null,
+            'timerRunId' => (string) Str::uuid(),
+            'activeRunDurationSeconds' => 1500,
+            'adaptiveBreakOverrideSeconds' => null,
+            'transitionId' => (string) Str::uuid(),
+            'createdAt' => $now,
+            'updatedAt' => $now,
+        ];
+
+        foreach ([
+            ['status' => 'complete'],
+            ['status' => 'running', 'endsAt' => null],
+            ['status' => 'paused', 'pausedRemainingSeconds' => null],
+            ['status' => 'idle', 'timerRunId' => (string) Str::uuid()],
+        ] as $invalidState) {
+            $this->withToken($token)->postJson('/api/sync', [
+                'lastSyncVersion' => 0,
+                'activeTimer' => [[...$timer, ...$invalidState]],
+            ])->assertUnprocessable();
+        }
+    }
+
+    public function test_active_timer_uses_client_updated_at_for_last_write_wins(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->token($user);
+        $activeTimer = [
+            'status' => 'idle',
+            'currentSessionType' => 'Focus',
+            'currentSessionCount' => 0,
+            'sessionDurationSeconds' => 1500,
+            'sessionProgressSeconds' => 0,
+            'segmentStartedAt' => null,
+            'endsAt' => null,
+            'pausedRemainingSeconds' => null,
+            'timerRunId' => null,
+            'activeRunDurationSeconds' => null,
+            'adaptiveBreakOverrideSeconds' => null,
+            'transitionId' => (string) Str::uuid(),
+            'createdAt' => '2026-12-01T00:00:00.000Z',
+            'updatedAt' => '2026-12-02T00:00:00.000Z',
+        ];
+
+        $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+            'activeTimer' => [$activeTimer],
+        ])->assertOk();
+
+        $staleTimer = [
+            ...$activeTimer,
+            'sessionDurationSeconds' => 900,
+            'updatedAt' => '2026-12-01T12:00:00.000Z',
+        ];
+        $response = $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+            'activeTimer' => [$staleTimer],
+        ])->assertOk();
+
+        $this->assertSame(1500, $response->json('data.activeTimer.sessionDurationSeconds'));
+        $this->assertSame(
+            '2026-12-02T00:00:00.000Z',
+            $response->json('data.activeTimer.updatedAt'),
+        );
+        $this->assertDatabaseHas('active_timers', [
+            'user_id' => $user->id,
+            'session_duration_seconds' => 1500,
+            'updated_at' => '2026-12-02 00:00:00.000000',
+        ]);
+    }
+
     public function test_append_only_deduplicates_by_idempotency_key(): void
     {
         $user = User::factory()->create();
@@ -534,7 +685,7 @@ class SyncApiTest extends TestCase
         // An empty object is the shape a PHP re hash would wrongly reject; the
         // raw byte hash verifies it, so the chunk is accepted.
         $response = $this->withToken($token)->postJson('/api/sync', $this->chunkFields(
-            ['profile' => new \stdClass()],
+            ['profile' => new \stdClass],
             hash('sha256', 'group-a'),
             0,
             2,

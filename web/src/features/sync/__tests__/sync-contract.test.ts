@@ -11,6 +11,7 @@ import { useJournalStore } from "@/features/journal/stores/journal-store";
 import { useCalendarStore } from "@/features/calendar/stores/calendar-store";
 import { useSleepScheduleStore } from "@/features/sleep-schedule/stores/sleep-schedule-store";
 import { setBrainDumpState } from "@/features/brain-dump/stores/brain-dump-store";
+import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
 import { useProfileStore } from "@/features/profile/stores/profile-store";
@@ -49,6 +50,8 @@ const THOUGHT_ID = "ffffffff-ffff-4fff-8fff-ffffffffffff";
 const SESSION_ID = "12121212-1212-4212-8212-121212121212";
 const INTERVAL_ID = "13131313-1313-4313-8313-131313131313";
 const INTERVAL_ID_2 = "14141414-1414-4414-8414-141414141414";
+const TIMER_RUN_ID = "15151515-1515-4151-8151-151515151515";
+const TIMER_TRANSITION_ID = "16161616-1616-4161-8161-161616161616";
 
 const seedStores = () => {
   localStorage.clear();
@@ -271,6 +274,25 @@ const seedStores = () => {
     updatedAt: T1,
   });
 
+  useCountdownTimerStore.setState({
+    activeTimerSnapshot: {
+      status: "running",
+      currentSessionType: "Focus",
+      currentSessionCount: 2,
+      sessionDurationSeconds: 3_000,
+      sessionProgressSeconds: 300,
+      segmentStartedAt: "2026-01-08T00:00:00.000Z",
+      endsAt: "2026-01-08T00:45:00.000Z",
+      pausedRemainingSeconds: null,
+      timerRunId: TIMER_RUN_ID,
+      activeRunDurationSeconds: 3_000,
+      adaptiveBreakOverrideSeconds: null,
+      transitionId: TIMER_TRANSITION_ID,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-02T00:00:00.000Z",
+    },
+  });
+
   useSessionHistoryStore.setState({
     sessions: [
       {
@@ -356,7 +378,7 @@ describe("sync wire contract fixture", () => {
     expect(Object.keys(payload).sort()).toEqual(
       syncAdapters.map((adapter) => adapter.key).sort(),
     );
-    expect(Object.keys(payload)).toHaveLength(16);
+    expect(Object.keys(payload)).toHaveLength(17);
   });
 
   it("stamps createdAt and updatedAt on every extracted entity", () => {

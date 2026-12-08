@@ -109,7 +109,7 @@ describe("Countdown Timer Store", () => {
   });
 
   describe("persist configuration", () => {
-    it("should declare version 3 in the persist config", async () => {
+    it("should declare version 5 in the persist config", async () => {
       const { useSetStartTimeInMinutes } = await loadStore();
 
       const setStartTimeInMinutes = renderHook(() =>
@@ -123,7 +123,7 @@ describe("Countdown Timer Store", () => {
       const stored = localStorage.getItem("countdown-timer-storage");
       expect(stored).not.toBeNull();
       const parsed = JSON.parse(stored!);
-      expect(parsed.version).toBe(4);
+      expect(parsed.version).toBe(5);
     });
 
     it("should include the countdown state in the persisted data", async () => {
@@ -141,6 +141,7 @@ describe("Countdown Timer Store", () => {
       expect(stored).not.toBeNull();
       const parsed = JSON.parse(stored!);
       expect(parsed.state).toHaveProperty("startTimeInMinutes");
+      expect(parsed.state).toHaveProperty("activeTimerSnapshot", null);
     });
 
     it("should persist the adaptive break override across reload", async () => {

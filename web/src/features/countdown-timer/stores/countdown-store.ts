@@ -1,4 +1,5 @@
 import { convertMinutesToSeconds } from "@/utils/conversion";
+import type { ActiveTimerSnapshot } from "@/features/countdown-timer/types/active-timer";
 import {
   createPersistOptions,
   persist,
@@ -15,6 +16,7 @@ type CountdownTimerState = {
   timerRunId: string | null;
   activeRunDurationInSeconds: number | null;
   adaptiveBreakOverride: number | null;
+  activeTimerSnapshot: ActiveTimerSnapshot | null;
 };
 
 type CountdownTimerActions = {
@@ -43,6 +45,7 @@ export const useCountdownTimerStore = create<CountdownTimerStore>()(
       timerRunId: null,
       activeRunDurationInSeconds: null,
       adaptiveBreakOverride: null,
+      activeTimerSnapshot: null,
 
       setTimerRunning: (timerRunning: boolean) => set({ timerRunning }),
 
@@ -74,12 +77,13 @@ export const useCountdownTimerStore = create<CountdownTimerStore>()(
     }),
     createPersistOptions<CountdownTimerStore>({
       name: "countdown-timer-storage",
-      version: 4,
+      version: 5,
       partialize: (state) => ({
         startTimeInMinutes: state.startTimeInMinutes,
         timerRunId: state.timerRunId,
         activeRunDurationInSeconds: state.activeRunDurationInSeconds,
         adaptiveBreakOverride: state.adaptiveBreakOverride,
+        activeTimerSnapshot: state.activeTimerSnapshot,
       }),
       migrate: simpleMigrate<CountdownTimerStore>,
     }),
@@ -117,6 +121,9 @@ export const useActiveRunDurationInSeconds = () =>
 
 export const useAdaptiveBreakOverride = () =>
   useCountdownTimerStore((state) => state.adaptiveBreakOverride);
+
+export const useActiveTimerSnapshot = () =>
+  useCountdownTimerStore((state) => state.activeTimerSnapshot);
 
 // ACTIONS
 

@@ -15,11 +15,19 @@ vi.mock("@/features/auth/hooks/useAuth", () => ({
   useAuth: () => mockUseAuth(),
 }));
 
+const mockTimerCoordinatorStatus = vi.hoisted(() =>
+  vi.fn(() => ({ ready: true, supported: true, isCoordinator: true })),
+);
+vi.mock("@/features/countdown-timer/hooks/useTimerCoordinator", () => ({
+  useTimerCoordinatorStatus: mockTimerCoordinatorStatus,
+}));
+
 import useSync from "@/features/sync/hooks/useSync";
 import { AUTH_SESSION_INVALIDATED_EVENT } from "@/features/auth/services/auth-storage";
 import { useSyncStore } from "@/features/sync/stores/sync-store";
 import { useTasksStore } from "@/features/tasks/stores/tasks-store";
 import { useProfileStore } from "@/features/profile/stores/profile-store";
+import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
 import { useSleepScheduleStore } from "@/features/sleep-schedule/stores/sleep-schedule-store";
@@ -71,9 +79,36 @@ describe("useSync", () => {
     unmount();
   });
 
+  it("waits for timer recovery before starting first sign in migration", () => {
+    mockTimerCoordinatorStatus.mockReturnValue({
+      ready: false,
+      supported: true,
+      isCoordinator: false,
+    });
+    mockUseAuth.mockReturnValue({ sessionStatus: "authenticated" });
+
+    const { rerender, unmount } = renderHook(() => useSync());
+
+    expect(mockStartSyncCoordinator).not.toHaveBeenCalled();
+
+    mockTimerCoordinatorStatus.mockReturnValue({
+      ready: true,
+      supported: true,
+      isCoordinator: true,
+    });
+    rerender();
+
+    expect(mockStartSyncCoordinator).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
   it("AC-12: wipes synced local data on sign out (authenticated to guest)", () => {
     vi.useFakeTimers();
     useTasksStore.setState({ tasks: [baseTask], taskHistory: [] });
+    useSessionStore.setState({
+      currentSessionType: "Short Break",
+      currentSessionCount: 3,
+    });
     useSyncStore.getState().enqueue([
       {
         clientId: "a",
@@ -83,6 +118,26 @@ describe("useSync", () => {
         queuedAt: 1,
       },
     ]);
+    useCountdownTimerStore.setState({
+      timerRunning: true,
+      timerPaused: false,
+      activeTimerSnapshot: {
+        status: "running",
+        currentSessionType: "Focus",
+        currentSessionCount: 1,
+        sessionDurationSeconds: 1_500,
+        sessionProgressSeconds: 300,
+        segmentStartedAt: "2026-12-06T00:00:00.000Z",
+        endsAt: "2026-12-06T00:20:00.000Z",
+        pausedRemainingSeconds: null,
+        timerRunId: "15151515-1515-4151-8151-151515151515",
+        activeRunDurationSeconds: 1_500,
+        adaptiveBreakOverrideSeconds: null,
+        transitionId: "16161616-1616-4161-8161-161616161616",
+        createdAt: "2026-12-06T00:00:00.000Z",
+        updatedAt: "2026-12-06T00:00:00.000Z",
+      },
+    });
     mockUseAuth.mockReturnValue({ sessionStatus: "authenticated" });
     const { rerender } = renderHook(() => useSync());
 
@@ -93,6 +148,12 @@ describe("useSync", () => {
     expect(useTasksStore.getState().tasks).toEqual([]);
     expect(useSyncStore.getState().outbox).toEqual([]);
     expect(useSyncStore.getState().lastSyncVersion).toBe(0);
+    expect(useCountdownTimerStore.getState().activeTimerSnapshot).toBeNull();
+    expect(useCountdownTimerStore.getState().timerRunning).toBe(true);
+    expect(useSessionStore.getState()).toMatchObject({
+      currentSessionType: "Short Break",
+      currentSessionCount: 3,
+    });
     expect(mockRequestSyncNow).not.toHaveBeenCalled();
   });
 

@@ -151,7 +151,7 @@ Provide signed in sync for the supported data across web and mobile, including m
   - [ ] Mobile parity: durable entity storage, remaining feature adapters, full migration, and sign out wipe
   - [ ] Integration: full web and mobile sync cycle and remaining spec 0006 verification gaps
 
-code in `backend/app/Http/Controllers/Api/SyncController.php`, `backend/app/Services/SyncService.php`, `backend/database/migrations/2026_12_06_000000_create_sync_tables.php`, `web/src/features/sync/`, and `app/services/sync/`.
+code in `backend/app/Http/Controllers/Api/SyncController.php`, `backend/app/Services/SyncService.php`, `backend/database/migrations/2026_12_06_000000_create_sync_tables.php`, `backend/database/migrations/2026_12_08_072540_create_active_timers_table.php`, `web/src/features/countdown-timer/services/timer-coordinator.ts`, `web/src/features/countdown-timer/stores/session-history-store.ts`, `web/src/features/sync/`, and `app/services/sync/`.
 - [x] Verify it: `/check verify account data sync`
 - [x] Test it: `/test account data sync`
 - [x] Review it (fresh model): `/check review account data sync`

@@ -11,6 +11,14 @@ vi.mock("@/features/auth/hooks/useAuth", () => ({
   useAuth: () => mockUseAuth(),
 }));
 
+vi.mock("@/features/countdown-timer/hooks/useTimerCoordinator", () => ({
+  useTimerCoordinatorStatus: () => ({
+    ready: true,
+    supported: true,
+    isCoordinator: true,
+  }),
+}));
+
 const mockPostMessage = vi.fn();
 class MockBroadcastChannel {
   postMessage = mockPostMessage;

@@ -1,26 +1,22 @@
 import useCountdownAlerts from "@/features/countdown-timer/hooks/useCountdownAlerts";
 import useCountdownContext from "@/features/countdown-timer/hooks/useCountdownContext";
 import useEndTicking from "@/features/countdown-timer/hooks/useEndTicking";
-import useSessionSwitch from "@/features/countdown-timer/hooks/useSessionSwitch";
 import {
-  broadcastTimerState,
+  dispatchTimerCommand,
   isTimerCoordinatorOwner,
 } from "@/features/countdown-timer/services/timer-coordinator";
 import {
-  useActiveRunDurationInSeconds,
+  useCountdownTimerStore,
   useResetSessionProgressInSeconds,
   useSetSessionProgressInSeconds,
   useSetRemainingTimeInSeconds,
-  useSessionProgressInSeconds,
   useTimerRunId,
 } from "@/features/countdown-timer/stores/countdown-store";
 import {
   useCurrentSessionType,
   useTimerMode,
-  useAttributeSessionOverrun,
-  useSetPreviousSessionType,
 } from "@/features/countdown-timer/stores/session-store";
-import { useCompleteSession } from "@/features/countdown-timer/stores/session-history-store";
+import { createStableTimerTransitionId } from "@/features/countdown-timer/utils/timer-identities";
 import { calculateRemainingSeconds } from "@/features/countdown-timer/utils/calculations";
 import {
   timerHasEnded,
@@ -33,7 +29,6 @@ import { playSound } from "@/utils/sound";
 import { useCallback } from "react";
 
 const useCountdownInterval = () => {
-  const { autoSwitchSessionType } = useSessionSwitch();
   const { startEndTicking, stopEndTicking } = useEndTicking();
   const { displayRemainingTimeInPageTitle } = usePageTitle();
   const { alertUserOfTimerEnd } = useCountdownAlerts();
@@ -47,14 +42,9 @@ const useCountdownInterval = () => {
 
   const currentSessionType = useCurrentSessionType();
   const timerMode = useTimerMode();
-  const setPreviousSessionType = useSetPreviousSessionType();
-  const attributeSessionOverrun = useAttributeSessionOverrun();
   const setSessionProgressInSeconds = useSetSessionProgressInSeconds();
   const resetSessionProgressInSeconds = useResetSessionProgressInSeconds();
-  const sessionProgressInSeconds = useSessionProgressInSeconds();
-  const completeSession = useCompleteSession();
   const timerRunId = useTimerRunId();
-  const activeRunDurationInSeconds = useActiveRunDurationInSeconds();
 
   const setRemainingTimeInSeconds = useSetRemainingTimeInSeconds();
 
@@ -66,11 +56,22 @@ const useCountdownInterval = () => {
   const createSessionProgressInterval = useCallback(() => {
     if (sessionProgressIntervalRef.current) return;
 
-    const startTime = getCurrentTimestamp();
+    const activeTimerSnapshot =
+      useCountdownTimerStore.getState().activeTimerSnapshot;
+    const startedAt =
+      activeTimerSnapshot?.status === "running" &&
+      activeTimerSnapshot.segmentStartedAt !== null
+        ? Date.parse(activeTimerSnapshot.segmentStartedAt)
+        : getCurrentTimestamp();
+    const progressAtStart =
+      activeTimerSnapshot?.status === "running"
+        ? activeTimerSnapshot.sessionProgressSeconds
+        : 0;
 
     sessionProgressIntervalRef.current = setInterval(() => {
       const now = getCurrentTimestamp();
-      const progressSeconds = Math.floor((now - startTime) / 1000);
+      const progressSeconds =
+        progressAtStart + Math.floor((now - startedAt) / 1_000);
       setSessionProgressInSeconds(progressSeconds);
     }, 100);
   }, [setSessionProgressInSeconds, sessionProgressIntervalRef]);
@@ -96,14 +97,15 @@ const useCountdownInterval = () => {
             hasPlayedEndBeepRef.current = true;
             playSound(timerBeepSoundEffectRef.current);
           }
-          setPreviousSessionType(currentSessionType);
-          completeSession(
-            currentSessionType,
-            activeRunDurationInSeconds ?? sessionProgressInSeconds,
+          const runId = timerRunId ?? crypto.randomUUID();
+          dispatchTimerCommand({
+            type: "timer-ended",
             endTime,
-            timerRunId ?? crypto.randomUUID(),
-            attributeSessionOverrun,
-          );
+            timerRunId: runId,
+            transitionId: createStableTimerTransitionId(
+              `run:${runId}:completion`,
+            ),
+          });
           alertUserOfTimerEnd(currentSessionType);
 
           const isAdaptiveFocusEnd =
@@ -111,32 +113,24 @@ const useCountdownInterval = () => {
           // In Adaptive mode a Focus session ends at its maximum and waits for
           // overrun resolution before the proportional Short Break is applied.
           if (!isAdaptiveFocusEnd) {
-            autoSwitchSessionType();
             resetSessionProgress();
           }
-          broadcastTimerState();
         }
       }, 100);
     },
     [
       currentSessionType,
       timerMode,
-      attributeSessionOverrun,
-      activeRunDurationInSeconds,
       timerRunId,
-      sessionProgressInSeconds,
       timerBeepSoundEffectRef,
       hasPlayedEndBeepRef,
       timerIntervalRef,
-      completeSession,
-      autoSwitchSessionType,
       startEndTicking,
       stopEndTicking,
       resetSessionProgress,
       alertUserOfTimerEnd,
       displayRemainingTimeInPageTitle,
       setRemainingTimeInSeconds,
-      setPreviousSessionType,
     ],
   );
 

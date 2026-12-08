@@ -18,10 +18,11 @@ Syncs signed in user data across devices through one `POST /api/sync` endpoint. 
 ## Conventions
 
 - Every synced entity carries client ISO 8601 UTC `createdAt` and `updatedAt`. Adapters must apply merged entities with those wire timestamps intact through one atomic `setState`, never through per field setters that stamp a fresh `updatedAt`, or last write wins ping pongs across devices.
-- Singleton adapters (`timerSettings`, `sleepScheduleSettings`, `profile`) send no `id`; `apply` skips when the pull returns `null`.
+- Singleton adapters (`timerSettings`, `activeTimer`, `sleepScheduleSettings`, `profile`) send no `id`; `apply` skips when the pull returns `null`. The active timer adapter omits untouched local defaults.
 - `completedSessions` and `trackedIntervals` carry an `idempotencyKey`; deletes travel as outbox items with `deletedAt`.
 - Outgoing `updatedAt` and `deletedAt` shift by `clockOffsetMs` before send; skew over 30 seconds logs a warning.
 - `applyMergedState` sets `coordinator.applying` so store subscriptions do not re-enqueue while applying.
+- `FeatureAdapter.apply` may be asynchronous. Await every apply before advancing `lastSyncVersion`; active timer restores go through the timer coordinator and must not requeue remote state.
 - Register a new synced feature by adding an adapter in `sync-registry.ts`, a matching entry in the backend `SyncService` FEATURES map, and contract fixture coverage.
 
 ## Gotchas

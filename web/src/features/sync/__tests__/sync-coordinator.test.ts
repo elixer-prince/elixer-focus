@@ -26,6 +26,8 @@ Object.defineProperty(navigator, "locks", {
 });
 
 import { useSyncStore } from "@/features/sync/stores/sync-store";
+import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
+import { syncAdapters } from "@/features/sync/services/sync-registry";
 import {
   startSyncCoordinator,
   requestSyncNow,
@@ -54,6 +56,7 @@ afterEach(() => {
     stopCoordinator();
     stopCoordinator = undefined;
   }
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -96,5 +99,133 @@ describe("sync coordinator clock offset", () => {
     // Fix: offset = serverTime - responseReceiptTime = 5000 - 100 = 4900.
     // Buggy midpoint: offset = 5000 - 50 = 4950.
     expect(store.clockOffsetMs).toBe(4900);
+  });
+});
+
+describe("active timer sync coordination", () => {
+  it("omits an untouched timer snapshot from first sign in migration", async () => {
+    vi.useFakeTimers();
+    useCountdownTimerStore.setState({ activeTimerSnapshot: null });
+
+    stopCoordinator = startSyncCoordinator();
+
+    expect(mockAxiosPost).toHaveBeenCalledTimes(1);
+    const requestBody = mockAxiosPost.mock.calls[0][1] as Record<
+      string,
+      unknown
+    >;
+    expect(requestBody).not.toHaveProperty("activeTimer");
+
+    postSyncResolve({
+      data: {
+        success: true,
+        data: {
+          serverVersion: 1,
+          serverTime: "2026-12-06T00:00:00.000Z",
+          conflicts: [],
+        },
+      },
+    });
+    for (let i = 0; i < 30; i += 1) await Promise.resolve();
+
+    expect(useSyncStore.getState().lastSyncVersion).toBe(1);
+  });
+
+  it("keeps the sync cursor when active timer apply rejects", async () => {
+    vi.useFakeTimers();
+    useSyncStore.setState({ lastSyncVersion: 5 });
+    const activeTimerAdapter = syncAdapters.find(
+      (adapter) => adapter.key === "activeTimer",
+    )!;
+    const applySpy = vi
+      .spyOn(activeTimerAdapter, "apply")
+      .mockRejectedValue(new Error("Timer restore failed."));
+
+    stopCoordinator = startSyncCoordinator();
+    requestSyncNow();
+    vi.runOnlyPendingTimers();
+    expect(mockAxiosPost).toHaveBeenCalledTimes(1);
+
+    postSyncResolve({
+      data: {
+        success: true,
+        data: {
+          serverVersion: 6,
+          serverTime: "2026-12-06T00:00:05.000Z",
+          conflicts: [],
+          activeTimer: {
+            status: "idle",
+            currentSessionType: "Focus",
+            currentSessionCount: 0,
+            sessionDurationSeconds: 1_500,
+            sessionProgressSeconds: 0,
+            segmentStartedAt: null,
+            endsAt: null,
+            pausedRemainingSeconds: null,
+            timerRunId: null,
+            activeRunDurationSeconds: null,
+            adaptiveBreakOverrideSeconds: null,
+            transitionId: "16161616-1616-4161-8161-161616161616",
+            createdAt: "2026-12-06T00:00:00.000Z",
+            updatedAt: "2026-12-06T00:00:00.000Z",
+          },
+        },
+      },
+    });
+    for (let i = 0; i < 30; i += 1) await Promise.resolve();
+
+    expect(applySpy).toHaveBeenCalledTimes(1);
+    expect(useSyncStore.getState().lastSyncVersion).toBe(5);
+    expect(useSyncStore.getState().lastError?.message).toBe(
+      "Timer restore failed.",
+    );
+    applySpy.mockRestore();
+  });
+
+  it("persists remote timer state without requeuing it as a local mutation", async () => {
+    vi.useFakeTimers();
+    useSyncStore.setState({ lastSyncVersion: 5 });
+    const activeTimer = {
+      status: "idle",
+      currentSessionType: "Focus",
+      currentSessionCount: 0,
+      sessionDurationSeconds: 1_500,
+      sessionProgressSeconds: 0,
+      segmentStartedAt: null,
+      endsAt: null,
+      pausedRemainingSeconds: null,
+      timerRunId: null,
+      activeRunDurationSeconds: null,
+      adaptiveBreakOverrideSeconds: null,
+      transitionId: "18181818-1818-4181-8181-181818181818",
+      createdAt: "2026-12-06T00:00:00.000Z",
+      updatedAt: "2026-12-06T00:00:00.000Z",
+    };
+
+    stopCoordinator = startSyncCoordinator();
+    requestSyncNow();
+    vi.runOnlyPendingTimers();
+    postSyncResolve({
+      data: {
+        success: true,
+        data: {
+          serverVersion: 6,
+          serverTime: "2026-12-06T00:00:05.000Z",
+          conflicts: [],
+          activeTimer,
+        },
+      },
+    });
+    for (let i = 0; i < 30; i += 1) await Promise.resolve();
+
+    expect(useSyncStore.getState().lastSyncVersion).toBe(6);
+    expect(useSyncStore.getState().outbox).toEqual([]);
+    expect(useCountdownTimerStore.getState().activeTimerSnapshot).toEqual(
+      activeTimer,
+    );
+    const persistedTimer = JSON.parse(
+      localStorage.getItem("countdown-timer-storage") ?? "{}",
+    ) as { state?: { activeTimerSnapshot?: unknown } };
+    expect(persistedTimer.state?.activeTimerSnapshot).toEqual(activeTimer);
   });
 });

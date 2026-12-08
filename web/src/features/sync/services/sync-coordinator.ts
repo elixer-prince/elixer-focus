@@ -144,27 +144,29 @@ const buildPayload = (
   return payload;
 };
 
-const applyMergedState = (state: Record<string, unknown>) => {
+const applyMergedState = async (state: Record<string, unknown>) => {
   const coordinator = activeCoordinator;
   if (coordinator) coordinator.applying = true;
 
-  syncAdapters.forEach((adapter) => {
-    const entities = state[adapter.key];
-    // null only occurs for singleton features when the server has no row yet;
-    // non-singleton features arrive as arrays (possibly empty).
-    if (entities === undefined || entities === null) return;
-    if (adapter.singleton) {
-      if (typeof entities === "object" && !Array.isArray(entities)) {
-        adapter.apply([entities as SyncEntity]);
+  try {
+    for (const adapter of syncAdapters) {
+      const entities = state[adapter.key];
+      // null only occurs for singleton features when the server has no row yet;
+      // non-singleton features arrive as arrays (possibly empty).
+      if (entities === undefined || entities === null) continue;
+      if (adapter.singleton) {
+        if (typeof entities === "object" && !Array.isArray(entities)) {
+          await adapter.apply([entities as SyncEntity]);
+        }
+      } else if (Array.isArray(entities)) {
+        await adapter.apply(entities as SyncEntity[]);
       }
-    } else if (Array.isArray(entities)) {
-      adapter.apply(entities as SyncEntity[]);
     }
-  });
 
-  if (coordinator) seedCaches();
-
-  if (coordinator) coordinator.applying = false;
+    if (coordinator) seedCaches();
+  } finally {
+    if (coordinator) coordinator.applying = false;
+  }
 };
 
 const scheduleFlush = (immediate = false) => {
@@ -220,7 +222,7 @@ const runSync = async () => {
     const payload = buildPayload(outbox);
     const response = await postSync({ lastSyncVersion, ...payload });
 
-    applyMergedState(response);
+    await applyMergedState(response);
     getSyncState().removeByClientIds(sentIds);
     getSyncState().applySyncResult({
       version: response.serverVersion,
@@ -265,12 +267,14 @@ const runMigration = async (retryCount = 0) => {
 
   const payload: Record<string, SyncEntity[]> = {};
   syncAdapters.forEach((adapter) => {
-    payload[adapter.key] = adapter.extract().map(adjustEntityForClockSkew);
+    const entities = adapter.extract();
+    if (adapter.singleton && entities.length === 0) return;
+    payload[adapter.key] = entities.map(adjustEntityForClockSkew);
   });
 
   try {
     const response = await postSync({ lastSyncVersion: 0, ...payload });
-    applyMergedState(response);
+    await applyMergedState(response);
     getSyncState().applySyncResult({
       version: response.serverVersion,
       serverTime: response.serverTime,
@@ -429,13 +433,25 @@ const startLeaderWork = () => {
 
 const handleFollowerMessage = (message: SyncCoordinatorMessage) => {
   if (message.type === "SYNC_COMPLETE") {
-    applyMergedState(message.state);
-    useSyncStore.getState().applySyncResult({
-      version: message.version,
-      serverTime: message.serverTime,
-      sentAt: Date.now(),
-      features: getAdapterKeys(),
-    });
+    void applyMergedState(message.state)
+      .then(() => {
+        useSyncStore.getState().applySyncResult({
+          version: message.version,
+          serverTime: message.serverTime,
+          sentAt: Date.now(),
+          features: getAdapterKeys(),
+        });
+      })
+      .catch((error: unknown) => {
+        useSyncStore.getState().setError({
+          subtype: "server_error",
+          message:
+            error instanceof Error
+              ? error.message
+              : "Failed to apply synced account state.",
+          at: Date.now(),
+        });
+      });
   } else if (message.type === "SYNC_ERROR") {
     useSyncStore.getState().setError({
       subtype: message.subtype,

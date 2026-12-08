@@ -78,6 +78,16 @@ The chunked request now carries each feature subset as raw `chunkJson` with a `c
 
 The Expo client has sync coordination, a persisted outbox, and adapters for tasks, subtasks, and timer settings. Its shared entity stores remain memory only, and the other mobile feature adapters are absent. The full mobile parity requirement remains open rather than being recast as complete. (basis: `app/services/sync/sync-registry.ts`, `app/services/sync/sync-store.ts`, and `app/services/shared-stores.ts`)
 
+## Active timer extension (2026-12-08)
+
+Active countdown state has a different lifecycle from timer settings and completed history. The account therefore gets one typed `active_timers` row per user, keyed by `user_id`, while `timer_settings`, `completed_sessions`, and `tracked_intervals` remain in their current entities. The row carries the complete session snapshot, uses an absolute UTC `ends_at` for running timers and exact `paused_remaining_seconds` for paused timers, and is removed with its account. Timer commands and transitions update its client `updated_at`; display ticks do not.
+
+The existing `POST /api/sync` path remains the account boundary. It already supplies user ownership, Sanctum abilities, per user rate limiting, client timestamp last write wins, offline outbox delivery, and server `synced_at` pulls. A dedicated timer API was rejected because it would create a second persistence and reconciliation path. A single active controller was rejected because its lease and takeover behavior adds coordination not needed for this MVP; any signed in web session can control the snapshot and the latest client timestamp wins. Untouched local defaults are omitted on first sign in so they cannot replace an existing account timer.
+
+Remote snapshots pass through the existing timer coordinator rather than writing directly to stores. The adapter can await the coordinator restore, which applies under the timer lock, updates countdown and session stores together, preserves wire timestamps, broadcasts to open tabs, and avoids enqueueing the remote state as a local mutation. This keeps timer commands and account restores on one coordination boundary. Running and paused restoration use the stored absolute end time and exact remaining seconds respectively. The run ID identifies completion history, while the transition ID and interval kind identify tracked interval history across repeated observations.
+
+The countdown sync is web only. Guest timers stay local, mobile timer settings remain separate, mobile countdown UI stays deferred, and notifications and reflection UI state remain local to each web session. (basis: `web/src/features/countdown-timer/services/timer-coordinator.ts`, `web/src/features/sync/services/sync-coordinator.ts`, `web/src/features/sync/services/sync-registry.ts`, and the active timer requirements in [index.md](index.md))
+
 ## References
 
 **Project sources** (verifiable, in this repo):

@@ -5,8 +5,11 @@ import { useCalendarStore } from "@/features/calendar/stores/calendar-store";
 import { useSleepScheduleStore } from "@/features/sleep-schedule/stores/sleep-schedule-store";
 import { useBrainDumpStore } from "@/features/brain-dump/stores/brain-dump-store";
 import { applySyncedBrainDumpThoughts } from "@/features/brain-dump/services/brain-dump-coordinator";
+import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
+import { restoreActiveTimerSnapshot } from "@/features/countdown-timer/services/timer-coordinator";
+import type { ActiveTimerSnapshot } from "@/features/countdown-timer/types/active-timer";
 import { useProfileStore } from "@/features/profile/stores/profile-store";
 import { useMusicPlayerStore } from "@/features/music-player/stores/store";
 import type { Task, Subtask } from "@elixer-focus/shared/tasks";
@@ -33,7 +36,7 @@ export type FeatureAdapter = {
   key: string;
   singleton?: boolean;
   extract: () => SyncEntity[];
-  apply: (entities: SyncEntity[]) => void;
+  apply: (entities: SyncEntity[]) => void | Promise<void>;
   subscribe: (listener: () => void) => () => void;
 };
 
@@ -660,6 +663,68 @@ const timerSettingsAdapter: FeatureAdapter = {
   },
   subscribe: (listener) => useSessionStore.subscribe(listener),
 };
+
+const activeTimerToEntity = (snapshot: ActiveTimerSnapshot): SyncEntity => ({
+  status: snapshot.status,
+  currentSessionType: snapshot.currentSessionType,
+  currentSessionCount: snapshot.currentSessionCount,
+  sessionDurationSeconds: snapshot.sessionDurationSeconds,
+  sessionProgressSeconds: snapshot.sessionProgressSeconds,
+  segmentStartedAt: snapshot.segmentStartedAt,
+  endsAt: snapshot.endsAt,
+  pausedRemainingSeconds: snapshot.pausedRemainingSeconds,
+  timerRunId: snapshot.timerRunId,
+  activeRunDurationSeconds: snapshot.activeRunDurationSeconds,
+  adaptiveBreakOverrideSeconds: snapshot.adaptiveBreakOverrideSeconds,
+  transitionId: snapshot.transitionId,
+  createdAt: snapshot.createdAt,
+  updatedAt: snapshot.updatedAt,
+});
+
+const entityToActiveTimerSnapshot = (
+  entity: SyncEntity,
+): ActiveTimerSnapshot => ({
+  status: entity.status as ActiveTimerSnapshot["status"],
+  currentSessionType:
+    entity.currentSessionType as ActiveTimerSnapshot["currentSessionType"],
+  currentSessionCount: Number(entity.currentSessionCount),
+  sessionDurationSeconds: Number(entity.sessionDurationSeconds),
+  sessionProgressSeconds: Number(entity.sessionProgressSeconds),
+  segmentStartedAt:
+    entity.segmentStartedAt == null ? null : String(entity.segmentStartedAt),
+  endsAt: entity.endsAt == null ? null : String(entity.endsAt),
+  pausedRemainingSeconds:
+    entity.pausedRemainingSeconds == null
+      ? null
+      : Number(entity.pausedRemainingSeconds),
+  timerRunId: entity.timerRunId == null ? null : String(entity.timerRunId),
+  activeRunDurationSeconds:
+    entity.activeRunDurationSeconds == null
+      ? null
+      : Number(entity.activeRunDurationSeconds),
+  adaptiveBreakOverrideSeconds:
+    entity.adaptiveBreakOverrideSeconds == null
+      ? null
+      : Number(entity.adaptiveBreakOverrideSeconds),
+  transitionId: String(entity.transitionId),
+  createdAt: String(entity.createdAt),
+  updatedAt: String(entity.updatedAt),
+});
+
+const activeTimerAdapter: FeatureAdapter = {
+  key: "activeTimer",
+  singleton: true,
+  extract: () => {
+    const snapshot = useCountdownTimerStore.getState().activeTimerSnapshot;
+    return snapshot ? [activeTimerToEntity(snapshot)] : [];
+  },
+  apply: (entities) => {
+    if (!entities[0]) return;
+    return restoreActiveTimerSnapshot(entityToActiveTimerSnapshot(entities[0]));
+  },
+  subscribe: (listener) => useCountdownTimerStore.subscribe(listener),
+};
+
 /*-------------------------------------
 | Completed sessions (idempotency)
 |-------------------------------------*/
@@ -858,6 +923,7 @@ export const syncAdapters: FeatureAdapter[] = [
   timerSettingsAdapter,
   completedSessionsAdapter,
   trackedIntervalsAdapter,
+  activeTimerAdapter,
   profileAdapter,
   musicSongsAdapter,
 ];

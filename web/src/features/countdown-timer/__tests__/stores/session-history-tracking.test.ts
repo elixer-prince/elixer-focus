@@ -1,4 +1,8 @@
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
+import {
+  createStableTimerTransitionId,
+  createTrackedIntervalId,
+} from "@/features/countdown-timer/utils/timer-identities";
 
 const resetTrackingStore = () => {
   useSessionHistoryStore.setState({
@@ -46,6 +50,12 @@ describe("session history tracking", () => {
       endedAt: null,
       sessionId: "run-1",
     });
+    expect(state.trackedIntervals[1]?.id).toBe(
+      createTrackedIntervalId(
+        createStableTimerTransitionId("run:run-1:completion"),
+        "overrun",
+      ),
+    );
   });
 
   it("resolves an overrun into idle without closing the reflection twice", () => {
@@ -70,6 +80,31 @@ describe("session history tracking", () => {
       endedAt: null,
       sessionId: null,
     });
+    expect(state.trackedIntervals[1]?.id).toBe(
+      createTrackedIntervalId(
+        createStableTimerTransitionId("session:run-2:reflection-resolved"),
+        "idle",
+      ),
+    );
+  });
+
+  it("recreates a missing interval for an existing completed run with its stable ID", () => {
+    const store = useSessionHistoryStore.getState();
+    const transitionId = createStableTimerTransitionId("run:run-5:completion");
+    const intervalId = createTrackedIntervalId(transitionId, "overrun");
+
+    store.completeSession("Focus", 1_500, 5_000, "run-5", true, transitionId);
+    useSessionHistoryStore.setState((state) => ({
+      trackedIntervals: state.trackedIntervals.filter(
+        (interval) => interval.id !== intervalId,
+      ),
+    }));
+    store.completeSession("Focus", 1_500, 5_000, "run-5", true, transitionId);
+
+    const state = useSessionHistoryStore.getState();
+    expect(state.sessions).toHaveLength(1);
+    expect(state.trackedIntervals).toHaveLength(1);
+    expect(state.trackedIntervals[0]?.id).toBe(intervalId);
   });
 
   it("keeps post completion time idle when overrun attribution is disabled", () => {

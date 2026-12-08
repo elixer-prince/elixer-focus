@@ -10,6 +10,8 @@ import { useSleepScheduleStore } from "@/features/sleep-schedule/stores/sleep-sc
 import { setBrainDumpState } from "@/features/brain-dump/stores/brain-dump-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
+import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
+import { useTimerCoordinatorStatus } from "@/features/countdown-timer/hooks/useTimerCoordinator";
 import {
   DEFAULT_PROFILE_NAME,
   useProfileStore,
@@ -33,6 +35,8 @@ const PULL_INTERVAL_MS = 10 * 1000;
 const WIPE_TIMESTAMP = 0;
 
 const wipeSyncedData = () => {
+  const { currentSessionType, currentSessionCount } =
+    useSessionStore.getState();
   getSyncState().reset();
   useTasksStore.setState({ tasks: [], taskHistory: [] });
   useSubtasksStore.getState().setSubtasks([]);
@@ -64,9 +68,9 @@ const wipeSyncedData = () => {
     attributeSessionOverrun: true,
     timerMode: "pomodoro",
     adaptiveBreakRatio: 1 / 3,
-    currentSessionType: "Focus",
+    currentSessionType,
     previousSessionType: null,
-    currentSessionCount: 0,
+    currentSessionCount,
     totalSessionsCompleted: 0,
     createdAt: WIPE_TIMESTAMP,
     updatedAt: WIPE_TIMESTAMP,
@@ -77,6 +81,7 @@ const wipeSyncedData = () => {
     trackedIntervals: [],
     reflectionDraft: "",
   });
+  useCountdownTimerStore.setState({ activeTimerSnapshot: null });
   const now = Date.now();
   const timerEndTime = getFromLocalStorage<number>("timerEndTime");
   useSessionHistoryStore
@@ -103,6 +108,7 @@ const wipeSyncedData = () => {
  */
 const useSync = () => {
   const { sessionStatus } = useAuth();
+  const timerCoordinator = useTimerCoordinatorStatus();
   const previousStatus = useRef(sessionStatus);
 
   useEffect(() => {
@@ -115,6 +121,8 @@ const useSync = () => {
       if (sessionStatus === "guest" && wasAuthenticated) wipeSyncedData();
       return;
     }
+
+    if (!timerCoordinator.ready) return;
 
     const stop = startSyncCoordinator();
 
@@ -142,7 +150,7 @@ const useSync = () => {
       clearInterval(interval);
       stop();
     };
-  }, [sessionStatus]);
+  }, [sessionStatus, timerCoordinator.ready]);
 };
 
 export default useSync;

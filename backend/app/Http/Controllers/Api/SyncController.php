@@ -9,7 +9,9 @@ use App\Services\SyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 
 class SyncController extends Controller
 {
@@ -23,7 +25,7 @@ class SyncController extends Controller
         'tasks', 'subtasks', 'journalEntries', 'journalNotes',
         'calendarRecurrenceSeries', 'calendarRecurrenceRuleSegments', 'calendarScheduledOccurrences',
         'sleepScheduleSettings', 'sleepActualRecords', 'sleepRecoveryEntries',
-        'brainDumpThoughts', 'timerSettings', 'completedSessions', 'trackedIntervals',
+        'brainDumpThoughts', 'timerSettings', 'activeTimer', 'completedSessions', 'trackedIntervals',
         'profile', 'musicSongs',
     ];
 
@@ -48,7 +50,7 @@ class SyncController extends Controller
             ], 429, ['Retry-After' => (string) $retryAfter]);
         }
 
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'lastSyncVersion' => ['required', 'integer', 'min:0'],
             'chunkIndex' => ['sometimes', 'integer', 'min:0'],
             // A chunk is only meaningful with its group key and size, so a
@@ -61,6 +63,7 @@ class SyncController extends Controller
             'chunkJson' => ['required_with:chunkIndex', 'string'],
             'chunkSha256' => ['required_with:chunkIndex', 'string', 'size:64'],
         ]);
+        $validated = $validator->validate();
 
         $isChunked = $request->has('chunkIndex');
 
@@ -103,7 +106,7 @@ class SyncController extends Controller
         if ($existing && $existing->payload !== $chunkJson) {
             // A retry arrived with different bytes for the same chunk index.
             // Warn rather than overwrite silently.
-            \Illuminate\Support\Facades\Log::warning(
+            Log::warning(
                 'Sync chunk retry with differing payload.',
                 ['user_id' => $userId, 'chunk_index' => $chunkIndex],
             );
@@ -175,6 +178,8 @@ class SyncController extends Controller
     {
         $startedAt = microtime(true);
 
+        $this->validateActiveTimerPayload($payload);
+
         $result = $this->sync->process($user, $payload, $lastSyncVersion);
 
         $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
@@ -187,6 +192,74 @@ class SyncController extends Controller
         ] + $result['state'];
 
         return $this->success($response, 'Sync complete.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function validateActiveTimerPayload(array $payload): void
+    {
+        if (! array_key_exists('activeTimer', $payload)) {
+            return;
+        }
+
+        $validator = Validator::make(['activeTimer' => $payload['activeTimer']], [
+            'activeTimer' => ['array', 'max:1'],
+            'activeTimer.*' => ['required', 'array'],
+            'activeTimer.*.status' => ['required', 'string', 'in:idle,running,paused'],
+            'activeTimer.*.currentSessionType' => ['required', 'string', 'in:Focus,Short Break,Long Break'],
+            'activeTimer.*.currentSessionCount' => ['required', 'integer', 'min:0'],
+            'activeTimer.*.sessionDurationSeconds' => ['required', 'integer', 'min:0'],
+            'activeTimer.*.sessionProgressSeconds' => ['required', 'integer', 'min:0'],
+            'activeTimer.*.segmentStartedAt' => ['nullable', 'date'],
+            'activeTimer.*.endsAt' => ['nullable', 'date'],
+            'activeTimer.*.pausedRemainingSeconds' => ['nullable', 'integer', 'min:0'],
+            'activeTimer.*.timerRunId' => ['nullable', 'uuid'],
+            'activeTimer.*.activeRunDurationSeconds' => ['nullable', 'integer', 'min:0'],
+            'activeTimer.*.adaptiveBreakOverrideSeconds' => ['nullable', 'integer', 'min:0'],
+            'activeTimer.*.transitionId' => ['required', 'uuid'],
+            'activeTimer.*.createdAt' => ['required', 'date'],
+            'activeTimer.*.updatedAt' => ['required', 'date'],
+        ]);
+
+        $validator->after(function ($validator) use ($payload): void {
+            foreach ($payload['activeTimer'] as $index => $timer) {
+                if (! is_array($timer)) {
+                    continue;
+                }
+
+                $status = $timer['status'] ?? null;
+                $hasTimerRunId = ($timer['timerRunId'] ?? null) !== null;
+                $hasActiveRunDuration = ($timer['activeRunDurationSeconds'] ?? null) !== null;
+                $hasSegmentStart = ($timer['segmentStartedAt'] ?? null) !== null;
+                $hasEnd = ($timer['endsAt'] ?? null) !== null;
+                $hasPausedRemaining = ($timer['pausedRemainingSeconds'] ?? null) !== null;
+
+                if ($status === 'running') {
+                    foreach (['segmentStartedAt' => $hasSegmentStart, 'endsAt' => $hasEnd] as $field => $present) {
+                        if (! $present) {
+                            $validator->errors()->add("activeTimer.$index.$field", 'This field is required while running.');
+                        }
+                    }
+                    if ($hasPausedRemaining || ! $hasTimerRunId) {
+                        $validator->errors()->add("activeTimer.$index.status", 'Running timers require a run identity and cannot have paused remaining time.');
+                    }
+                } elseif ($status === 'paused') {
+                    if (! $hasPausedRemaining || ! $hasTimerRunId) {
+                        $validator->errors()->add("activeTimer.$index.status", 'Paused timers require remaining time and a run identity.');
+                    }
+                    if ($hasSegmentStart || $hasEnd) {
+                        $validator->errors()->add("activeTimer.$index.status", 'Paused timers cannot have a running segment or end time.');
+                    }
+                } elseif ($status === 'idle') {
+                    if ($hasTimerRunId || $hasActiveRunDuration || $hasSegmentStart || $hasEnd || $hasPausedRemaining) {
+                        $validator->errors()->add("activeTimer.$index.status", 'Idle timers cannot have an active run or clock fields.');
+                    }
+                }
+            }
+        });
+
+        $validator->validate();
     }
 
     /**

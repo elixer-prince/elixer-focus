@@ -95,6 +95,24 @@ describe("tracked interval helpers", () => {
     ).toEqual([overrun]);
   });
 
+  it("does not recreate a closed interval with the same stable identity", () => {
+    const closed = makeInterval({
+      id: "stable-interval",
+      endedAt: 2_000,
+      updatedAt: 2_000,
+    });
+
+    expect(
+      openTrackedInterval(
+        [closed],
+        "overrun",
+        3_000,
+        "session-1",
+        "stable-interval",
+      ),
+    ).toEqual([closed]);
+  });
+
   it("clamps a backwards wall clock to a zero length interval", () => {
     const interval = makeInterval({ startedAt: 5_000, createdAt: 5_000 });
 

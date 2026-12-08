@@ -2,15 +2,41 @@ import { waitFor } from "@testing-library/react";
 import {
   dispatchTimerCommand,
   getTimerCoordinatorStatus,
+  restoreActiveTimerSnapshot,
   startTimerCoordinator,
 } from "@/features/countdown-timer/services/timer-coordinator";
 import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
+import type { ActiveTimerSnapshot } from "@/features/countdown-timer/types/active-timer";
 import { useJournalStore } from "@/features/journal/stores/journal-store";
+import {
+  createStableTimerTransitionId,
+  createTrackedIntervalId,
+} from "@/features/countdown-timer/utils/timer-identities";
 import { getFromLocalStorage, saveToLocalStorage } from "@/utils/storage";
 
 const channels: FakeBroadcastChannel[] = [];
+
+const makeActiveTimerSnapshot = (
+  overrides: Partial<ActiveTimerSnapshot> = {},
+): ActiveTimerSnapshot => ({
+  status: "running",
+  currentSessionType: "Focus",
+  currentSessionCount: 2,
+  sessionDurationSeconds: 1_500,
+  sessionProgressSeconds: 300,
+  segmentStartedAt: "2026-12-06T00:00:00.000Z",
+  endsAt: new Date(Date.now() + 60_000).toISOString(),
+  pausedRemainingSeconds: null,
+  timerRunId: "15151515-1515-4151-8151-151515151515",
+  activeRunDurationSeconds: 1_500,
+  adaptiveBreakOverrideSeconds: null,
+  transitionId: "16161616-1616-4161-8161-161616161616",
+  createdAt: "2026-12-06T00:00:00.000Z",
+  updatedAt: "2026-12-06T00:00:00.000Z",
+  ...overrides,
+});
 
 class FakeBroadcastChannel {
   name: string;
@@ -42,6 +68,7 @@ const setInitialStoreState = () => {
     timerRunId: null,
     activeRunDurationInSeconds: null,
     adaptiveBreakOverride: null,
+    activeTimerSnapshot: null,
   });
   useSessionStore.setState({
     focusDuration: 25,
@@ -133,13 +160,49 @@ describe("timer coordinator", () => {
       1_500,
     );
     expect(getFromLocalStorage<number>("timerEndTime")).not.toBeNull();
+    const runningSnapshot =
+      useCountdownTimerStore.getState().activeTimerSnapshot;
+    expect(runningSnapshot).toMatchObject({ status: "running" });
+    expect(runningSnapshot?.endsAt).not.toBeNull();
+    expect(runningSnapshot?.updatedAt).toBeTruthy();
     const runId = useCountdownTimerStore.getState().timerRunId;
+    await waitFor(() => {
+      const stateMessages = channels[0].messages.filter(
+        (message) =>
+          typeof message === "object" &&
+          message !== null &&
+          "type" in message &&
+          message.type === "state",
+      ) as Array<{ snapshot: { activeTimerSnapshot: unknown } }>;
+      expect(stateMessages.at(-1)?.snapshot.activeTimerSnapshot).toEqual(
+        runningSnapshot,
+      );
+    });
+
+    useCountdownTimerStore.setState({
+      remainingTimeInSeconds: 299,
+      sessionProgressInSeconds: 1,
+    });
+    expect(useCountdownTimerStore.getState().activeTimerSnapshot).toEqual(
+      runningSnapshot,
+    );
 
     dispatchTimerCommand({ type: "pause" });
     await waitFor(() =>
       expect(useCountdownTimerStore.getState().timerPaused).toBe(true),
     );
     expect(useCountdownTimerStore.getState().timerRunId).toBe(runId);
+    const pausedSnapshot =
+      useCountdownTimerStore.getState().activeTimerSnapshot;
+    expect(pausedSnapshot).toMatchObject({
+      status: "paused",
+      endsAt: null,
+      pausedRemainingSeconds: 299,
+      sessionProgressSeconds: 1,
+    });
+    expect(pausedSnapshot?.transitionId).not.toBe(
+      runningSnapshot?.transitionId,
+    );
     expect(
       useSessionHistoryStore
         .getState()
@@ -156,6 +219,15 @@ describe("timer coordinator", () => {
     expect(useCountdownTimerStore.getState().activeRunDurationInSeconds).toBe(
       1_500,
     );
+    expect(useCountdownTimerStore.getState().activeTimerSnapshot).toMatchObject(
+      {
+        status: "running",
+        pausedRemainingSeconds: null,
+      },
+    );
+    expect(
+      useCountdownTimerStore.getState().activeTimerSnapshot?.transitionId,
+    ).not.toBe(pausedSnapshot?.transitionId);
   });
 
   it("assigns an ID and configured duration to a legacy active timer", () => {
@@ -175,6 +247,220 @@ describe("timer coordinator", () => {
     expect(timer.timerRunning).toBe(true);
     expect(timer.timerPaused).toBe(false);
     expect(useSessionHistoryStore.getState().trackedIntervals).toHaveLength(0);
+  });
+
+  it("restores running timers from the absolute end time, including overrun", async () => {
+    const snapshot = makeActiveTimerSnapshot();
+
+    await restoreActiveTimerSnapshot(snapshot);
+
+    expect(useCountdownTimerStore.getState().activeTimerSnapshot).toEqual(
+      snapshot,
+    );
+    expect(useCountdownTimerStore.getState().timerRunning).toBe(true);
+    expect(useCountdownTimerStore.getState().timerPaused).toBe(false);
+    expect(
+      useCountdownTimerStore.getState().remainingTimeInSeconds,
+    ).toBeGreaterThanOrEqual(59);
+    expect(
+      useCountdownTimerStore.getState().remainingTimeInSeconds,
+    ).toBeLessThanOrEqual(60);
+    expect(useSessionStore.getState()).toMatchObject({
+      currentSessionType: "Focus",
+      currentSessionCount: 2,
+    });
+
+    const expiredSnapshot = makeActiveTimerSnapshot({
+      endsAt: "2026-12-05T23:59:00.000Z",
+      transitionId: "17171717-1717-4171-8171-171717171717",
+    });
+    await restoreActiveTimerSnapshot(expiredSnapshot);
+
+    expect(useCountdownTimerStore.getState().remainingTimeInSeconds).toBe(0);
+    expect(useCountdownTimerStore.getState().timerRunning).toBe(true);
+    expect(useCountdownTimerStore.getState().timerPaused).toBe(false);
+    expect(useCountdownTimerStore.getState().activeTimerSnapshot).toEqual(
+      expiredSnapshot,
+    );
+  });
+
+  it("restores an exact paused remaining time", async () => {
+    const snapshot = makeActiveTimerSnapshot({
+      status: "paused",
+      segmentStartedAt: null,
+      endsAt: null,
+      pausedRemainingSeconds: 143,
+    });
+
+    await restoreActiveTimerSnapshot(snapshot);
+
+    expect(useCountdownTimerStore.getState()).toMatchObject({
+      timerRunning: false,
+      timerPaused: true,
+      remainingTimeInSeconds: 143,
+      timerRunId: snapshot.timerRunId,
+      activeTimerSnapshot: snapshot,
+    });
+  });
+
+  it("waits for the local tab to apply an acknowledged remote restore", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: () => new Promise<void>(() => undefined),
+      },
+    });
+    stopCoordinator = startTimerCoordinator();
+    const snapshot = makeActiveTimerSnapshot();
+    const restorePromise = restoreActiveTimerSnapshot(snapshot);
+
+    channels[0].onmessage?.({
+      data: {
+        type: "state",
+        snapshot: {
+          timerRunning: false,
+          timerPaused: true,
+          remainingTimeInSeconds: 1_500,
+          sessionProgressInSeconds: 0,
+          timerEndTime: null,
+          timerPausedRemainingTime: null,
+          adaptiveBreakOverride: null,
+          currentSessionType: "Focus",
+          currentSessionCount: 0,
+          activeTimerSnapshot: null,
+        },
+      },
+    } as MessageEvent);
+
+    await waitFor(() =>
+      expect(
+        channels[0].messages.some(
+          (message) =>
+            typeof message === "object" &&
+            message !== null &&
+            "type" in message &&
+            message.type === "command",
+        ),
+      ).toBe(true),
+    );
+    const command = channels[0].messages.find(
+      (message) =>
+        typeof message === "object" &&
+        message !== null &&
+        "type" in message &&
+        message.type === "command",
+    ) as { requestId: string };
+    let resolved = false;
+    void restorePromise.then(() => {
+      resolved = true;
+    });
+
+    channels[0].onmessage?.({
+      data: {
+        type: "command-result",
+        requestId: command.requestId,
+      },
+    } as MessageEvent);
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+
+    channels[0].onmessage?.({
+      data: {
+        type: "state",
+        snapshot: {
+          timerRunning: true,
+          timerPaused: false,
+          remainingTimeInSeconds: 60,
+          sessionProgressInSeconds: 300,
+          timerEndTime: Date.parse(snapshot.endsAt!),
+          timerPausedRemainingTime: null,
+          adaptiveBreakOverride: null,
+          currentSessionType: snapshot.currentSessionType,
+          currentSessionCount: snapshot.currentSessionCount,
+          activeTimerSnapshot: snapshot,
+        },
+      },
+    } as MessageEvent);
+
+    await expect(restorePromise).resolves.toBeUndefined();
+    expect(useCountdownTimerStore.getState().activeTimerSnapshot).toEqual(
+      snapshot,
+    );
+  });
+
+  it("records one completion and interval using the shared run transition", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: (_name: string, callback: () => Promise<void>) => callback(),
+      },
+    });
+    stopCoordinator = startTimerCoordinator();
+    await waitFor(() =>
+      expect(getTimerCoordinatorStatus().isCoordinator).toBe(true),
+    );
+
+    const completedAt = Date.now();
+    useSessionHistoryStore.getState().closeIdleInterval(completedAt - 1_000);
+    const timer = useCountdownTimerStore.getState();
+    timer.setTimerRun("run-complete", 1_500);
+    timer.setTimerRunning(true);
+    timer.setTimerPaused(false);
+    const transitionId = createStableTimerTransitionId(
+      "run:run-complete:completion",
+    );
+    saveToLocalStorage("timerEndTime", completedAt);
+
+    dispatchTimerCommand({
+      type: "timer-ended",
+      endTime: completedAt,
+      timerRunId: "run-complete",
+      transitionId,
+    });
+
+    await waitFor(() =>
+      expect(useSessionStore.getState().currentSessionType).toBe("Short Break"),
+    );
+    const history = useSessionHistoryStore.getState();
+    expect(history.sessions).toHaveLength(1);
+    expect(history.sessions[0]).toMatchObject({
+      id: "run-complete",
+      durationInSeconds: 1_500,
+      completedAt,
+    });
+    expect(history.trackedIntervals).toHaveLength(2);
+    expect(
+      history.trackedIntervals.find(
+        (interval) =>
+          interval.id === createTrackedIntervalId(transitionId, "overrun"),
+      ),
+    ).toMatchObject({
+      id: createTrackedIntervalId(transitionId, "overrun"),
+      kind: "overrun",
+      sessionId: "run-complete",
+      startedAt: completedAt,
+      endedAt: null,
+    });
+    expect(useCountdownTimerStore.getState().activeTimerSnapshot).toMatchObject(
+      {
+        status: "idle",
+        transitionId,
+        currentSessionType: "Short Break",
+      },
+    );
+
+    dispatchTimerCommand({
+      type: "timer-ended",
+      endTime: completedAt,
+      timerRunId: "run-complete",
+      transitionId,
+    });
+    await waitFor(() =>
+      expect(useSessionHistoryStore.getState().sessions).toHaveLength(1),
+    );
+    expect(useSessionHistoryStore.getState().trackedIntervals).toHaveLength(2);
   });
 
   it("routes commands through BroadcastChannel while waiting for the lock", () => {

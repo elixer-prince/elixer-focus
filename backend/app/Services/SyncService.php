@@ -168,6 +168,26 @@ class SyncService
             'decimals' => ['adaptive_break_ratio'],
             'timestamps' => ['created_at', 'updated_at', 'deleted_at'],
         ],
+        'activeTimer' => [
+            'table' => 'active_timers',
+            'singleton' => true,
+            'map' => [
+                'status' => 'status', 'currentSessionType' => 'current_session_type',
+                'currentSessionCount' => 'current_session_count',
+                'sessionDurationSeconds' => 'session_duration_seconds',
+                'sessionProgressSeconds' => 'session_progress_seconds',
+                'segmentStartedAt' => 'segment_started_at', 'endsAt' => 'ends_at',
+                'pausedRemainingSeconds' => 'paused_remaining_seconds',
+                'timerRunId' => 'timer_run_id',
+                'activeRunDurationSeconds' => 'active_run_duration_seconds',
+                'adaptiveBreakOverrideSeconds' => 'adaptive_break_override_seconds',
+                'transitionId' => 'transition_id',
+                'createdAt' => 'created_at', 'updatedAt' => 'updated_at',
+            ],
+            'timestamps' => [
+                'segment_started_at', 'ends_at', 'created_at', 'updated_at',
+            ],
+        ],
         'completedSessions' => [
             'table' => 'completed_sessions',
             'singleton' => false,
