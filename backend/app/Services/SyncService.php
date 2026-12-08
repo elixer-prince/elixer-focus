@@ -6,15 +6,9 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 
 class SyncService
 {
-    /**
-     * @var array<string, bool>
-     */
-    private array $deletedAtColumnCache = [];
-
     /**
      * Feature registry: request key => table, identity, and field maps.
      *
@@ -381,6 +375,9 @@ class SyncService
         }
 
         $row['updated_at'] = $this->normalizeTs($updatedAt);
+        // synced_at is the server stamped change feed cursor for incremental
+        // pull; updated_at stays client owned for last write wins.
+        $row['synced_at'] = now()->format('Y-m-d H:i:s.u');
         $row['user_id'] = $userId;
 
         if (array_key_exists('deleted_at', $row)) {
@@ -432,15 +429,11 @@ class SyncService
             $query = DB::table($table)->where('user_id', $userId);
 
             if ($versionTimestamp !== null) {
-                $hasDeletedAt = $this->hasDeletedAtColumn($table);
-
-                $query->where(function ($q) use ($versionTimestamp, $hasDeletedAt): void {
-                    $q->where('updated_at', '>', $versionTimestamp);
-
-                    if ($hasDeletedAt) {
-                        $q->orWhere('deleted_at', '>', $versionTimestamp);
-                    }
-                });
+                // Pull on the server stamped write time, not the client
+                // updated_at/deleted_at: a row written after the cursor can
+                // carry an older client timestamp (late offline flush or
+                // first sign in migration) and must still be delivered.
+                $query->where('synced_at', '>', $versionTimestamp);
             }
 
             $rows = $query->get();
@@ -498,11 +491,6 @@ class SyncService
         }
 
         return $entity;
-    }
-
-    private function hasDeletedAtColumn(string $table): bool
-    {
-        return $this->deletedAtColumnCache[$table] ??= Schema::hasColumn($table, 'deleted_at');
     }
 
     private function versionTimestamp(int $lastSyncVersion): ?string

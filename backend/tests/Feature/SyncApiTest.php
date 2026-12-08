@@ -699,6 +699,54 @@ class SyncApiTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_entity_written_after_cursor_with_older_client_timestamp_is_pulled(): void
+    {
+        Carbon::setTestNow('2026-12-06 10:00:00');
+
+        $user = User::factory()->create();
+        $token = $this->token($user);
+
+        // Client A establishes a sync cursor.
+        $first = $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+        ])->assertOk();
+        $version = $first->json('data.serverVersion');
+
+        // A day later another device pushes an entity last edited before the
+        // cursor: an offline edit flushed late, or first sign in migration of
+        // old local data. The row lands in the DB after the cursor version.
+        Carbon::setTestNow('2026-12-07 10:00:00');
+        $oldStamp = '2026-12-05T10:00:00.000Z';
+        $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => $version,
+            'tasks' => [[
+                'id' => (string) Str::uuid(),
+                'title' => 'Late arrival',
+                'category' => 'work',
+                'isCompleted' => false,
+                'isSelected' => false,
+                'createdAt' => $oldStamp,
+                'updatedAt' => $oldStamp,
+            ]],
+        ])->assertOk();
+
+        $this->assertDatabaseHas('tasks', [
+            'user_id' => $user->id,
+            'title' => 'Late arrival',
+        ]);
+
+        // Client A pulls again. The row exists but its client updatedAt
+        // predates the cursor, so incremental pull must still return it.
+        $pull = $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => $version,
+        ])->assertOk();
+
+        $titles = array_column($pull->json('data.tasks'), 'title');
+        $this->assertContains('Late arrival', $titles);
+
+        Carbon::setTestNow();
+    }
+
     public function test_sync_prune_removes_expired_chunks_and_old_versions(): void
     {
         $user = User::factory()->create();
