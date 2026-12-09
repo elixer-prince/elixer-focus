@@ -103,6 +103,61 @@ describe("sync coordinator clock offset", () => {
 });
 
 describe("active timer sync coordination", () => {
+  it("sends only the latest queued active timer snapshot", async () => {
+    vi.useFakeTimers();
+    useSyncStore.setState({ lastSyncVersion: 5 });
+    useCountdownTimerStore.setState({ activeTimerSnapshot: null });
+    useSyncStore.getState().enqueue([
+      {
+        clientId: "timer-first",
+        feature: "activeTimer",
+        op: "upsert",
+        entity: {
+          transitionId: "11111111-1111-4111-8111-111111111111",
+          updatedAt: "2026-12-06T00:00:00.000Z",
+        },
+        queuedAt: 1,
+      },
+      {
+        clientId: "timer-latest",
+        feature: "activeTimer",
+        op: "upsert",
+        entity: {
+          transitionId: "22222222-2222-4222-8222-222222222222",
+          updatedAt: "2026-12-06T00:00:01.000Z",
+        },
+        queuedAt: 2,
+      },
+    ]);
+
+    stopCoordinator = startSyncCoordinator();
+    requestSyncNow();
+    vi.runOnlyPendingTimers();
+
+    const requestBody = mockAxiosPost.mock.calls[0][1] as Record<
+      string,
+      unknown
+    >;
+    expect(requestBody.activeTimer).toEqual([
+      {
+        transitionId: "22222222-2222-4222-8222-222222222222",
+        updatedAt: "2026-12-06T00:00:01.000Z",
+      },
+    ]);
+
+    postSyncResolve({
+      data: {
+        success: true,
+        data: {
+          serverVersion: 6,
+          serverTime: "2026-12-06T00:00:05.000Z",
+          conflicts: [],
+        },
+      },
+    });
+    for (let i = 0; i < 30; i += 1) await Promise.resolve();
+  });
+
   it("omits an untouched timer snapshot from first sign in migration", async () => {
     vi.useFakeTimers();
     useCountdownTimerStore.setState({ activeTimerSnapshot: null });
@@ -201,6 +256,16 @@ describe("active timer sync coordination", () => {
       createdAt: "2026-12-06T00:00:00.000Z",
       updatedAt: "2026-12-06T00:00:00.000Z",
     };
+    const restoredActiveTimer = {
+      ...activeTimer,
+      stopwatchState: {
+        status: "idle",
+        elapsedMilliseconds: 0,
+        segmentStartedAt: null,
+        resumeOnModeReturn: false,
+        resumeCountdownOnReturn: false,
+      },
+    };
 
     stopCoordinator = startSyncCoordinator();
     requestSyncNow();
@@ -221,11 +286,13 @@ describe("active timer sync coordination", () => {
     expect(useSyncStore.getState().lastSyncVersion).toBe(6);
     expect(useSyncStore.getState().outbox).toEqual([]);
     expect(useCountdownTimerStore.getState().activeTimerSnapshot).toEqual(
-      activeTimer,
+      restoredActiveTimer,
     );
     const persistedTimer = JSON.parse(
       localStorage.getItem("countdown-timer-storage") ?? "{}",
     ) as { state?: { activeTimerSnapshot?: unknown } };
-    expect(persistedTimer.state?.activeTimerSnapshot).toEqual(activeTimer);
+    expect(persistedTimer.state?.activeTimerSnapshot).toEqual(
+      restoredActiveTimer,
+    );
   });
 });

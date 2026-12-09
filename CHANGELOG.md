@@ -58,6 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Countdown timer: replace browser confirm dialogs with styled confirmation modals for session switching while running, skipping the countdown, resetting the countdown or session count, and stopping or resetting the stopwatch
 - Countdown timer: fix Adaptive mode keeping a leftover Long Break session after switching modes, which could show the wrong session and skip the next Focus session
 - Countdown timer: handle timers that expire while the app was not watching through the same coordinator path as a live end, so the finished session is recorded and Adaptive mode never schedules a Long Break
+- Sync: send only the latest queued snapshot for singleton data such as active timers, avoiding rejected requests with multiple snapshots
+- Sync: calculate clock offset from response receipt time so request latency does not skew adjusted timestamps
 
 ### Security
 

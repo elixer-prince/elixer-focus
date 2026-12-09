@@ -130,16 +130,18 @@ const buildPayload = (
   const payload: Record<string, SyncEntity[]> = {};
 
   items.forEach((item) => {
-    if (!payload[item.feature]) payload[item.feature] = [];
     const entity = adjustEntityForClockSkew({ ...item.entity });
     const adapter = syncAdapters.find((a) => a.key === item.feature);
     if (adapter?.singleton) {
       delete entity.id;
+      payload[item.feature] = [entity];
+    } else {
+      if (!payload[item.feature]) payload[item.feature] = [];
+      payload[item.feature].push(entity);
     }
     if (item.idempotencyKey !== undefined) {
       entity.idempotencyKey = item.idempotencyKey;
     }
-    payload[item.feature].push(entity);
   });
 
   return payload;
@@ -324,16 +326,16 @@ const runSync = async () => {
     useThemeStore.setState({ themeSyncRequestInFlight: true });
 
     const payload = buildPayload(itemsToSend);
-    const localTimeAtSend = Date.now();
     const response = await postSync({ lastSyncVersion, ...payload });
-    const clockOffsetMs = Date.parse(response.serverTime) - localTimeAtSend;
+    const responseReceivedAt = Date.now();
+    const clockOffsetMs = Date.parse(response.serverTime) - responseReceivedAt;
 
     await applyMergedState(response, clockOffsetMs);
     getSyncState().removeByClientIds(sentIds);
     getSyncState().applySyncResult({
       version: response.serverVersion,
       serverTime: response.serverTime,
-      sentAt: localTimeAtSend,
+      sentAt: responseReceivedAt,
       features: getAdapterKeys(),
     });
 
@@ -393,15 +395,15 @@ const runMigration = async (retryCount = 0) => {
     }
     useThemeStore.setState({ themeSyncRequestInFlight: true });
 
-    const localTimeAtSend = Date.now();
     const response = await postSync({ lastSyncVersion: 0, ...payload });
-    const clockOffsetMs = Date.parse(response.serverTime) - localTimeAtSend;
+    const responseReceivedAt = Date.now();
+    const clockOffsetMs = Date.parse(response.serverTime) - responseReceivedAt;
     await applyMergedState(response, clockOffsetMs);
     useThemeStore.setState({ themeSyncRequestInFlight: false });
     getSyncState().applySyncResult({
       version: response.serverVersion,
       serverTime: response.serverTime,
-      sentAt: localTimeAtSend,
+      sentAt: responseReceivedAt,
       features: getAdapterKeys(),
     });
     seedCaches();
