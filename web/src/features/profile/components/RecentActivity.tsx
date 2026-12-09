@@ -1,4 +1,4 @@
-import { useSessions, useTasks } from "@/stores";
+import { useSessions, useTaskHistory, useTasks } from "@/stores";
 import { useTrackedIntervals } from "@/features/countdown-timer/stores/session-history-store";
 import { useEffect, useMemo, useState } from "react";
 import { getRecentProfileActivity } from "@/features/profile/utils/profile-data";
@@ -7,6 +7,7 @@ import { MdCheckCircle, MdHistory, MdTimer } from "react-icons/md";
 const RecentActivity = () => {
   const sessions = useSessions();
   const tasks = useTasks();
+  const taskHistory = useTaskHistory();
   const trackedIntervals = useTrackedIntervals();
   const [now, setNow] = useState(Date.now());
   const hasOpenOverrun = trackedIntervals.some(
@@ -21,8 +22,15 @@ const RecentActivity = () => {
   }, [hasOpenOverrun]);
 
   const activity = useMemo(
-    () => getRecentProfileActivity(sessions, tasks, trackedIntervals, 5, now),
-    [sessions, tasks, trackedIntervals, now],
+    () =>
+      getRecentProfileActivity(
+        sessions,
+        [...tasks, ...taskHistory],
+        trackedIntervals,
+        5,
+        now,
+      ),
+    [sessions, tasks, taskHistory, trackedIntervals, now],
   );
 
   return (

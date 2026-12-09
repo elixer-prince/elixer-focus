@@ -332,6 +332,57 @@ describe("BrainDumpPage", () => {
     );
   });
 
+  // covers: AC-1 (page surface)
+  it("shows the saved thought count in the thoughts heading", () => {
+    seedThoughts([
+      makeThought({ id: "thought-a" }),
+      makeThought({ id: "thought-b", content: "Second thought" }),
+    ]);
+    render(<BrainDumpPage />);
+
+    expect(
+      screen.getByRole("heading", { name: "Your thoughts (2)" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a zero count in the thoughts heading when nothing is saved", () => {
+    render(<BrainDumpPage />);
+
+    expect(
+      screen.getByRole("heading", { name: "Your thoughts (0)" }),
+    ).toBeInTheDocument();
+  });
+
+  it("updates the thoughts count when a thought is added", async () => {
+    render(<BrainDumpPage />);
+    const capture = screen.getByRole("textbox", {
+      name: "What’s on your mind?",
+    });
+    fireEvent.change(capture, { target: { value: "New thought" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Your thoughts (1)" }),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it("updates the thoughts count when a thought is deleted", async () => {
+    seedThoughts([makeThought()]);
+    render(<BrainDumpPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = screen.getByRole("dialog", { name: "Delete this thought?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Your thoughts (0)" }),
+      ).toBeInTheDocument(),
+    );
+  });
+
   it("shows a read error instead of an empty inbox and retries", async () => {
     const thought = makeThought();
     seedThoughts([thought]);

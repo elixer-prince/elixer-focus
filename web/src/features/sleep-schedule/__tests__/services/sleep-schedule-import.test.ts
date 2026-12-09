@@ -61,7 +61,15 @@ describe("Sleep Schedule startup import", () => {
           localStorage.getItem("calendar-storage")!,
         );
 
-        expect(savedSleep.state.actualRecords).toEqual([
+        expect(
+          savedSleep.state.actualRecords.map(
+            ({
+              createdAt: _c,
+              updatedAt: _u,
+              ...rest
+            }: Record<string, unknown>) => rest,
+          ),
+        ).toEqual([
           {
             id: "legacy-0-legacy-bed",
             sleepDate: "2026-11-25",
@@ -69,7 +77,7 @@ describe("Sleep Schedule startup import", () => {
             wakeAt: new Date(2026, 10, 26, 7).getTime(),
           },
         ]);
-        expect(savedCalendar.version).toBe(2);
+        expect(savedCalendar.version).toBe(3);
         expect(savedCalendar.state.pendingSleepEventMigration).toEqual([]);
         expect(savedCalendar.state.sleepEventRecords).toBeUndefined();
       });

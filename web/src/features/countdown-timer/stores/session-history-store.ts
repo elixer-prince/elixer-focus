@@ -6,6 +6,10 @@ import {
   openTrackedInterval,
 } from "@/features/countdown-timer/utils/tracked-intervals";
 import {
+  createStableTimerTransitionId,
+  createTrackedIntervalId,
+} from "@/features/countdown-timer/utils/timer-identities";
+import {
   useCurrentSessionType,
   useSessionStore,
 } from "@/features/countdown-timer/stores/session-store";
@@ -24,6 +28,13 @@ type SessionHistoryState = {
   lastCompletedSession: CompletedSession | null;
   trackedIntervals: TrackedInterval[];
   reflectionDraft: string;
+  idleReminderProgress: Record<string, IdleReminderProgress>;
+};
+
+export type IdleReminderProgress = {
+  accumulatedAwakeMilliseconds: number;
+  accountedThrough: number;
+  reminded: boolean;
 };
 
 type SessionHistoryActions = {
@@ -37,22 +48,41 @@ type SessionHistoryActions = {
     completedAt: number,
     id: string,
     attributeOverrun: boolean,
+    transitionId?: string,
   ) => void;
   initializeTracking: (
     at: number,
     timerActive: boolean,
     attributeOverrun: boolean,
+    transitionId?: string,
   ) => void;
-  startIdleInterval: (at: number) => void;
+  startIdleInterval: (at: number, transitionId?: string) => void;
   closeIdleInterval: (at: number) => void;
-  resolvePendingSession: (id: string, at: number) => void;
+  closeTrackedIntervals: (at: number) => void;
+  resolvePendingSession: (
+    id: string,
+    at: number,
+    transitionId?: string,
+  ) => void;
   setReflectionDraft: (draft: string) => void;
+  setIdleReminderProgress: (
+    intervalId: string,
+    progress: IdleReminderProgress,
+  ) => void;
+  clearIdleReminderProgress: (intervalId: string) => void;
   removeSession: (id: string) => void;
-  clearSessions: () => void;
   clearLastCompletedSession: () => void;
 };
 
 export type SessionHistoryStore = SessionHistoryState & SessionHistoryActions;
+
+const clearOpenIdleReminderProgress = (state: SessionHistoryState) => {
+  state.trackedIntervals.forEach((interval) => {
+    if (interval.kind === "idle" && interval.endedAt === null) {
+      delete state.idleReminderProgress[interval.id];
+    }
+  });
+};
 
 export const useSessionHistoryStore = create<SessionHistoryStore>()(
   persist(
@@ -61,6 +91,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
       lastCompletedSession: null,
       trackedIntervals: [],
       reflectionDraft: "",
+      idleReminderProgress: {},
 
       addSession: (sessionType, durationInSeconds) =>
         get().completeSession(
@@ -77,71 +108,113 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
         completedAt,
         id,
         attributeOverrun,
+        transitionId,
       ) =>
         set((state) => {
-          if (state.sessions.some((session) => session.id === id)) return;
+          const existingSession = state.sessions.find(
+            (session) => session.id === id,
+          );
+          if (!existingSession) {
+            const newSession: CompletedSession = {
+              id,
+              sessionType,
+              durationInSeconds,
+              completedAt,
+              createdAt: completedAt,
+              updatedAt: completedAt,
+            };
+            state.sessions.push(newSession);
+            state.lastCompletedSession = newSession;
+            state.reflectionDraft = "";
+          }
 
-          const newSession: CompletedSession = {
-            id,
-            sessionType,
-            durationInSeconds,
-            completedAt,
-          };
-          state.sessions.push(newSession);
-          state.lastCompletedSession = newSession;
-          state.reflectionDraft = "";
+          const kind = attributeOverrun ? "overrun" : "idle";
+          const stableTransitionId =
+            transitionId ??
+            createStableTimerTransitionId(`run:${id}:completion`);
+          const intervalId = createTrackedIntervalId(stableTransitionId, kind);
+          if (
+            state.trackedIntervals.some(
+              (interval) => interval.id === intervalId,
+            )
+          ) {
+            return;
+          }
+
+          clearOpenIdleReminderProgress(state);
           const intervals = closeOpenTrackedIntervals(
             state.trackedIntervals,
             completedAt,
           );
           state.trackedIntervals = openTrackedInterval(
             intervals,
-            attributeOverrun ? "overrun" : "idle",
+            kind,
             completedAt,
             attributeOverrun ? id : null,
+            intervalId,
           );
         }),
 
-      initializeTracking: (at, timerActive, attributeOverrun) =>
+      initializeTracking: (at, timerActive, attributeOverrun, transitionId) =>
         set((state) => {
           const openIntervals = state.trackedIntervals.filter(
             (interval) => interval.endedAt === null,
           );
-          if (openIntervals.length === 1) return;
-          if (openIntervals.length > 1) {
+          if (timerActive && !state.lastCompletedSession) {
+            if (openIntervals.length > 0) {
+              clearOpenIdleReminderProgress(state);
+              state.trackedIntervals = closeOpenTrackedIntervals(
+                state.trackedIntervals,
+                at,
+              );
+            }
+            return;
+          }
+
+          const session = state.lastCompletedSession;
+          const kind = session && attributeOverrun ? "overrun" : "idle";
+          const sessionId = kind === "overrun" ? (session?.id ?? null) : null;
+          if (
+            openIntervals.length === 1 &&
+            openIntervals[0]?.kind === kind &&
+            openIntervals[0]?.sessionId === sessionId
+          ) {
+            return;
+          }
+          if (openIntervals.length > 0) {
+            clearOpenIdleReminderProgress(state);
             state.trackedIntervals = closeOpenTrackedIntervals(
               state.trackedIntervals,
               at,
             );
           }
 
-          if (state.lastCompletedSession) {
-            const session = state.lastCompletedSession;
-            state.trackedIntervals = openTrackedInterval(
-              state.trackedIntervals,
-              attributeOverrun ? "overrun" : "idle",
-              session.completedAt,
-              attributeOverrun ? session.id : null,
+          const startedAt = session?.completedAt ?? at;
+          const identity =
+            transitionId ??
+            createStableTimerTransitionId(
+              session ? `session:${session.id}:tracking` : `idle:${at}`,
             );
-            return;
-          }
-
-          if (!timerActive) {
-            state.trackedIntervals = openTrackedInterval(
-              state.trackedIntervals,
-              "idle",
-              at,
-            );
-          }
+          state.trackedIntervals = openTrackedInterval(
+            state.trackedIntervals,
+            kind,
+            startedAt,
+            sessionId,
+            createTrackedIntervalId(identity, kind),
+          );
         }),
 
-      startIdleInterval: (at) =>
+      startIdleInterval: (at, transitionId) =>
         set((state) => {
           if (state.lastCompletedSession) return;
+          const identity =
+            transitionId ?? createStableTimerTransitionId(`idle:${at}`);
           state.trackedIntervals = openTrackedInterval(
             state.trackedIntervals,
             "idle",
             at,
+            null,
+            createTrackedIntervalId(identity, "idle"),
           );
         }),
 
@@ -151,6 +224,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
             (interval) => interval.endedAt === null,
           );
           if (openInterval?.kind === "idle") {
+            delete state.idleReminderProgress[openInterval.id];
             state.trackedIntervals = closeOpenTrackedIntervals(
               state.trackedIntervals,
               at,
@@ -158,7 +232,23 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
           }
         }),
 
-      resolvePendingSession: (id, at) =>
+      closeTrackedIntervals: (at) =>
+        set((state) => {
+          if (
+            !state.trackedIntervals.some(
+              (interval) => interval.endedAt === null,
+            )
+          ) {
+            return;
+          }
+          clearOpenIdleReminderProgress(state);
+          state.trackedIntervals = closeOpenTrackedIntervals(
+            state.trackedIntervals,
+            at,
+          );
+        }),
+
+      resolvePendingSession: (id, at, transitionId) =>
         set((state) => {
           if (state.lastCompletedSession?.id !== id) return;
 
@@ -169,10 +259,17 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
               interval.endedAt === null,
           );
           if (openOverrun) {
+            const identity =
+              transitionId ??
+              createStableTimerTransitionId(
+                `session:${id}:reflection-resolved`,
+              );
             state.trackedIntervals = openTrackedInterval(
               closeOpenTrackedIntervals(state.trackedIntervals, at),
               "idle",
               at,
+              null,
+              createTrackedIntervalId(identity, "idle"),
             );
           }
           state.lastCompletedSession = null;
@@ -182,6 +279,16 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
       setReflectionDraft: (draft) =>
         set((state) => {
           if (state.lastCompletedSession) state.reflectionDraft = draft;
+        }),
+
+      setIdleReminderProgress: (intervalId, progress) =>
+        set((state) => {
+          state.idleReminderProgress[intervalId] = progress;
+        }),
+
+      clearIdleReminderProgress: (intervalId) =>
+        set((state) => {
+          delete state.idleReminderProgress[intervalId];
         }),
 
       removeSession: (id) =>
@@ -210,36 +317,41 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
           }
         }),
 
-      clearSessions: () =>
-        set((state) => {
-          state.sessions = [];
-          const openOverrun = state.trackedIntervals.some(
-            (interval) =>
-              interval.kind === "overrun" && interval.endedAt === null,
-          );
-          state.trackedIntervals = state.trackedIntervals.filter(
-            (interval) => interval.kind !== "overrun",
-          );
-          state.lastCompletedSession = null;
-          state.reflectionDraft = "";
-          if (openOverrun) {
-            state.trackedIntervals = openTrackedInterval(
-              state.trackedIntervals,
-              "idle",
-              Date.now(),
-            );
-          }
-        }),
-
       clearLastCompletedSession: () => {
         const pending = get().lastCompletedSession;
-        if (pending) get().resolvePendingSession(pending.id, Date.now());
+        if (pending) {
+          get().resolvePendingSession(
+            pending.id,
+            Date.now(),
+            createStableTimerTransitionId(
+              `session:${pending.id}:reflection-resolved`,
+            ),
+          );
+        }
       },
     })),
     createPersistOptions<SessionHistoryStore>({
       name: "session-history-storage",
-      version: 2,
-      migrate: (state) => state as SessionHistoryStore,
+      version: 4,
+      migrate: (state) => {
+        const persisted = state as Partial<SessionHistoryStore> | null;
+        if (persisted) persisted.idleReminderProgress ??= {};
+        persisted?.sessions?.forEach((session) => {
+          session.createdAt ??= session.completedAt;
+          session.updatedAt ??= session.completedAt;
+        });
+        if (persisted?.lastCompletedSession) {
+          persisted.lastCompletedSession.createdAt ??=
+            persisted.lastCompletedSession.completedAt;
+          persisted.lastCompletedSession.updatedAt ??=
+            persisted.lastCompletedSession.completedAt;
+        }
+        persisted?.trackedIntervals?.forEach((interval) => {
+          interval.createdAt ??= interval.startedAt;
+          interval.updatedAt ??= interval.startedAt;
+        });
+        return persisted as SessionHistoryStore;
+      },
     }),
   ),
 );
@@ -475,9 +587,6 @@ export const useSetReflectionDraft = () =>
 
 export const useRemoveSession = () =>
   useSessionHistoryStore((state) => state.removeSession);
-
-export const useClearSessions = () =>
-  useSessionHistoryStore((state) => state.clearSessions);
 
 export const useClearLastCompletedSession = () =>
   useSessionHistoryStore((state) => state.clearLastCompletedSession);

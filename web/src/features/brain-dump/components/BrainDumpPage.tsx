@@ -403,7 +403,7 @@ const BrainDumpPage = () => {
                 id="brain-dump-thoughts-title"
                 className="text-base-content text-xl font-semibold"
               >
-                Your thoughts
+                Your thoughts ({thoughts.length})
               </h2>
               <p className="text-base-content/60 mt-1 text-sm">
                 Keep them here until you’re ready to sort them out.

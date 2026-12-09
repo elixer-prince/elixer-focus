@@ -30,10 +30,19 @@ const migrateCalendarData = (
         ? saved?.sleepEventRecords
         : undefined;
 
+  const now = Date.now();
+  const stamp = <T extends { createdAt?: number; updatedAt?: number }>(
+    entity: T,
+  ): T => ({
+    ...entity,
+    createdAt: entity.createdAt ?? now,
+    updatedAt: entity.updatedAt ?? now,
+  });
+
   return {
-    recurrenceSeries: saved?.recurrenceSeries ?? [],
-    recurrenceRuleSegments: saved?.recurrenceRuleSegments ?? [],
-    scheduledOccurrences: saved?.scheduledOccurrences ?? [],
+    recurrenceSeries: (saved?.recurrenceSeries ?? []).map(stamp),
+    recurrenceRuleSegments: (saved?.recurrenceRuleSegments ?? []).map(stamp),
+    scheduledOccurrences: (saved?.scheduledOccurrences ?? []).map(stamp),
     pendingSleepEventMigration:
       pendingSleepEvents === undefined
         ? []
@@ -52,7 +61,7 @@ export const useCalendarStore = create<CalendarStore>()(
     })),
     createPersistOptions<CalendarStore>({
       name: "calendar-storage",
-      version: 2,
+      version: 3,
       migrate: migrateCalendarData,
     }),
   ),

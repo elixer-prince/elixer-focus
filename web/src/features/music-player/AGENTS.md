@@ -26,6 +26,7 @@ Floating YouTube based music player for the focus timer. It plays a list of reco
 ## Gotchas
 
 - Autoplay policy: the browser only allows `playVideo()` inside a user gesture. PlayButton and Option call `loadVideoById` or `cueVideoById` in the click handler, so the effect must not call `playVideo()` directly. Playback after a cue is driven by `shouldPlayAfterCueRef` when the CUED state arrives, and `playOnReadyRef` covers a Play click made before the API finished loading.
+- `playerInstanceRef` stays null until the YouTube `onReady` callback publishes the instance, so no consumer can call facade methods before they exist. The `playerApiReady` state re-runs the unified effect once the ref is set, applying any play, pause, or song intent that arrived while the player was still loading.
 - `isControllingPlayerRef` guards `onStateChange` so the player's own calls do not feed back into the store and flicker the play and pause button. It resets only on a stable state (PLAYING or ENDED), never on a transient PAUSED.
 - The merge dedupes songs by id, drops default songs no longer in the list (keeping custom ones), and appends new defaults on every restore, so duplicates and stale defaults cannot accumulate. Migrations cover stored versions below 4, 5, 7, and 8.
 - The floating player sits at `z-30`, below the mobile navigation drawers at `z-40` and their backdrop at `z-35`.

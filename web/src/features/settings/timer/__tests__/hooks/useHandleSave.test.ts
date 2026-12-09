@@ -5,7 +5,7 @@ import { vi } from "vitest";
 const mockSetDraftFocus = vi.fn();
 const mockSetDraftShortBreak = vi.fn();
 const mockSetDraftLongBreak = vi.fn();
-const mockSetTimerMode = vi.fn();
+const mockSetDraftIdleReminderDelay = vi.fn();
 const mockSetAdaptiveBreakRatio = vi.fn();
 
 const mockContext = {
@@ -13,12 +13,14 @@ const mockContext = {
   draftSessionCountLimit: "4",
   draftShortBreak: "8",
   draftLongBreak: "20",
-  draftTimerMode: "pomodoro",
+  draftTimerMode: "pomodoro" as string,
   draftAdaptiveBreakRatio: "0.3333333333333333",
+  draftIdleReminderDelay: "15",
   setDraftFocus: mockSetDraftFocus,
   setDraftSessionCountLimit: vi.fn(),
   setDraftShortBreak: mockSetDraftShortBreak,
   setDraftLongBreak: mockSetDraftLongBreak,
+  setDraftIdleReminderDelay: mockSetDraftIdleReminderDelay,
 };
 
 const { mockDispatchTimerCommand } = vi.hoisted(() => ({
@@ -49,14 +51,22 @@ const mockSetRemainingTimeInSeconds = vi.fn();
 let mockTimerRunning = false;
 let mockTimerPaused = false;
 let mockCurrentSessionType = "Focus";
+let mockTimerMode = "pomodoro";
+let mockFocusDuration = 25;
+let mockShortBreakDuration = 5;
+let mockLongBreakDuration = 15;
+let mockAdaptiveBreakOverride: number | null = null;
 
 vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   useCurrentSessionType: () => mockCurrentSessionType,
+  useFocusDuration: () => mockFocusDuration,
+  useShortBreakDuration: () => mockShortBreakDuration,
+  useLongBreakDuration: () => mockLongBreakDuration,
   useSetFocusDuration: () => mockSetFocusDuration,
   useSetShortBreakDuration: () => mockSetShortBreakDuration,
   useSetLongBreakDuration: () => mockSetLongBreakDuration,
-  useSetTimerMode: () => mockSetTimerMode,
   useSetAdaptiveBreakRatio: () => mockSetAdaptiveBreakRatio,
+  useTimerMode: () => mockTimerMode,
 }));
 
 vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
@@ -64,6 +74,7 @@ vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
   useTimerPaused: () => mockTimerPaused,
   useSetStartTimeInMinutes: () => mockSetStartTimeInMinutes,
   useSetRemainingTimeInSeconds: () => mockSetRemainingTimeInSeconds,
+  useAdaptiveBreakOverride: () => mockAdaptiveBreakOverride,
 }));
 
 vi.mock("@/features/settings/timer/hooks/useValidation", () => ({
@@ -95,6 +106,15 @@ vi.mock("@/features/settings/timer/hooks/useValidation", () => ({
       return num;
     },
     validateAdaptiveBreakRatio: () => 0.3,
+    validateIdleReminderDelay: (value: string) => {
+      const delay = Number(value);
+      return Number.isInteger(delay) &&
+        delay >= 5 &&
+        delay <= 60 &&
+        delay % 5 === 0
+        ? delay
+        : null;
+    },
   }),
 }));
 
@@ -107,10 +127,17 @@ describe("useHandleSave", () => {
     mockTimerRunning = false;
     mockTimerPaused = false;
     mockCurrentSessionType = "Focus";
+    mockTimerMode = "pomodoro";
+    mockFocusDuration = 25;
+    mockShortBreakDuration = 5;
+    mockLongBreakDuration = 15;
+    mockAdaptiveBreakOverride = null;
     mockContext.draftFocus = "30";
     mockContext.draftSessionCountLimit = "4";
     mockContext.draftShortBreak = "8";
     mockContext.draftLongBreak = "20";
+    mockContext.draftTimerMode = "pomodoro";
+    mockContext.draftIdleReminderDelay = "15";
   });
 
   it("should save valid durations to session stores", () => {
@@ -136,6 +163,37 @@ describe("useHandleSave", () => {
       type: "set-session-count-limit",
       limit: 4,
     });
+  });
+
+  it("saves the idle reminder delay through the timer coordinator", () => {
+    mockContext.draftIdleReminderDelay = "25";
+
+    const { result } = renderHook(() => useHandleSave());
+
+    act(() => {
+      result.current.handleSave();
+    });
+
+    expect(mockDispatchTimerCommand).toHaveBeenCalledWith({
+      type: "set-idle-reminder-delay",
+      delay: 25,
+    });
+  });
+
+  it("blocks saving when the idle reminder delay is invalid", () => {
+    mockContext.draftIdleReminderDelay = "12";
+
+    const { result } = renderHook(() => useHandleSave());
+
+    act(() => {
+      result.current.handleSave();
+    });
+
+    expect(mockSetFocusDuration).not.toHaveBeenCalled();
+    expect(mockDispatchTimerCommand).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(
+      "Idle reminder delay must be 5 to 60 minutes in 5 minute steps",
+    );
   });
 
   it("should block all settings from saving when the session count is invalid", () => {
@@ -201,6 +259,39 @@ describe("useHandleSave", () => {
     // Paused timer is considered idle, so it SHOULD update
     expect(mockSetStartTimeInMinutes).toHaveBeenCalledWith(30);
     expect(mockSetRemainingTimeInSeconds).toHaveBeenCalledWith(30 * 60);
+  });
+
+  it("AC-1 saves Stopwatch through the coordinator without resetting a paused countdown", () => {
+    mockTimerPaused = true;
+    mockContext.draftTimerMode = "stopwatch";
+
+    const { result } = renderHook(() => useHandleSave());
+
+    act(() => {
+      result.current.handleSave();
+    });
+
+    expect(mockDispatchTimerCommand).toHaveBeenCalledWith({
+      type: "set-timer-mode",
+      mode: "stopwatch",
+    });
+    expect(mockSetStartTimeInMinutes).not.toHaveBeenCalled();
+    expect(mockSetRemainingTimeInSeconds).not.toHaveBeenCalled();
+  });
+
+  it("does not reset the preserved countdown when saving durations in Stopwatch mode", () => {
+    mockTimerPaused = true;
+    mockTimerMode = "stopwatch";
+    mockContext.draftTimerMode = "stopwatch";
+
+    const { result } = renderHook(() => useHandleSave());
+
+    act(() => {
+      result.current.handleSave();
+    });
+
+    expect(mockSetStartTimeInMinutes).not.toHaveBeenCalled();
+    expect(mockSetRemainingTimeInSeconds).not.toHaveBeenCalled();
   });
 
   it("should show error toast for invalid focus duration", () => {
@@ -270,6 +361,23 @@ describe("useHandleSave", () => {
 
     expect(mockSetStartTimeInMinutes).toHaveBeenCalledWith(8);
     expect(mockSetRemainingTimeInSeconds).toHaveBeenCalledWith(8 * 60);
+  });
+
+  it("should keep the computed break when saving during an Adaptive Short Break", () => {
+    mockTimerMode = "adaptive";
+    mockContext.draftTimerMode = "adaptive";
+    mockCurrentSessionType = "Short Break";
+    // 200 seconds stored as minutes, matching the override contract
+    mockAdaptiveBreakOverride = 200 / 60;
+
+    const { result } = renderHook(() => useHandleSave());
+
+    act(() => {
+      result.current.handleSave();
+    });
+
+    expect(mockSetStartTimeInMinutes).toHaveBeenCalledWith(200 / 60);
+    expect(mockSetRemainingTimeInSeconds).toHaveBeenCalledWith(200);
   });
 
   it("should update timer with correct duration for long break session", () => {

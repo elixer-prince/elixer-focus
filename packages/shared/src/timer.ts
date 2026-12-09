@@ -1,13 +1,19 @@
 import type { StateCreator } from "zustand";
 
+import { getCurrentTimestamp } from "./utils";
+
+export type TimerMode = "pomodoro" | "adaptive" | "stopwatch";
+
 export type TimerSettings = {
   focusDuration: number;
   shortBreakDuration: number;
   longBreakDuration: number;
   sessionCountLimit: number;
   attributeSessionOverrun: boolean;
-  timerMode: "pomodoro" | "adaptive";
+  timerMode: TimerMode;
   adaptiveBreakRatio: number;
+  createdAt: number;
+  updatedAt: number;
 };
 
 export type TimerSettingsActions = {
@@ -16,13 +22,16 @@ export type TimerSettingsActions = {
   setLongBreakDuration: (duration: number) => void;
   setSessionCountLimit: (limit: number) => void;
   setAttributeSessionOverrun: (enabled: boolean) => void;
-  setTimerMode: (mode: "pomodoro" | "adaptive") => void;
+  setTimerMode: (mode: TimerMode) => void;
   setAdaptiveBreakRatio: (ratio: number) => void;
 };
 
 export type TimerSettingsSlice = TimerSettings & TimerSettingsActions;
 
-export const defaultTimerSettings: TimerSettings = {
+export const defaultTimerSettings: Omit<
+  TimerSettings,
+  "createdAt" | "updatedAt"
+> = {
   focusDuration: 25,
   shortBreakDuration: 5,
   longBreakDuration: 15,
@@ -55,31 +64,52 @@ export const createTimerSettingsSlice =
   > =>
   (set) => ({
     ...defaultTimerSettings,
+    createdAt: getCurrentTimestamp(),
+    updatedAt: getCurrentTimestamp(),
     setFocusDuration: (focusDuration) => {
       if (isValidTimerDuration(focusDuration))
-        set({ focusDuration } as Partial<T>);
+        set({
+          focusDuration,
+          updatedAt: getCurrentTimestamp(),
+        } as Partial<T>);
     },
     setShortBreakDuration: (shortBreakDuration) => {
       if (isValidTimerDuration(shortBreakDuration)) {
-        set({ shortBreakDuration } as Partial<T>);
+        set({
+          shortBreakDuration,
+          updatedAt: getCurrentTimestamp(),
+        } as Partial<T>);
       }
     },
     setLongBreakDuration: (longBreakDuration) => {
       if (isValidTimerDuration(longBreakDuration)) {
-        set({ longBreakDuration } as Partial<T>);
+        set({
+          longBreakDuration,
+          updatedAt: getCurrentTimestamp(),
+        } as Partial<T>);
       }
     },
     setSessionCountLimit: (sessionCountLimit) => {
       if (isValidSessionCountLimit(sessionCountLimit)) {
-        set({ sessionCountLimit } as Partial<T>);
+        set({
+          sessionCountLimit,
+          updatedAt: getCurrentTimestamp(),
+        } as Partial<T>);
       }
     },
     setAttributeSessionOverrun: (attributeSessionOverrun) =>
-      set({ attributeSessionOverrun } as Partial<T>),
-    setTimerMode: (timerMode) => set({ timerMode } as Partial<T>),
+      set({
+        attributeSessionOverrun,
+        updatedAt: getCurrentTimestamp(),
+      } as Partial<T>),
+    setTimerMode: (timerMode) =>
+      set({ timerMode, updatedAt: getCurrentTimestamp() } as Partial<T>),
     setAdaptiveBreakRatio: (adaptiveBreakRatio) => {
       if (isValidAdaptiveBreakRatio(adaptiveBreakRatio)) {
-        set({ adaptiveBreakRatio } as Partial<T>);
+        set({
+          adaptiveBreakRatio,
+          updatedAt: getCurrentTimestamp(),
+        } as Partial<T>);
       }
     },
   });

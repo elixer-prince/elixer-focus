@@ -30,7 +30,7 @@ describe("calendar storage migration", () => {
       legacyEvent,
     ]);
     const saved = JSON.parse(localStorage.getItem("calendar-storage")!);
-    expect(saved.version).toBe(2);
+    expect(saved.version).toBe(3);
     expect(saved.state.pendingSleepEventMigration).toEqual([legacyEvent]);
     expect(saved.state.sleepEventRecords).toBeUndefined();
   });

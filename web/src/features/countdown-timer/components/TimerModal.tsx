@@ -1,11 +1,16 @@
 import Modal from "@/components/ui/Modal";
 import useCountdownContext from "@/features/countdown-timer/hooks/useCountdownContext";
-import { usePreviousSessionType } from "@/features/countdown-timer/stores/session-store";
+import {
+  usePreviousSessionType,
+  useTimerMode,
+} from "@/features/countdown-timer/stores/session-store";
+import { getSessionTypeLabel } from "@/features/countdown-timer/utils/session-label";
 import { useEffect, useState } from "react";
 
 const TimerModal = () => {
   const { modalRef } = useCountdownContext();
   const previousSessionType = usePreviousSessionType();
+  const timerMode = useTimerMode();
 
   const [isOpen, setIsOpen] = useState(false);
 
@@ -34,7 +39,12 @@ const TimerModal = () => {
     >
       <div className="text-center">
         <h2 className="text-2xl font-bold">
-          Your <span className="text-primary">{previousSessionType}</span>{" "}
+          Your{" "}
+          <span className="text-primary">
+            {previousSessionType
+              ? getSessionTypeLabel(previousSessionType, timerMode)
+              : previousSessionType}
+          </span>{" "}
           Session has ended!
         </h2>
 

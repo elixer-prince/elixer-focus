@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   dispatchTimerCommand: vi.fn(),
   getFromLocalStorage: vi.fn(),
   timerPausedValue: true,
+  activeTimerSnapshot: null as { status: string } | null,
   remainingTimeInSecondsValue: 1500,
   timerOnClickSoundEffectRef: { current: "timer-on-sound" as string | null },
   timerBeepSoundEffectRef: { current: createMockAudio() },
@@ -70,6 +71,7 @@ vi.mock("@/features/countdown-timer/hooks/useCountdownContext", () => ({
 }));
 
 vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
+  useActiveTimerSnapshot: () => mocks.activeTimerSnapshot,
   useTimerPaused: () => mocks.timerPausedValue,
   useRemainingTimeInSeconds: () => mocks.remainingTimeInSecondsValue,
   useSetTimerRunning: () => mocks.setTimerRunning,
@@ -114,6 +116,7 @@ describe("useStartCountdown", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.timerPausedValue = true;
+    mocks.activeTimerSnapshot = null;
     mocks.remainingTimeInSecondsValue = 1500;
     mocks.timerEndTimeRef.current = null;
     mocks.timerIntervalRef.current = 123;
@@ -210,6 +213,30 @@ describe("useStartCountdown", () => {
       );
       expect(mocks.handleEndedTimerWhileAway).toHaveBeenCalled();
       expect(mocks.runInterval).not.toHaveBeenCalled();
+    });
+
+    it("keeps an expired account timer running for overrun tracking", () => {
+      mocks.timerShouldNotBeActiveOnRefresh.mockReturnValue(false);
+      mocks.timerEndTimeRef.current = 2222;
+      mocks.calculateNewRemainingSeconds.mockReturnValue(0);
+      mocks.timerEndedWhileAway.mockReturnValue(true);
+      mocks.activeTimerSnapshot = { status: "running" };
+
+      const { result } = renderHook(() => useStartCountdown());
+
+      act(() => {
+        result.current.startCountdownOnPageLoad();
+      });
+
+      expect(mocks.handleEndedTimerWhileAway).not.toHaveBeenCalled();
+      expect(mocks.setTimerPaused).toHaveBeenCalledWith(false);
+      expect(mocks.setTimerRunning).toHaveBeenCalledWith(true);
+      expect(mocks.setRemainingTimeInSeconds).toHaveBeenCalledWith(0);
+      expect(mocks.saveToLocalStorage).toHaveBeenCalledWith(
+        "timerPausedRemainingTime",
+        null,
+      );
+      expect(mocks.runInterval).toHaveBeenCalledWith(2222);
     });
 
     it("should resume the countdown and optionally start end ticking", () => {

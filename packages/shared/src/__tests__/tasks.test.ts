@@ -74,6 +74,30 @@ describe("shared task stores", () => {
     expect(store.getState().tasks[0].updatedAt).toBe(300);
   });
 
+  it("moves dismissed completed tasks into history and deletes incomplete tasks", () => {
+    let id = 0;
+    const store = createTaskStore({
+      idGenerator: () => `task-${++id}`,
+      getCurrentTimestamp: () => 100,
+    });
+
+    store.getState().addTask("Finished task");
+    store.getState().addTask("Open task");
+    store.getState().toggleTaskCompletion("task-1", true);
+
+    store.getState().removeTask("task-1");
+    store.getState().removeTask("task-2");
+
+    expect(store.getState().tasks).toEqual([]);
+    expect(store.getState().taskHistory).toHaveLength(1);
+    expect(store.getState().taskHistory[0]).toMatchObject({
+      id: "task-1",
+      title: "Finished task",
+      isCompleted: true,
+      completedAt: 100,
+    });
+  });
+
   it("accepts optional persistence adapters for both store factories", () => {
     const taskStorage = {
       getItem: vi.fn(() => null),
@@ -166,6 +190,31 @@ describe("shared task utilities", () => {
 
     expect(filterTasksByQuery(tasks, "  GOALS ")).toEqual([tasks[0]]);
     expect(filterTasksByQuery(tasks, "  ")).toBe(tasks);
+  });
+
+  it("includes tasks whose subtasks match the query", () => {
+    const tasks = [createTask("one"), createTask("two")];
+    const subtasks = [
+      createSubtask("sub-one", { taskId: "one", title: "Buy groceries" }),
+      createSubtask("sub-nested", {
+        taskId: "one",
+        parentSubtaskId: "sub-one",
+        title: "Compare prices",
+        position: 0,
+      }),
+      createSubtask("sub-two", { taskId: "two", title: "Water plants" }),
+    ];
+
+    expect(filterTasksByQuery(tasks, "groceries", subtasks)).toEqual([
+      tasks[0],
+    ]);
+    expect(filterTasksByQuery(tasks, "GROCERIES", subtasks)).toEqual([
+      tasks[0],
+    ]);
+    expect(filterTasksByQuery(tasks, "prices", subtasks)).toEqual([tasks[0]]);
+    expect(filterTasksByQuery(tasks, "plants", subtasks)).toEqual([tasks[1]]);
+    expect(filterTasksByQuery(tasks, "unmatched", subtasks)).toEqual([]);
+    expect(filterTasksByQuery(tasks, "groceries")).toEqual([]);
   });
 
   it("sorts due dates by category and groups completed tasks by completion time", () => {

@@ -4,6 +4,7 @@ import { vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   modalRef: { current: null as HTMLDialogElement | null },
   previousSessionType: "Focus",
+  timerMode: "pomodoro" as "pomodoro" | "adaptive",
   sessionProgressInSeconds: 90,
 }));
 
@@ -15,6 +16,7 @@ vi.mock("@/features/countdown-timer/hooks/useCountdownContext", () => ({
 
 vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   usePreviousSessionType: () => mocks.previousSessionType,
+  useTimerMode: () => mocks.timerMode,
 }));
 
 vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
@@ -26,6 +28,7 @@ import TimerModal from "@/features/countdown-timer/components/TimerModal";
 describe("TimerModal", () => {
   beforeEach(() => {
     mocks.previousSessionType = "Focus";
+    mocks.timerMode = "pomodoro";
     mocks.sessionProgressInSeconds = 90;
     mocks.modalRef.current = null;
   });

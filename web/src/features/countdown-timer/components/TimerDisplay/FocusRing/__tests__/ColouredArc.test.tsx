@@ -22,66 +22,28 @@ describe("ColouredArc", () => {
     mockUseFocusRing.mockReturnValue(defaultFocusRing);
   });
 
-  describe("when not pulsing", () => {
-    it("should render a circle element", () => {
-      const { container } = render(<ColouredArc isPulsing={false} />);
+  it("should render a circle element", () => {
+    const { container } = render(<ColouredArc />);
 
-      const circle = container.querySelector("circle");
-      expect(circle).toBeInTheDocument();
-    });
-
-    it("should apply static drop-shadow filter", () => {
-      const { container } = render(<ColouredArc isPulsing={false} />);
-
-      const circle = container.querySelector("circle");
-      expect(circle).toHaveStyle(
-        "filter: drop-shadow(0 0 0.25rem currentColor)",
-      );
-    });
-
-    it("should not have the focus-ring-pulse class", () => {
-      const { container } = render(<ColouredArc isPulsing={false} />);
-
-      const circle = container.querySelector("circle");
-      const classes = circle?.getAttribute("class") || "";
-      expect(classes).not.toContain("focus-ring-pulse");
-    });
-
-    it("should apply stroke-primary and stroke-8 classes", () => {
-      const { container } = render(<ColouredArc isPulsing={false} />);
-
-      const circle = container.querySelector("circle");
-      const classes = circle?.getAttribute("class") || "";
-      expect(classes).toContain("stroke-primary");
-      expect(classes).toContain("stroke-8");
-    });
-
-    it("should set correct circle attributes from hook", () => {
-      const { container } = render(<ColouredArc isPulsing={false} />);
-
-      const circle = container.querySelector("circle");
-      expect(circle).toHaveAttribute("cx", "172");
-      expect(circle).toHaveAttribute("cy", "172");
-      expect(circle).toHaveAttribute("r", "150");
-    });
+    const circle = container.querySelector("circle");
+    expect(circle).toBeInTheDocument();
   });
 
-  describe("when pulsing", () => {
-    it("should apply the focus-ring-pulse class", () => {
-      const { container } = render(<ColouredArc isPulsing={true} />);
+  it("should apply stroke-primary and stroke-8 classes", () => {
+    const { container } = render(<ColouredArc />);
 
-      const circle = container.querySelector("circle");
-      const classes = circle?.getAttribute("class") || "";
-      expect(classes).toContain("focus-ring-pulse");
-    });
+    const circle = container.querySelector("circle");
+    const classes = circle?.getAttribute("class") || "";
+    expect(classes).toContain("stroke-primary");
+    expect(classes).toContain("stroke-8");
+  });
 
-    it("should not apply inline static filter", () => {
-      const { container } = render(<ColouredArc isPulsing={true} />);
+  it("should set correct circle attributes from hook", () => {
+    const { container } = render(<ColouredArc />);
 
-      const circle = container.querySelector("circle");
-      expect(circle).not.toHaveStyle(
-        "filter: drop-shadow(0px 0px 0.25rem currentColor)",
-      );
-    });
+    const circle = container.querySelector("circle");
+    expect(circle).toHaveAttribute("cx", "172");
+    expect(circle).toHaveAttribute("cy", "172");
+    expect(circle).toHaveAttribute("r", "150");
   });
 });

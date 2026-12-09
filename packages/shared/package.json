@@ -6,7 +6,9 @@
   "exports": {
     "./tasks": "./src/tasks.ts",
     "./timer": "./src/timer.ts",
-    "./utils": "./src/utils.ts"
+    "./utils": "./src/utils.ts",
+    "./sync-chunk": "./src/sync-chunk.ts",
+    "./types": "./src/types/api.ts"
   },
   "scripts": {
     "lint": "eslint src",

@@ -80,11 +80,13 @@ describe("Settings mobile navigation", () => {
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       "Calendar",
       "Timer",
+      "Time Format",
       "Themes",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/settings/calendar",
       "/settings/timer",
+      "/settings/time-format",
       "/settings/themes",
     ]);
     expect(links[1]).toHaveAttribute("aria-current", "page");

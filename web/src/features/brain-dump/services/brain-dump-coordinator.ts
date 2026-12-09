@@ -77,9 +77,14 @@ const sortThoughts = (thoughts: BrainDumpThought[]) =>
       b.id.localeCompare(a.id),
   );
 
-export const readStoredBrainDumpThoughts = (): BrainDumpThought[] => {
+const readStoredBrainDumpState = () => {
   const raw = localStorage.getItem(STORAGE_KEY);
-  if (raw === null) return [];
+  if (raw === null) {
+    return {
+      thoughts: [],
+      captureDraft: useBrainDumpStore.getState().captureDraft,
+    };
+  }
 
   let parsed: unknown;
   try {
@@ -93,7 +98,9 @@ export const readStoredBrainDumpThoughts = (): BrainDumpThought[] => {
     typeof parsed.version !== "number" ||
     parsed.version > STORAGE_VERSION ||
     !isRecord(parsed.state) ||
-    !Array.isArray(parsed.state.thoughts)
+    !Array.isArray(parsed.state.thoughts) ||
+    (parsed.state.captureDraft !== undefined &&
+      typeof parsed.state.captureDraft !== "string")
   ) {
     throw new Error(READ_ERROR);
   }
@@ -103,14 +110,23 @@ export const readStoredBrainDumpThoughts = (): BrainDumpThought[] => {
     throw new Error(READ_ERROR);
   }
 
-  return sortThoughts(thoughts);
+  return {
+    thoughts: sortThoughts(thoughts),
+    captureDraft:
+      (parsed.state.captureDraft as string | undefined) ??
+      useBrainDumpStore.getState().captureDraft,
+  };
 };
 
+export const readStoredBrainDumpThoughts = (): BrainDumpThought[] =>
+  readStoredBrainDumpState().thoughts;
+
 const writeStoredBrainDumpThoughts = (thoughts: BrainDumpThought[]) => {
+  const { captureDraft } = readStoredBrainDumpState();
   localStorage.setItem(
     STORAGE_KEY,
     JSON.stringify({
-      state: { thoughts },
+      state: { thoughts, captureDraft },
       version: STORAGE_VERSION,
     }),
   );
@@ -257,8 +273,13 @@ const readAndApplyStoredThoughts = (allowRetry: boolean) => {
   }
 
   try {
-    const thoughts = readStoredBrainDumpThoughts();
-    setBrainDumpState({ thoughts, readStatus: "ready", readError: null });
+    const { thoughts, captureDraft } = readStoredBrainDumpState();
+    setBrainDumpState({
+      thoughts,
+      captureDraft,
+      readStatus: "ready",
+      readError: null,
+    });
     return { success: true } as const;
   } catch {
     setBrainDumpState({
@@ -270,6 +291,17 @@ const readAndApplyStoredThoughts = (allowRetry: boolean) => {
 };
 
 export const readBrainDumpThoughts = () => readAndApplyStoredThoughts(true);
+
+export const applySyncedBrainDumpThoughts = (thoughts: BrainDumpThought[]) => {
+  const sortedThoughts = sortThoughts(thoughts);
+  writeStoredBrainDumpThoughts(sortedThoughts);
+  setBrainDumpState({
+    thoughts: sortedThoughts,
+    readStatus: "ready",
+    readError: null,
+  });
+  activeCoordinator?.channel?.postMessage({ type: "state" });
+};
 
 export const retryReadBrainDumpThoughts = async () => {
   const coordinator = activeCoordinator;

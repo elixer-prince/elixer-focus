@@ -75,20 +75,19 @@ vi.mock("@/utils/conversion", () => ({
   convertMinutesToSeconds: mocks.convertMinutesToSeconds,
 }));
 
+vi.mock("@/components/confirm/useConfirm", () => ({
+  default: () => mocks.confirm,
+}));
+
 import useResetCountdown from "@/features/countdown-timer/hooks/useResetCountdown";
 
 describe("useResetCountdown", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.timerIntervalRef.current = null;
-    globalThis.confirm = mocks.confirm;
+    mocks.confirm.mockResolvedValue(true);
     mocks.useCurrentSessionType.mockReturnValue("Focus");
     mocks.useTimerRunning.mockReturnValue(false);
-  });
-
-  afterEach(() => {
-    delete (globalThis as unknown as { confirm?: typeof globalThis.confirm })
-      .confirm;
   });
 
   describe("resetCountdown", () => {
@@ -142,30 +141,29 @@ describe("useResetCountdown", () => {
       expect(mocks.confirm).not.toHaveBeenCalled();
     });
 
-    it("should show confirmation dialog when timer is running", () => {
+    it("should show confirmation dialog when timer is running", async () => {
       mocks.useTimerRunning.mockReturnValue(true);
-      mocks.confirm.mockReturnValue(true);
 
       const { result } = renderHook(() => useResetCountdown());
 
-      act(() => {
-        result.current.resetCountdownWithSound();
+      await act(async () => {
+        await result.current.resetCountdownWithSound();
       });
 
-      expect(mocks.confirm).toHaveBeenCalledWith(
-        "Are you sure you want to reset the countdown?",
-      );
+      expect(mocks.confirm).toHaveBeenCalledWith({
+        message: "Are you sure you want to reset the countdown?",
+        confirmLabel: "Reset",
+      });
     });
 
-    it("should reset countdown and play sound when confirmed", () => {
+    it("should reset countdown and play sound when confirmed", async () => {
       mocks.useTimerRunning.mockReturnValue(true);
-      mocks.confirm.mockReturnValue(true);
       mocks.resetTimerSoundEffectRef.current = {} as HTMLAudioElement;
 
       const { result } = renderHook(() => useResetCountdown());
 
-      act(() => {
-        result.current.resetCountdownWithSound();
+      await act(async () => {
+        await result.current.resetCountdownWithSound();
       });
 
       expect(mocks.dispatchTimerCommand).toHaveBeenCalledWith({
@@ -177,14 +175,14 @@ describe("useResetCountdown", () => {
       );
     });
 
-    it("should not reset countdown when confirmation is denied", () => {
+    it("should not reset countdown when confirmation is denied", async () => {
       mocks.useTimerRunning.mockReturnValue(true);
-      mocks.confirm.mockReturnValue(false);
+      mocks.confirm.mockResolvedValue(false);
 
       const { result } = renderHook(() => useResetCountdown());
 
-      act(() => {
-        result.current.resetCountdownWithSound();
+      await act(async () => {
+        await result.current.resetCountdownWithSound();
       });
 
       expect(mocks.resetTimerStorage).not.toHaveBeenCalled();

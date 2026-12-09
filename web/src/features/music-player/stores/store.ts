@@ -63,12 +63,15 @@ export const useMusicPlayerStore = create<MusicPlayerStore>()(
             return state;
           }
           const trimmedTitle = title?.trim();
+          const now = Date.now();
           const newSong: Song = {
             id: videoId,
             title: trimmedTitle || `Custom song`,
             src: `https://www.youtube.com/watch?v=${videoId}`,
             isRecommended: false,
             isCustom: true,
+            createdAt: now,
+            updatedAt: now,
           };
           return { songs: [...state.songs, newSong] };
         }),
@@ -93,7 +96,7 @@ export const useMusicPlayerStore = create<MusicPlayerStore>()(
     }),
     {
       name: "music-player-storage",
-      version: 10,
+      version: 11,
       storage: localStorageStorage,
       merge: (persistedState, currentState) => {
         const persisted = persistedState as Partial<MusicPlayerState>;
@@ -123,8 +126,26 @@ export const useMusicPlayerStore = create<MusicPlayerStore>()(
           const missingDefaults = defaultSongs.filter((s) => !seen.has(s.id));
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const mergedSongs = [...filteredSongs, ...missingDefaults] as any;
+          // Reorder default songs to match default-songs.ts so reordering the
+          // defaults reaches users with persisted playlists. Custom songs keep
+          // their positions; the slots held by default songs are refilled in
+          // codebase order.
+          const defaultOrder = new Map(
+            defaultSongs.map((s, index) => [s.id, index]),
+          );
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          songs = mergedSongs as any;
+          const orderedDefaults = mergedSongs
+            .filter((song: { id: string }) => defaultOrder.has(song.id))
+            .sort(
+              (a: { id: string }, b: { id: string }) =>
+                (defaultOrder.get(a.id) ?? 0) - (defaultOrder.get(b.id) ?? 0),
+            );
+          let defaultIndex = 0;
+          const orderedSongs = mergedSongs.map((song: { id: string }) =>
+            defaultOrder.has(song.id) ? orderedDefaults[defaultIndex++] : song,
+          );
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          songs = orderedSongs as any;
           // Ensure chosenSongId is valid after filtering
           const mergedIds = new Set(
             mergedSongs.map((s: { id: string }) => s.id),
@@ -204,6 +225,18 @@ export const useMusicPlayerStore = create<MusicPlayerStore>()(
             persistedState.chosenSongId =
               uniqueSongs[0]?.id ?? defaultSongs[0].id;
           }
+        }
+        // Backfill sync timestamps on songs persisted before they existed
+        if (version < 11 && persistedState.songs) {
+          const now = Date.now();
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          persistedState.songs = (persistedState.songs as any[]).map(
+            (song) => ({
+              ...song,
+              createdAt: song.createdAt ?? now,
+              updatedAt: song.updatedAt ?? song.createdAt ?? now,
+            }),
+          ) as Song[];
         }
         return persistedState as MusicPlayerStore;
       },

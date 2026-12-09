@@ -71,6 +71,10 @@ Store thoughts on the backend and associate them with authenticated accounts fro
 
 ## Rationale
 
-The Journal and Tasks already have different jobs. A separate thought record avoids forcing a date or task category onto an unprocessed idea, and a dedicated page makes that distinction visible. The account features are not ready to own or sync these records, so the existing browser store is the smallest usable first release. Omitting a success indicator matches the Journal's autosave behavior; failed writes still report an error and keep the draft available.
+The Journal and Tasks already have different jobs. A separate thought record avoids forcing a date or task category onto an unprocessed idea, and a dedicated page makes that distinction visible. At the time of this decision, account sync was not ready, so the existing browser store was the smallest usable first release. Omitting a success indicator matches the Journal's autosave behavior; failed writes still report an error and keep the draft available.
 
 Cross tab synchronization is extra work, but the user explicitly wants thoughts to stay consistent across tabs. A feature owned coordinator keeps the Calendar coordinator focused on task planning while using the app's established lock, persist, broadcast, and single tab fallback pattern. Built in substring search is enough for the agreed search behavior, so a search package or server query would add cost without solving a current need.
+
+## Account sync integration (2026-12-07)
+
+The original decision kept thoughts local because account sync was not ready. Once the shared sync contract shipped, the web adapter could sync saved thoughts without changing the local model, adding a brain dump endpoint, or making guest capture depend on login. Pulled thoughts must be persisted before updating the store, or a later coordinator read would treat them as missing and queue tombstones. The sync apply also preserves the separately stored capture draft. (basis: spec 0006, `web/src/features/sync/services/sync-registry.ts`, and `web/src/features/brain-dump/services/brain-dump-coordinator.ts`)

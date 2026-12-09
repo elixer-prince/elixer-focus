@@ -1,5 +1,6 @@
 import {
   useTimerPaused,
+  useRemainingTimeInSeconds,
   useTimerRunning,
 } from "@/features/countdown-timer/stores/countdown-store";
 import { useEffect, useRef } from "react";
@@ -21,13 +22,16 @@ import { useEffect, useRef } from "react";
 const usePreventTabThrottling = () => {
   const timerRunning = useTimerRunning();
   const timerPaused = useTimerPaused();
+  const remainingTimeInSeconds = useRemainingTimeInSeconds();
+  const timerAudioActive =
+    timerRunning && !timerPaused && remainingTimeInSeconds > 0;
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const oscillatorRef = useRef<OscillatorNode | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
 
   useEffect(() => {
-    if (!timerRunning || timerPaused) {
+    if (!timerAudioActive) {
       return;
     }
 
@@ -96,7 +100,7 @@ const usePreventTabThrottling = () => {
       oscillatorRef.current = null;
       gainNodeRef.current = null;
     };
-  }, [timerRunning, timerPaused]);
+  }, [timerAudioActive]);
 };
 
 export default usePreventTabThrottling;

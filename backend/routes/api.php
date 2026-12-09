@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\SystemTickController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,8 @@ Route::middleware(['auth.request.context', 'auth.api.enabled', 'auth.email.norma
         ->middleware(['auth.rate:signup', 'auth.rate:register-email']);
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('auth.rate:login');
+    Route::post('/refresh', [AuthController::class, 'refresh'])
+        ->middleware('auth.rate:login');
     Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])
         ->middleware('auth.rate:verification-email');
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])
@@ -28,4 +31,6 @@ Route::middleware(['auth.request.context', 'auth.api.enabled', 'auth.email.norma
 
     Route::middleware(['auth:sanctum', 'abilities:account:read'])->get('/user', [AuthController::class, 'user']);
     Route::middleware(['auth:sanctum', 'abilities:account:logout'])->post('/logout', [AuthController::class, 'logout']);
+
+    Route::middleware(['auth:sanctum', 'abilities:data:read,data:write'])->post('/sync', [SyncController::class, 'sync']);
 });

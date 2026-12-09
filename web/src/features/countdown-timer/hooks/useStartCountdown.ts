@@ -5,6 +5,7 @@ import useEndTicking from "@/features/countdown-timer/hooks/useEndTicking";
 import useNotification from "@/features/countdown-timer/hooks/useNotification";
 import { dispatchTimerCommand } from "@/features/countdown-timer/services/timer-coordinator";
 import {
+  useActiveTimerSnapshot,
   useSetRemainingTimeInSeconds,
   useSetTimerPaused,
   useSetTimerRunning,
@@ -30,6 +31,7 @@ const useStartCountdown = () => {
 
   const timerPaused = useTimerPaused();
   const lastCompletedSession = useLastCompletedSession();
+  const activeTimerSnapshot = useActiveTimerSnapshot();
   const setTimerRunning = useSetTimerRunning();
   const setTimerPaused = useSetTimerPaused();
   const setRemainingTimeInSeconds = useSetRemainingTimeInSeconds();
@@ -92,6 +94,19 @@ const useStartCountdown = () => {
 
     if (timerShouldBeTickingOnRefresh(remainingSeconds)) startEndTicking();
 
+    if (
+      timerEndedWhileAway(remainingSeconds) &&
+      activeTimerSnapshot?.status === "running"
+    ) {
+      setTimerPaused(false);
+      setTimerRunning(true);
+      setRemainingTimeInSeconds(0);
+      saveToLocalStorage("timerPausedRemainingTime", null);
+      requestNotificationPermission();
+      runInterval(endTime);
+      return;
+    }
+
     if (timerEndedWhileAway(remainingSeconds))
       return handleEndedTimerWhileAway();
 
@@ -108,6 +123,7 @@ const useStartCountdown = () => {
   }, [
     timerEndTimeRef,
     timerIntervalRef,
+    activeTimerSnapshot,
     timerEndedWhileAway,
     timerShouldBeTickingOnRefresh,
     timerShouldNotBeActiveOnRefresh,

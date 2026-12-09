@@ -1,12 +1,14 @@
 # Render Free deployment
 
+> Status `2026-12-05`: cutover complete and Railway retired. The `elixer-focus-api` web service is live on Render Free from branch `alpha`, cron-job.org calls `/api/system/tick` every minute, `AUTH_API_ENABLED=true`, and the Vercel site reaches the API directly through `VITE_BASE_API_URL` (the `/api` proxy rewrites are unused). Sign in, session restore, and password reset email were verified on the real site. The Railway project has been deleted; the same Neon database and `APP_KEY` carried the cutover.
+
 The root `render.yaml` defines one Render Free web service using this workspace's Dockerfile. It uses the existing Neon database, database queue, and Resend setup. It does not create a worker or cron service; a protected HTTP trigger runs bounded queue work and Laravel's scheduler.
 
 ## Deploy the service
 
 Create a Render Blueprint from the repository root and apply `render.yaml`. The service uses `/api/health` for its health check and binds Apache to Render's `PORT` value.
 
-Supply the values marked `sync: false` in Render's environment settings. Use the same `DB_URL` and `APP_KEY` as the Railway service during cutover. The database URL must be Neon’s pooled runtime URL with `sslmode=require`; do not use the direct migration URL for runtime traffic. Set `APP_URL` to the Render HTTPS origin, and set `WEB_APP_URL`, `CORS_ALLOWED_ORIGINS`, and `SANCTUM_STATEFUL_DOMAINS` to the exact production Vercel origin. `SANCTUM_STATEFUL_DOMAINS` contains the host only, without scheme or path. Leave `SESSION_DOMAIN` unset so the session cookie remains host only.
+Supply the values marked `sync: false` in Render's environment settings. The database URL must be Neon’s pooled runtime URL with `sslmode=require`; do not use the direct migration URL for runtime traffic. Set `APP_URL` to the Render HTTPS origin, and set `WEB_APP_URL`, `CORS_ALLOWED_ORIGINS`, and `SANCTUM_STATEFUL_DOMAINS` to the exact production Vercel origin. `SANCTUM_STATEFUL_DOMAINS` contains the host only, without scheme or path. Leave `SESSION_DOMAIN` unset so the session cookie remains host only.
 
 Set `RESEND_API_KEY` and the verified `MAIL_FROM_ADDRESS` through Render's secret settings. Set `SYSTEM_TICK_SECRET` to a random value of at least 32 characters in the same secret store. Do not commit any of these values or place the tick secret in a URL.
 

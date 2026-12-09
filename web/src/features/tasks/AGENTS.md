@@ -32,7 +32,9 @@ npm --prefix web run test -- --run <test-file>
 - Keep `Task.category` as the only priority classification. A due date is an optional fixed instant in epoch milliseconds, shown in the browser's local time.
 - Treat due date sorting as temporary Tasks page state. It must not replace saved task order, and drag sorting is disabled while due date sorting is active.
 - Derive the archive from completed Tasks. Completing or reopening a Task must not change `archivedAt`, Calendar availability, recurrence, or Subtask completion.
+- Dismissing a completed Task moves it into the store's `taskHistory` instead of deleting it, so Profile stats and badges keep counting it. Incomplete Tasks are still deleted outright.
 - Keep Subtask completion independent from Task completion. Subtask creation and reordering stay within their parent tree and sibling group.
+- Tasks page search matches Task titles, descriptions, and Subtask titles. `filterTasksByQuery` accepts the Subtask list as an optional third argument.
 - Keep Task feature tests in `__tests__/` beside the feature code. Route tests for the Tasks page live beside its route.
 
 ## Gotchas

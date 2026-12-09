@@ -3,11 +3,12 @@ import { renderHook } from "@testing-library/react";
 const mocks = vi.hoisted(() => ({
   timerRunning: false,
   timerPaused: true,
+  timerRunId: "run-1" as string | null,
   setTimerRunning: vi.fn(),
   setTimerPaused: vi.fn(),
   setRemainingTimeInSeconds: vi.fn(),
   stopEndTicking: vi.fn(),
-  autoSwitchSessionType: vi.fn(),
+  dispatchTimerCommand: vi.fn(),
   timerEndTimeRef: { current: null as number | null },
   timerIntervalRef: { current: null as ReturnType<typeof setInterval> | null },
   isEndTickingRef: { current: false },
@@ -17,10 +18,8 @@ const mocks = vi.hoisted(() => ({
   convertMillisecondsToSeconds: vi.fn((ms: number) => ms / 1000),
 }));
 
-vi.mock("@/features/countdown-timer/hooks/useSessionSwitch", () => ({
-  default: () => ({
-    autoSwitchSessionType: mocks.autoSwitchSessionType,
-  }),
+vi.mock("@/features/countdown-timer/services/timer-coordinator", () => ({
+  dispatchTimerCommand: mocks.dispatchTimerCommand,
 }));
 
 vi.mock("@/features/countdown-timer/hooks/useEndTicking", () => ({
@@ -43,6 +42,9 @@ vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
   useSetTimerRunning: () => mocks.setTimerRunning,
   useSetTimerPaused: () => mocks.setTimerPaused,
   useSetRemainingTimeInSeconds: () => mocks.setRemainingTimeInSeconds,
+  useCountdownTimerStore: {
+    getState: () => ({ timerRunId: mocks.timerRunId }),
+  },
 }));
 
 vi.mock("@/utils/conversion", () => ({
@@ -68,6 +70,7 @@ describe("useCountdownHelpers", () => {
     vi.clearAllMocks();
     mocks.timerRunning = false;
     mocks.timerPaused = true;
+    mocks.timerRunId = "run-1";
     mocks.timerEndTimeRef.current = null;
     mocks.timerIntervalRef.current = null;
     mocks.isEndTickingRef.current = false;
@@ -200,12 +203,29 @@ describe("useCountdownHelpers", () => {
       expect(mocks.setTimerRunning).toHaveBeenCalledWith(false);
     });
 
-    it("should auto switch session", () => {
+    it("should dispatch timer-ended for the active run", () => {
+      mocks.timerEndTimeRef.current = 1234;
       const { result } = renderHook(() => useCountdownHelpers());
 
       result.current.handleEndedTimerWhileAway();
 
-      expect(mocks.autoSwitchSessionType).toHaveBeenCalled();
+      expect(mocks.dispatchTimerCommand).toHaveBeenCalledWith({
+        type: "timer-ended",
+        endTime: 1234,
+        timerRunId: "run-1",
+        transitionId: expect.any(String),
+      });
+    });
+
+    it("should dispatch skip when there is no active run", () => {
+      mocks.timerRunId = null;
+      const { result } = renderHook(() => useCountdownHelpers());
+
+      result.current.handleEndedTimerWhileAway();
+
+      expect(mocks.dispatchTimerCommand).toHaveBeenCalledWith({
+        type: "skip",
+      });
     });
 
     it("should clear the timer interval", () => {

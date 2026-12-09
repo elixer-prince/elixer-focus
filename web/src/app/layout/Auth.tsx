@@ -1,9 +1,10 @@
-import { Link, Outlet } from "react-router";
+import { Link, Outlet, ScrollRestoration } from "react-router";
 import NavLogo from "@/features/ui/navigation/NavLogo";
 
 const AuthLayout = () => {
   return (
     <div className="bg-base-200 text-base-content flex min-h-screen flex-col transition-colors duration-500">
+      <ScrollRestoration />
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
         <NavLogo className="text-primary" />
         <Link

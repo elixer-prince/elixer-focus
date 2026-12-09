@@ -7,7 +7,6 @@ const mocks = vi.hoisted(() => ({
     current: null as ReturnType<typeof setInterval> | null,
   },
   hasPlayedEndBeepRef: { current: false },
-  autoSwitchSessionType: vi.fn(),
   startEndTicking: vi.fn(),
   stopEndTicking: vi.fn(),
   timerMode: "pomodoro",
@@ -24,14 +23,14 @@ const mocks = vi.hoisted(() => ({
   timerIsAboutToEnd: vi.fn(),
   timerHasEnded: vi.fn(),
   getCurrentTimestamp: vi.fn(),
+  activeTimerSnapshot: null as {
+    status: string;
+    segmentStartedAt: string | null;
+    sessionProgressSeconds: number;
+  } | null,
+  dispatchTimerCommand: vi.fn(),
   clearIntervalIfItExists: vi.fn(),
   playSound: vi.fn(),
-}));
-
-vi.mock("@/features/countdown-timer/hooks/useSessionSwitch", () => ({
-  default: () => ({
-    autoSwitchSessionType: mocks.autoSwitchSessionType,
-  }),
 }));
 
 vi.mock("@/features/countdown-timer/hooks/useEndTicking", () => ({
@@ -70,6 +69,9 @@ vi.mock("@/features/countdown-timer/stores/session-store", () => ({
 }));
 
 vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
+  useCountdownTimerStore: {
+    getState: () => ({ activeTimerSnapshot: mocks.activeTimerSnapshot }),
+  },
   useActiveRunDurationInSeconds: () => 1500,
   useSetSessionProgressInSeconds: () => mocks.setSessionProgressInSeconds,
   useResetSessionProgressInSeconds: () => mocks.resetSessionProgressInSeconds,
@@ -83,7 +85,7 @@ vi.mock("@/features/countdown-timer/stores/session-history-store", () => ({
 }));
 
 vi.mock("@/features/countdown-timer/services/timer-coordinator", () => ({
-  broadcastTimerState: mocks.broadcastTimerState,
+  dispatchTimerCommand: mocks.dispatchTimerCommand,
   isTimerCoordinatorOwner: mocks.isTimerCoordinatorOwner,
 }));
 
@@ -109,6 +111,7 @@ vi.mock("@/utils/sound", () => ({
 }));
 
 import useCountdownInterval from "@/features/countdown-timer/hooks/useCountdownInterval";
+import { createStableTimerTransitionId } from "@/features/countdown-timer/utils/timer-identities";
 
 describe("useCountdownInterval", () => {
   beforeEach(() => {
@@ -120,6 +123,8 @@ describe("useCountdownInterval", () => {
     mocks.timerHasEnded.mockReturnValue(false);
     mocks.calculateRemainingSeconds.mockReturnValue(100);
     mocks.getCurrentTimestamp.mockReturnValue(1000);
+    mocks.activeTimerSnapshot = null;
+    mocks.timerMode = "pomodoro";
     mocks.isTimerCoordinatorOwner.mockReturnValue(true);
   });
 
@@ -209,6 +214,11 @@ describe("useCountdownInterval", () => {
 
     it("should update session progress every 100ms when timer runs", () => {
       mocks.getCurrentTimestamp.mockReturnValue(1000);
+      mocks.activeTimerSnapshot = {
+        status: "running",
+        segmentStartedAt: new Date(1000).toISOString(),
+        sessionProgressSeconds: 300,
+      };
 
       const { result } = renderHook(() => useCountdownInterval());
 
@@ -222,7 +232,7 @@ describe("useCountdownInterval", () => {
         vi.advanceTimersByTime(100);
       });
 
-      expect(mocks.setSessionProgressInSeconds).toHaveBeenCalledWith(0);
+      expect(mocks.setSessionProgressInSeconds).toHaveBeenCalledWith(300);
     });
 
     it("should not create a duplicate progress interval if one already exists", () => {
@@ -284,14 +294,12 @@ describe("useCountdownInterval", () => {
         vi.advanceTimersByTime(100);
       });
 
-      expect(mocks.completeSession).toHaveBeenCalledWith(
-        "Focus",
-        1500,
-        999999,
-        "run-1",
-        true,
-      );
-      expect(mocks.broadcastTimerState).toHaveBeenCalled();
+      expect(mocks.dispatchTimerCommand).toHaveBeenCalledWith({
+        type: "timer-ended",
+        endTime: 999999,
+        timerRunId: "run-1",
+        transitionId: expect.any(String),
+      });
     });
 
     it("should not process completion side effects in a follower tab", () => {
@@ -310,7 +318,7 @@ describe("useCountdownInterval", () => {
       expect(mocks.playSound).not.toHaveBeenCalled();
     });
 
-    it("should set previous session type when timer ends", () => {
+    it("reuses the run completion identity when multiple tabs observe expiry", () => {
       mocks.timerHasEnded.mockReturnValue(true);
 
       const { result } = renderHook(() => useCountdownInterval());
@@ -320,20 +328,12 @@ describe("useCountdownInterval", () => {
         vi.advanceTimersByTime(100);
       });
 
-      expect(mocks.setPreviousSessionType).toHaveBeenCalledWith("Focus");
-    });
-
-    it("should auto switch session type when timer ends", () => {
-      mocks.timerHasEnded.mockReturnValue(true);
-
-      const { result } = renderHook(() => useCountdownInterval());
-
-      act(() => {
-        result.current.runInterval(999999);
-        vi.advanceTimersByTime(100);
+      const completionCommand = mocks.dispatchTimerCommand.mock.calls[0][0];
+      expect(completionCommand).toMatchObject({
+        type: "timer-ended",
+        timerRunId: "run-1",
+        transitionId: createStableTimerTransitionId("run:run-1:completion"),
       });
-
-      expect(mocks.autoSwitchSessionType).toHaveBeenCalled();
     });
 
     it("should clear the timer interval when timer ends", () => {

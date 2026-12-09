@@ -1,6 +1,7 @@
 import {
   useAdaptiveBreakRatio,
   useFocusDuration,
+  useIdleReminderDelay,
   useLongBreakDuration,
   useSessionCountLimit,
   useShortBreakDuration,
@@ -17,6 +18,7 @@ const useHandleReset = () => {
   const longBreakDuration = useLongBreakDuration();
   const timerMode = useTimerMode();
   const adaptiveBreakRatio = useAdaptiveBreakRatio();
+  const idleReminderDelay = useIdleReminderDelay();
 
   const {
     setDraftFocus,
@@ -25,6 +27,7 @@ const useHandleReset = () => {
     setDraftLongBreak,
     setDraftTimerMode,
     setDraftAdaptiveBreakRatio,
+    setDraftIdleReminderDelay,
   } = useTimerSettingsContext();
 
   const handleReset = useCallback(() => {
@@ -34,6 +37,7 @@ const useHandleReset = () => {
     setDraftLongBreak(longBreakDuration.toString());
     setDraftTimerMode(timerMode);
     setDraftAdaptiveBreakRatio(adaptiveBreakRatio.toString());
+    setDraftIdleReminderDelay(idleReminderDelay.toString());
     toast.success("Changes discarded");
   }, [
     focusDuration,
@@ -42,12 +46,14 @@ const useHandleReset = () => {
     longBreakDuration,
     timerMode,
     adaptiveBreakRatio,
+    idleReminderDelay,
     setDraftFocus,
     setDraftSessionCountLimit,
     setDraftShortBreak,
     setDraftLongBreak,
     setDraftTimerMode,
     setDraftAdaptiveBreakRatio,
+    setDraftIdleReminderDelay,
   ]);
 
   return { handleReset };

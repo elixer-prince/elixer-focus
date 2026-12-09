@@ -18,12 +18,16 @@ import {
   isValidActualSleepRecord,
   isValidSleepScheduleSettings,
 } from "@/features/sleep-schedule/utils/sleep-schedule";
+import {
+  stampSyncedEntities,
+  stampSyncedSingleton,
+} from "@elixer-focus/shared/utils";
 import toast from "react-hot-toast";
 
 const LOCK_NAME = "elixer-focus-sleep-schedule-coordinator";
 const CHANNEL_NAME = "elixer-focus-sleep-schedule";
 const STORAGE_KEY = "sleep-schedule-storage";
-const STORAGE_VERSION = 1;
+const STORAGE_VERSION = 2;
 
 export type SleepScheduleCommand =
   | { type: "save-settings"; settings: SleepScheduleSettings }
@@ -257,11 +261,33 @@ export const applySleepScheduleCommand = (
       next.recoveryEntries = [];
       break;
     case "import-legacy-events":
-      return migrateLegacySleepEvents(next, command.events, now);
+      return stampSleepScheduleData(
+        current,
+        migrateLegacySleepEvents(next, command.events, now),
+        now,
+      );
   }
 
-  return next;
+  return stampSleepScheduleData(current, next, now);
 };
+
+const stampSleepScheduleData = (
+  previous: SleepScheduleData,
+  next: SleepScheduleData,
+  now: number,
+): SleepScheduleData => ({
+  settings: stampSyncedSingleton(previous.settings, next.settings, now),
+  actualRecords: stampSyncedEntities(
+    previous.actualRecords ?? [],
+    next.actualRecords,
+    now,
+  ),
+  recoveryEntries: stampSyncedEntities(
+    previous.recoveryEntries ?? [],
+    next.recoveryEntries,
+    now,
+  ),
+});
 
 const getPersistError = (error: unknown) =>
   error instanceof Error

@@ -28,6 +28,7 @@ import {
   type TaskUpdate,
 } from "@elixer-focus/shared/tasks";
 import { getCurrentTimestamp } from "@/utils/date";
+import { stampSyncedEntities } from "@elixer-focus/shared/utils";
 import { subDays } from "date-fns";
 import toast from "react-hot-toast";
 
@@ -38,13 +39,18 @@ const SUBTASKS_STORAGE_KEY = "subtasks-storage";
 const CALENDAR_STORAGE_KEY = "calendar-storage";
 const TASKS_STORAGE_VERSION = 5;
 const SUBTASKS_STORAGE_VERSION = 1;
-const CALENDAR_STORAGE_VERSION = 2;
+const CALENDAR_STORAGE_VERSION = 3;
 const LEGACY_SUBTASK_OWNER_ERROR =
   "Subtasks are unavailable while an older tab owns the coordinator. Refresh that tab to continue.";
 
+type TaskState = {
+  tasks: Task[];
+  taskHistory: Task[];
+};
+
 type TaskStateHandler = {
-  apply: (tasks: Task[]) => void;
-  get: () => Task[];
+  apply: (state: TaskState) => void;
+  get: () => TaskState;
   rehydrate: () => Promise<void>;
 };
 
@@ -159,6 +165,7 @@ export type CalendarCoordinatorResult = {
 
 export type CalendarSnapshot = {
   tasks: Task[];
+  taskHistory?: Task[];
   subtasks: Subtask[];
   calendar: CalendarData;
   supportsSubtasks?: boolean;
@@ -270,10 +277,13 @@ const readLatestSnapshot = (): CalendarSnapshot => {
     throw new Error("Calendar storage is not ready yet.");
   }
 
-  const taskState = readStoredValue<{ tasks?: Task[] }>(TASKS_STORAGE_KEY, {
-    tasks: taskStateHandler.get(),
+  const taskState = readStoredValue<Partial<TaskState>>(TASKS_STORAGE_KEY, {
+    tasks: taskStateHandler.get().tasks,
+    taskHistory: taskStateHandler.get().taskHistory,
   });
-  const tasks = normalizeTasks(taskState.tasks ?? taskStateHandler.get());
+  const tasks = normalizeTasks(taskState.tasks ?? taskStateHandler.get().tasks);
+  const taskHistory =
+    taskState.taskHistory ?? taskStateHandler.get().taskHistory;
   const taskIds = new Set(tasks.map((task) => task.id));
   const subtaskState = readStoredValue<{ subtasks?: Subtask[] }>(
     SUBTASKS_STORAGE_KEY,
@@ -286,6 +296,7 @@ const readLatestSnapshot = (): CalendarSnapshot => {
 
   return {
     tasks,
+    taskHistory,
     subtasks,
     calendar: normalizeCalendarData(
       readStoredValue(CALENDAR_STORAGE_KEY, calendarStateHandler.get()),
@@ -654,6 +665,7 @@ export const applyCalendarCoordinatorCommand = (
 ): CalendarSnapshot => {
   const next = {
     tasks: snapshot.tasks.map((task) => ({ ...task })),
+    taskHistory: (snapshot.taskHistory ?? []).map((task) => ({ ...task })),
     subtasks: (snapshot.subtasks ?? []).map((subtask) => ({ ...subtask })),
     calendar: {
       ...snapshot.calendar,
@@ -676,6 +688,7 @@ export const applyCalendarCoordinatorCommand = (
     idGenerator: () => crypto.randomUUID(),
     getCurrentTimestamp: () => now,
     initialTasks: next.tasks,
+    initialTaskHistory: next.taskHistory,
   });
   const subtaskStore = createSubtaskStore({
     idGenerator: () => crypto.randomUUID(),
@@ -913,7 +926,24 @@ export const applyCalendarCoordinatorCommand = (
       break;
   }
 
+  next.calendar.recurrenceSeries = stampSyncedEntities(
+    snapshot.calendar.recurrenceSeries,
+    next.calendar.recurrenceSeries,
+    now,
+  );
+  next.calendar.recurrenceRuleSegments = stampSyncedEntities(
+    snapshot.calendar.recurrenceRuleSegments,
+    next.calendar.recurrenceRuleSegments,
+    now,
+  );
+  next.calendar.scheduledOccurrences = stampSyncedEntities(
+    snapshot.calendar.scheduledOccurrences,
+    next.calendar.scheduledOccurrences,
+    now,
+  );
+
   next.tasks = taskStore.getState().tasks;
+  next.taskHistory = taskStore.getState().taskHistory;
   next.subtasks = subtaskStore.getState().subtasks;
   assertValidSubtasks(next.tasks, next.subtasks);
   return next;
@@ -928,7 +958,10 @@ const persistSnapshot = (snapshot: CalendarSnapshot) => {
     localStorage.setItem(
       TASKS_STORAGE_KEY,
       JSON.stringify({
-        state: { tasks: snapshot.tasks },
+        state: {
+          tasks: snapshot.tasks,
+          taskHistory: snapshot.taskHistory ?? [],
+        },
         version: TASKS_STORAGE_VERSION,
       }),
     );
@@ -964,7 +997,11 @@ const persistSnapshot = (snapshot: CalendarSnapshot) => {
 };
 
 const applySnapshotToStores = (snapshot: CalendarSnapshot) => {
-  taskStateHandler?.apply(snapshot.tasks);
+  taskStateHandler?.apply({
+    tasks: snapshot.tasks,
+    taskHistory:
+      snapshot.taskHistory ?? taskStateHandler?.get().taskHistory ?? [],
+  });
   calendarStateHandler?.apply(snapshot.calendar);
   const supportsSubtasks = snapshot.supportsSubtasks === true;
   subtaskStateHandler?.setCoordinatorSupportsSubtasks(supportsSubtasks);

@@ -3,14 +3,18 @@ import CountdownMinutesAndSeconds from "@/features/countdown-timer/components/Ti
 import CountdownSeconds from "@/features/countdown-timer/components/TimerDisplay/CountdownSeconds";
 import FocusRing from "@/features/countdown-timer/components/TimerDisplay/FocusRing/Index";
 import SessionCount from "@/features/countdown-timer/components/TimerDisplay/SessionCount";
+import { useTimerMode } from "@/features/countdown-timer/stores/session-store";
 
 const CountdownDisplay = () => {
+  const timerMode = useTimerMode();
+  const isStopwatch = timerMode === "stopwatch";
+
   return (
-    <div className="timer-display relative flex aspect-square w-70 max-w-full flex-col items-center justify-center overflow-hidden p-10 outline-none select-none">
+    <div className="timer-display relative flex aspect-square w-70 max-w-full flex-col items-center justify-center overflow-visible p-10 outline-none select-none">
       <ClickableArea />
       <FocusRing />
       <SessionCount />
-      <CountdownSeconds />
+      {!isStopwatch && <CountdownSeconds />}
       <CountdownMinutesAndSeconds />
     </div>
   );

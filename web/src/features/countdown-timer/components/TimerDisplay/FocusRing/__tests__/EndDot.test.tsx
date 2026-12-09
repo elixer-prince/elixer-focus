@@ -21,74 +21,47 @@ describe("EndDot", () => {
     mockUseFocusRing.mockReturnValue(defaultFocusRing);
   });
 
-  describe("when not pulsing", () => {
-    it("should render a circle element", () => {
-      const { container } = render(<EndDot isPulsing={false} />);
+  it("should render a circle element", () => {
+    const { container } = render(<EndDot />);
 
-      const circle = container.querySelector("circle");
-      expect(circle).toBeInTheDocument();
-    });
+    const circle = container.querySelector("circle");
+    expect(circle).toBeInTheDocument();
+  });
 
-    it("should apply static drop-shadow filter", () => {
-      const { container } = render(<EndDot isPulsing={false} />);
+  it("should rotate around the SVG view box center", () => {
+    const { container } = render(<EndDot />);
 
-      const circle = container.querySelector("circle");
-      expect(circle).toHaveStyle(
-        "filter: drop-shadow(0 0 0.25rem currentColor)",
-      );
-    });
-
-    it("should not have the focus-ring-pulse class", () => {
-      const { container } = render(<EndDot isPulsing={false} />);
-
-      const circle = container.querySelector("circle");
-      const classes = circle?.getAttribute("class") || "";
-      expect(classes).not.toContain("focus-ring-pulse");
-    });
-
-    it("should apply fill-primary class", () => {
-      const { container } = render(<EndDot isPulsing={false} />);
-
-      const circle = container.querySelector("circle");
-      const classes = circle?.getAttribute("class") || "";
-      expect(classes).toContain("fill-primary");
-    });
-
-    it("should position the dot at the correct location", () => {
-      const { container } = render(<EndDot isPulsing={false} />);
-
-      const circle = container.querySelector("circle");
-      // cx = CENTER + radius = 172 + 150 = 322
-      expect(circle).toHaveAttribute("cx", "322");
-      expect(circle).toHaveAttribute("cy", "172");
-      expect(circle).toHaveAttribute("r", "12");
-    });
-
-    it("should apply rotation transform from hook", () => {
-      const { container } = render(<EndDot isPulsing={false} />);
-
-      const circle = container.querySelector("circle");
-      expect(circle).toHaveStyle("transform: rotate(0deg)");
+    const circle = container.querySelector("circle");
+    expect(circle).toHaveStyle({
+      transformBox: "view-box",
+      transformOrigin: "center",
+      transition: "transform 1s linear",
     });
   });
 
-  describe("when pulsing", () => {
-    it("should apply the focus-ring-pulse class", () => {
-      const { container } = render(<EndDot isPulsing={true} />);
+  it("should apply fill-primary class", () => {
+    const { container } = render(<EndDot />);
 
-      const circle = container.querySelector("circle");
-      const classes = circle?.getAttribute("class") || "";
-      expect(classes).toContain("focus-ring-pulse");
-    });
+    const circle = container.querySelector("circle");
+    const classes = circle?.getAttribute("class") || "";
+    expect(classes).toContain("fill-primary");
+  });
 
-    it("should not apply inline static filter", () => {
-      const { container } = render(<EndDot isPulsing={true} />);
+  it("should position the dot at the correct location", () => {
+    const { container } = render(<EndDot />);
 
-      const circle = container.querySelector("circle");
-      expect(circle).not.toHaveStyle(
-        "filter: drop-shadow(0px 0px 0.25rem currentColor)",
-      );
-    });
+    const circle = container.querySelector("circle");
+    // cx = CENTER + radius = 172 + 150 = 322
+    expect(circle).toHaveAttribute("cx", "322");
+    expect(circle).toHaveAttribute("cy", "172");
+    expect(circle).toHaveAttribute("r", "12");
+  });
+
+  it("should apply rotation transform from hook", () => {
+    const { container } = render(<EndDot />);
+
+    const circle = container.querySelector("circle");
+    expect(circle).toHaveStyle("transform: rotate(0deg)");
   });
 
   describe("with different angle values", () => {
@@ -98,7 +71,7 @@ describe("EndDot", () => {
         angleDeg: -180,
       });
 
-      const { container } = render(<EndDot isPulsing={false} />);
+      const { container } = render(<EndDot />);
 
       const circle = container.querySelector("circle");
       expect(circle).toHaveStyle("transform: rotate(-180deg)");

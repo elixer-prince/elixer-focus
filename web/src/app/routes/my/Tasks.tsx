@@ -5,6 +5,7 @@ import TaskArchive from "@/features/tasks/components/TaskArchive";
 import {
   useReorderSubtasks,
   useReorderTasks,
+  useSubtasks,
   useTasks,
   useTasksStore,
 } from "@/stores";
@@ -59,6 +60,7 @@ const TasksRoute = () => {
   const { updatePageTitle } = usePageTitle();
   const timerRunning = useTimerRunning();
   const tasks = useTasks();
+  const subtasks = useSubtasks();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get("taskSearch") ?? "";
   const taskFocusScopeRef = useRef<HTMLDivElement>(null);
@@ -83,6 +85,7 @@ const TasksRoute = () => {
   const filteredTasks = filterTasksByQuery(
     getActiveTasks(previewTasks ?? tasks),
     searchQuery,
+    subtasks,
   );
   const visibleTasks =
     sortMode === "due-date" ? sortTasksByDueAt(filteredTasks) : filteredTasks;
@@ -159,6 +162,7 @@ const TasksRoute = () => {
 
   const handleDragOver = useCallback(
     (event: Parameters<DragOverEvent>[0]) => {
+      if (previewTasksRef.current === null) return;
       try {
         const { source, target } = event.operation;
         if (!isSortable(source) || source.type === "subtask") return;

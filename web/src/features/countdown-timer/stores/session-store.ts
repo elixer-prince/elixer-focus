@@ -6,6 +6,11 @@ import {
 import { createPersistOptions, persist } from "@/stores/persist-config";
 import { create } from "zustand";
 
+export const DEFAULT_IDLE_REMINDER_DELAY = 15;
+
+export const isValidIdleReminderDelay = (delay: number) =>
+  Number.isInteger(delay) && delay >= 5 && delay <= 60 && delay % 5 === 0;
+
 const migrateSessionStore = (
   state: unknown,
   _version: number,
@@ -17,6 +22,12 @@ const migrateSessionStore = (
   if (persistedState.adaptiveBreakRatio == null) {
     persistedState.adaptiveBreakRatio = 1 / 3;
   }
+  if (persistedState.idleReminderDelay == null) {
+    persistedState.idleReminderDelay = DEFAULT_IDLE_REMINDER_DELAY;
+  }
+  const now = Date.now();
+  persistedState.createdAt ??= now;
+  persistedState.updatedAt ??= now;
   return persistedState as SessionStore;
 };
 
@@ -25,6 +36,7 @@ type SessionState = {
   previousSessionType: CountdownSession | null;
   currentSessionCount: number;
   totalSessionsCompleted: number;
+  idleReminderDelay: number;
 };
 
 type SessionActions = {
@@ -33,6 +45,7 @@ type SessionActions = {
   incrementCurrentSessionCount: () => void;
   resetCurrentSessionCount: () => void;
   setTotalSessionsCompleted: (count: number) => void;
+  setIdleReminderDelay: (delay: number) => void;
 };
 
 type SessionStore = TimerSettingsSlice & SessionState & SessionActions;
@@ -45,6 +58,7 @@ export const useSessionStore = create<SessionStore>()(
       previousSessionType: null,
       currentSessionCount: 0,
       totalSessionsCompleted: 0,
+      idleReminderDelay: DEFAULT_IDLE_REMINDER_DELAY,
 
       setCurrentSessionType: (type) => set({ currentSessionType: type }),
 
@@ -59,10 +73,12 @@ export const useSessionStore = create<SessionStore>()(
 
       setTotalSessionsCompleted: (count) =>
         set({ totalSessionsCompleted: count }),
+
+      setIdleReminderDelay: (delay) => set({ idleReminderDelay: delay }),
     }),
     createPersistOptions<SessionStore>({
       name: "session-storage",
-      version: 3,
+      version: 5,
       migrate: migrateSessionStore,
     }),
   ),
@@ -134,8 +150,14 @@ export const useTimerMode = () => useSessionStore((state) => state.timerMode);
 export const useAdaptiveBreakRatio = () =>
   useSessionStore((state) => state.adaptiveBreakRatio);
 
+export const useIdleReminderDelay = () =>
+  useSessionStore((state) => state.idleReminderDelay);
+
 export const useSetTimerMode = () =>
   useSessionStore((state) => state.setTimerMode);
 
 export const useSetAdaptiveBreakRatio = () =>
   useSessionStore((state) => state.setAdaptiveBreakRatio);
+
+export const useSetIdleReminderDelay = () =>
+  useSessionStore((state) => state.setIdleReminderDelay);

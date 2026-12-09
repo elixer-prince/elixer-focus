@@ -1,22 +1,33 @@
+import useConfirm from "@/components/confirm/useConfirm";
 import useHandleCountdownState from "@/features/countdown-timer/hooks/useHandleCountdownState";
 import {
   useCurrentSessionCount,
   useResetCurrentSessionCount,
   useSessionCountLimit,
+  useTimerMode,
 } from "@/features/countdown-timer/stores/session-store";
 
 const SessionCount = () => {
   const currentSessionCount = useCurrentSessionCount();
   const sessionCountLimit = useSessionCountLimit();
+  const timerMode = useTimerMode();
   const resetCurrentSessionCount = useResetCurrentSessionCount();
 
   const { isEndingSoon } = useHandleCountdownState();
+  const confirm = useConfirm();
+
+  if (timerMode === "adaptive" || timerMode === "stopwatch") return null;
 
   return (
     <button
-      onClick={() => {
+      onClick={async () => {
         if (currentSessionCount === 0) return;
-        if (confirm("Are you sure you want to reset the session count?")) {
+        if (
+          await confirm({
+            message: "Are you sure you want to reset the session count?",
+            confirmLabel: "Reset",
+          })
+        ) {
           resetCurrentSessionCount();
         }
       }}

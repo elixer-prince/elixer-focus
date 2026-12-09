@@ -34,7 +34,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   randomUUIDMock.mockReturnValue("task-uuid-1");
   vi.stubGlobal("crypto", { randomUUID: randomUUIDMock });
-  useTasksStore.setState({ tasks: seedTasks() });
+  useTasksStore.setState({ tasks: seedTasks(), taskHistory: [] });
 });
 
 afterEach(() => {
@@ -151,6 +151,26 @@ describe("Tasks Store", () => {
       });
 
       expect(getTasks()).toEqual(seedTasks());
+    });
+
+    it("should move a completed task into task history instead of deleting it", () => {
+      const completedTask = {
+        ...createTask("3", "Finished task"),
+        isCompleted: true,
+        completedAt: 42,
+      };
+      useTasksStore.setState({
+        tasks: [...seedTasks(), completedTask],
+        taskHistory: [],
+      });
+      const removeTask = useTasksStore.getState().removeTask;
+
+      act(() => {
+        removeTask("3");
+      });
+
+      expect(getTasks().map((task) => task.id)).toEqual(["1", "2"]);
+      expect(useTasksStore.getState().taskHistory).toEqual([completedTask]);
     });
   });
 

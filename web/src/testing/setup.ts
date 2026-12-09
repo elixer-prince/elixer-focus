@@ -8,6 +8,9 @@ class ResizeObserver {
 
 globalThis.ResizeObserver = ResizeObserver;
 
+// jsdom does not implement window.scrollTo; ScrollRestoration calls it on navigation
+window.scrollTo = vi.fn();
+
 // Mock HTMLDialogElement methods not supported by jsdom
 HTMLDialogElement.prototype.showModal = vi.fn(function (
   this: HTMLDialogElement,

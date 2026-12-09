@@ -3,6 +3,8 @@ import {
   useReflectionDraft,
   useTrackedIntervals,
 } from "@/features/countdown-timer/stores/session-history-store";
+import { useTimerMode } from "@/features/countdown-timer/stores/session-store";
+import { getSessionTypeLabel } from "@/features/countdown-timer/utils/session-label";
 import {
   broadcastReflectionDraft,
   requestReflectionResolution,
@@ -26,11 +28,61 @@ const SessionReflection = ({
 }: SessionReflectionProps) => {
   const reflection = useReflectionDraft();
   const trackedIntervals = useTrackedIntervals();
+  const timerMode = useTimerMode();
   const [localReflection, setLocalReflection] = useState(reflection);
   const [localMood, setLocalMood] = useState<string | null>(null);
+  const [localEmoji, setLocalEmoji] = useState<string | null>(null);
   const [localImages, setLocalImages] = useState<string[]>([]);
   const [now, setNow] = useState(Date.now());
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const emojiPickerRef = useRef<HTMLDivElement>(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+
+  const EMOJI_OPTIONS = [
+    "✨",
+    "🌟",
+    "💫",
+    "🌈",
+    "🌿",
+    "🎉",
+    "💡",
+    "🎨",
+    "📚",
+    "☕",
+    "🌙",
+    "🚀",
+    "😊",
+    "😄",
+    "😍",
+    "🤔",
+    "😎",
+    "🥳",
+    "👍",
+    "👏",
+    "🙏",
+    "💪",
+    "🔥",
+    "💯",
+    "🌱",
+    "🌻",
+    "🍀",
+    "⭐",
+    "💎",
+    "🎁",
+  ];
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        emojiPickerRef.current &&
+        !emojiPickerRef.current.contains(event.target as Node)
+      ) {
+        setShowEmojiPicker(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const overrunInterval = trackedIntervals.find(
     (interval) =>
@@ -48,6 +100,12 @@ const SessionReflection = ({
   useEffect(() => {
     setLocalReflection(reflection);
   }, [reflection, session?.id]);
+
+  useEffect(() => {
+    setLocalMood(null);
+    setLocalEmoji(null);
+    setLocalImages([]);
+  }, [session?.id]);
 
   useEffect(() => {
     if (!isOpen || !elapsedInterval || elapsedInterval.endedAt !== null) return;
@@ -87,10 +145,18 @@ const SessionReflection = ({
         true,
         localMood,
         localImages,
+        localEmoji,
       );
       toast.success("Reflection saved to journal");
     } else {
-      requestReflectionResolution(session.id, "", false, localMood, []);
+      requestReflectionResolution(
+        session.id,
+        "",
+        false,
+        localMood,
+        [],
+        localEmoji,
+      );
     }
     onClose();
   };
@@ -102,6 +168,7 @@ const SessionReflection = ({
       false,
       localMood,
       localImages,
+      localEmoji,
     );
     onClose();
   };
@@ -133,7 +200,7 @@ const SessionReflection = ({
           <p className="text-base-content/70 text-sm">
             You just completed a{" "}
             <span className="text-primary font-semibold">
-              {session.sessionType}
+              {getSessionTypeLabel(session.sessionType, timerMode)}
             </span>{" "}
             session.
           </p>
@@ -143,7 +210,7 @@ const SessionReflection = ({
           <div className="bg-base-200 mb-4 rounded-lg p-3" role="status">
             <p className="text-base-content/60 text-sm">
               {overrunInterval
-                ? `Overrun for ${session.sessionType}`
+                ? `Overrun for ${getSessionTypeLabel(session.sessionType, timerMode)}`
                 : "Time since session end"}
             </p>
             {!overrunInterval && (
@@ -180,6 +247,45 @@ const SessionReflection = ({
               {emoji}
             </button>
           ))}
+        </div>
+
+        <div className="relative mb-3" ref={emojiPickerRef}>
+          <button
+            type="button"
+            aria-label={`Select emoji ${localEmoji ? `current: ${localEmoji}` : "none"}`}
+            onClick={() => setShowEmojiPicker(true)}
+            className="border-base-300 bg-base-100 hover:bg-base-200 flex h-10 w-10 items-center justify-center rounded-lg border transition-colors"
+          >
+            {localEmoji ? (
+              <span className="text-xl">{localEmoji}</span>
+            ) : (
+              <span className="text-base-content/40 text-sm">😊</span>
+            )}
+          </button>
+          {showEmojiPicker && (
+            <div className="bg-base-100 border-base-300 absolute bottom-full left-0 z-50 mb-2 w-64 rounded-lg border p-2 shadow-lg">
+              <div className="grid max-h-48 grid-cols-7 gap-1 overflow-y-auto">
+                {EMOJI_OPTIONS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    aria-label={`Emoji ${emoji}`}
+                    onClick={() => {
+                      setLocalEmoji(emoji);
+                      setShowEmojiPicker(false);
+                    }}
+                    className={`flex h-10 w-10 items-center justify-center rounded text-xl transition ${
+                      localEmoji === emoji
+                        ? "bg-primary/20"
+                        : "hover:bg-base-200"
+                    }`}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <textarea

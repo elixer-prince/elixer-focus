@@ -28,7 +28,7 @@ const VolumeControls = () => {
         // Volume Slider
         <input
           aria-label="Volume slider"
-          className="range range-xs range-primary rounded-full"
+          className="range range-xs range-primary w-32 shrink-0 rounded-full"
           type="range"
           min="0"
           max="100"

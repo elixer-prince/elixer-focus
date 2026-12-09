@@ -21,12 +21,14 @@ Daily writing space: a Markdown entry per day, session stats, a focus time chart
 
 - Entries are keyed by a `yyyy-MM-dd` date string. Notes belong to a daily entry and carry a `noteType` of `quick` or `reflection`.
 - Reflection notes dedupe by `sessionId`, so resolving the same session twice updates rather than duplicates.
+- Notes and session reflections may include an optional emoji, persisted as `JournalNote` metadata.
 - The Markdown editor is `@atomic-editor/editor`, controlled through `markdownSource` and `onMarkdownChange`. Pass a `documentId` that changes with the date to force a remount when switching days.
 - The streak comes from `calculateFocusSessionStreak` over session history, anchored on today or yesterday.
 
 ## Gotchas
 
 - The reflection note is written by the timer coordinator's `resolve-reflection` command, not by the modal directly. The modal only dispatches the command, so reflection saving stays consistent across tabs.
+- `SessionReflection` stays mounted between sessions (it returns `null` when closed), so its local mood and image state would leak into the next session. A `useEffect` keyed on `session?.id` resets them; keep new per session local state in that reset.
 - The chart registers Chart.js scales and elements on import and reads theme colors from CSS variables, so it follows the active theme.
 
 ## Related specs

@@ -15,10 +15,10 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 2   | Shared code package              | Foundation  | done        |
 | 3   | CI/CD improvements               | Foundation  | done        |
 | 4   | Production database              | Foundation  | done        |
-| 7   | Account data backup and recovery | Foundation  | in-progress |
-| 5   | Production web sign in            | Slice 1     | in-progress |
-| 8   | Shared user accounts              | Slice 2     | planned     |
-| 6   | Account data sync                 | Slice 3     | planned     |
+| 7   | Account data backup and recovery | Foundation  | done        |
+| 5   | Production web sign in           | Slice 1     | done        |
+| 8   | Shared user accounts             | Slice 2     | done        |
+| 6   | Account data sync                | Slice 3     | in-progress |
 
 ## Foundations
 
@@ -75,9 +75,9 @@ code in `backend/`
 
 ## Identity and sync
 
-### 7. Account data backup and recovery · in-progress · from spec 0003
+### 7. Account data backup and recovery · done · from spec 0003
 
-Define independent exports and a tested restore path for hosted account data before Neon becomes its only copy. This prerequisite was identified by spec 0003 and must be completed before account data sync relies on Neon for valuable data.
+Define independent exports and a tested restore path for hosted account data before Neon becomes its only copy. This prerequisite was identified by spec 003 and must be completed before account data sync relies on Neon for valuable data.
 
 **Done when:** the export schedule, retention, protected storage, and restore procedure are documented, and a restore succeeds before hosted authentication is enabled or account data sync depends on Neon as the only copy.
 
@@ -88,7 +88,7 @@ Define independent exports and a tested restore path for hosted account data bef
   - [x] Add the encrypted PostgreSQL archive, private R2 manifest, and required access credentials (AC-1, AC-2, AC-3, AC-7)
   - [x] Add locked scheduled and manual runs, retention, retries, and failure reporting (AC-5, AC-6, AC-10)
   - [x] Add the GitHub Actions protected tick trigger and production host configuration (AC-4)
-  - [ ] Prove recovery and monthly drills, then enforce the auth and sync gates and cost review (AC-8, AC-9, AC-11)
+  - [x] Prove recovery and monthly drills, then enforce the auth and sync gates and cost review (AC-8, AC-9, AC-11)
 - [x] Verify it: `/check verify account data backup and recovery`
 - [x] Test it: `/test account data backup and recovery`
 - [x] Review it (fresh model): `/check review account data backup and recovery`
@@ -96,44 +96,70 @@ Define independent exports and a tested restore path for hosted account data bef
 
 code in `backend/app/Services/DatabaseBackup/`, `backend/app/Console/Commands/BackupDatabase.php`, `backend/app/Console/Commands/RestoreDatabaseBackup.php`, `backend/routes/console.php`, and `.github/workflows/database-backup.yaml`. Runbook: `docs/runbooks/account-data-backup-recovery.md`.
 
-### 5. Production web sign in · in-progress · from web spec 0016 and backend spec 0002
+### 5. Production web sign in · done · from web spec 0016 and backend spec 0002
 
 Bring the existing web auth flow to the deployed site using the configured production API. Start with the existing web account lifecycle; mobile sign in and cross device data remain later work.
 
 **Done when:** a user can register, verify email, sign in, restore a session, sign out, and recover a password from the real site through the production API, while the rest of the app remains usable as a guest. Hosted authentication stays disabled until backup and restore succeed and production email, queue, trusted redirect, CORS, and site and API URLs are verified.
 
 - [x] Design it (spec): `/architect production web sign in`
-- [ ] Build it: `/develop production web sign in`
-  - [x] Add browser session routes, CSRF support, and password reset session revocation
-  - [x] Move web auth to same origin session cookies and proxy requests
-  - [ ] Complete Railway Trial readiness and verify the real site after the backup gate
-  - [ ] Prepare and smoke test Render cutover with the protected queue and schedule trigger
-- [ ] Verify it: `/check verify production web sign in`
+- [x] Build it: `/develop production web sign in`
+  - [x] Complete Railway Trial readiness and verify the real site after the backup gate
+  - [x] Prepare and smoke test Render cutover with the protected queue and schedule trigger
+
+Web auth ships as bearer tokens through the same origin Vercel proxy (web spec 0016). Browser session cookies were implemented then removed after review as premature; that work is tracked under Deferred below.
+- [x] Verify it: `/check verify production web sign in`
 - [x] Test it: `/test production web sign in`
 - [x] Review it: `/check review production web sign in`
-- [ ] Document it: `/document production web sign in`
+- [x] Document it: `/document production web sign in`
 
 Decision captured in [the production web sign in plan](../../../.junie/plans/production-web-sign-in.md).
 Code in `backend/` and `web/`.
 
-### 8. Shared user accounts · planned · needs a decision
+### 8. Shared user accounts · done
 
 Define the shared identity model and per platform account access before mobile account features depend on the web API. Keep this decision separate from moving task and settings data across devices.
 
 **Done when:** the account identity fields and web and mobile session contracts are documented before mobile account access or data sync is built.
 
-- [ ] Design it (spec): `/architect shared user accounts`
+**Spec**: [0005](../../specs/_root/0005-shared-user-accounts/index.md)
 
-### 6. Account data sync · planned · needs a decision · from spec 0016
+- [x] Design it (spec): `/architect shared user accounts`
+- [x] Build it: `/develop shared user accounts`
+  - [x] Verify backend contract coverage: device labels, token abilities, 30 day UTC expiry, per device logout, account wide reset revocation (AC-2 to AC-5, AC-9)
+  - [x] Record the shared contract and confirm no schema or endpoint changes are needed (AC-1, AC-6 to AC-8)
 
-Define Task, Subtask, and timer settings ownership and sync across web and mobile, including what happens to local data when a user signs in.
+code in `backend/app/Http/Controllers/Api/AuthController.php`, `backend/app/Services/AuthEmailService.php`, `backend/app/Http/Controllers/Api/VerifyEmailController.php`, and `backend/tests/Feature/AuthApiTest.php`; contract recorded in spec [0005](../../specs/_root/0005-shared-user-accounts/index.md)
+- [x] Verify it: `/check verify shared user accounts`
+- [x] Test it: `/test shared user accounts`
+- [x] Review it (fresh model): `/check review shared user accounts`
+- [x] Document it: `/document shared user accounts`
 
-**Done when:** signed in users can access their task and settings data across devices, and the pre account local data migration path is clear. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
+### 6. Account data sync · in-progress · from spec 0006
 
-- [ ] Design it (spec): `/architect account data sync` (from spec 0016)
+Provide signed in sync for the supported data across web and mobile, including migration of local data. The backend and web sync are built; Expo has a sync foundation with task, Subtask, and timer adapters, while its entity stores remain in memory. Signed in web users can also sync their selected built in theme across browsers.
+
+**Done when:** signed in users can migrate and sync all supported data between web and mobile, with durable mobile entity storage, sign out behavior, and the full cross device flow verified. Signed in web browsers also converge on the account theme without a local default overwriting an existing account choice. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
+
+**Spec**: [0006](../../specs/_root/0006-account-data-sync/index.md)
+
+- [x] Design it (spec): `/architect account data sync`
+- [ ] Build it: `/develop account data sync`
+  - [x] Backend: sync tables, endpoint, wire contract, chunk handling, server cursor, singleton upserts, serverTime, rate limiting, and audit logging
+  - [x] Web: sync store, BroadcastChannel coordinator, persisted outbox, feature adapters, migration, status UI, and sign out wipe
+  - [x] Mobile foundation: SecureStore credentials, persisted outbox, foreground sync, and Task, Subtask, and timer adapters
+  - [x] Backend and web: add the `theme_settings` singleton, account first reconciliation, web theme adapter, and preserve newer selections made during initial sync (AC-5, AC-12, AC-13, AC-20, AC-21, AC-28, AC-37, AC-38, AC-39, AC-40)
+  - [ ] Mobile parity: durable entity storage, remaining feature adapters, full migration, and sign out wipe
+  - [ ] Integration: full web and mobile sync cycle, web theme convergence and in flight selection race, and remaining spec 0006 verification gaps (AC-1 to AC-7, AC-10, AC-11, AC-37 to AC-40)
+
+code in `backend/app/Http/Controllers/Api/SyncController.php`, `backend/app/Services/SyncService.php`, `backend/database/migrations/`, `web/src/stores/theme.ts`, `web/src/config/themes.ts`, `web/src/features/countdown-timer/services/timer-coordinator.ts`, `web/src/features/countdown-timer/stores/session-history-store.ts`, `web/src/features/sync/`, and `app/services/sync/`.
+- [ ] Verify it: `/check verify account data sync`
+- [x] Test it: `/test account data sync`
+- [x] Review it (fresh model): `/check review account data sync`
+- [x] Document it: `/document account data sync`
 
 ## Deferred
 
+- Browser session cookie auth for web: session login and logout routes, CSRF support, password reset session revocation, and the cookie based `AuthContext` swap were implemented then removed after review as premature. Bearer tokens through the same origin Vercel proxy cover web for now. Revisit when the app work or the shared account session contract needs it (from the production web sign in plan, Steps 1 and 2).
 - Verify the configured production API host can reach Neon and confirm co location before public launch (from spec 0003).
 - Reassess Neon Free limits, recovery, availability, and region before public launch or when approaching plan limits. Do not enable automatic paid upgrades (from spec 0003).
-

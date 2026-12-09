@@ -188,8 +188,7 @@ Each feature follows this structure:
 ### Custom Animations
 
 - `@keyframes focus-ring-pulse` in `index.css` — pulses the focus ring while the timer runs
-- Components conditionally apply the `focus-ring-pulse` class
-- When pulsing, components omit the inline `filter` style so CSS animations take over
+- The focus ring glow lives on a `.focus-ring-glow` wrapper `div` around an `<svg>` holding only the colored ring elements: it conditionally applies the `focus-ring-pulse` class and omits the inline `filter` style while pulsing so the CSS animation takes over. The dim track renders in a separate unfiltered svg. The glow stays on the HTML wrapper because Safari does not paint CSS `filter` on inner SVG elements, and on the outer `<svg>` the drop shadow follows the square viewport box instead of the ring shape
 
 ### Development Utilities
 

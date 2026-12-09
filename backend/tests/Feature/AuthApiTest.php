@@ -89,7 +89,7 @@ class AuthApiTest extends TestCase
         Queue::assertPushed(SendQueuedMailable::class, function (SendQueuedMailable $job): bool {
             return $job->mailable instanceof AuthEmail
                 && $job->mailable instanceof ShouldBeEncrypted
-                && str_starts_with($job->mailable->actionUrl, rtrim((string) config('app.url'), '/').'/email/verify/')
+                && str_starts_with($job->mailable->actionUrl, rtrim((string) config('auth_api.web_app_url'), '/').'/email/verify/')
                 && $job->mailable->headers()->text['Idempotency-Key'] === 'auth-email/'.$job->mailable->auditEventId
                 && $job->tries === 3
                 && $job->backoff() === [60, 300];
@@ -246,7 +246,8 @@ class AuthApiTest extends TestCase
         $webToken = $user->tokens()->where('name', 'web')->firstOrFail();
 
         $this->assertSame($login->json('data.expires_at'), $webToken->expires_at->utc()->toISOString());
-        $this->assertSame(['account:read', 'account:logout'], $webToken->abilities);
+        $this->assertStringEndsWith('Z', $login->json('data.expires_at'));
+        $this->assertSame(['account:read', 'account:logout', 'data:read', 'data:write'], $webToken->abilities);
 
         $mobileLogin = $this->postJson('/api/login', [
             'email' => 'login@example.com',
@@ -254,7 +255,18 @@ class AuthApiTest extends TestCase
             'device_name' => 'mobile',
         ])->assertOk();
         $otherToken = $mobileLogin->json('data.token');
-        $this->assertDatabaseHas('personal_access_tokens', ['name' => 'mobile']);
+        $mobileToken = $user->tokens()->where('name', 'mobile')->firstOrFail();
+
+        $this->assertSame($mobileLogin->json('data.expires_at'), $mobileToken->expires_at->utc()->toISOString());
+        $this->assertSame(['account:read', 'account:logout', 'data:read', 'data:write'], $mobileToken->abilities);
+
+        foreach ([$webToken, $mobileToken] as $issuedToken) {
+            $expectedExpiry = now()->addDays(30);
+            $this->assertTrue(
+                $issuedToken->expires_at->between($expectedExpiry->copy()->subMinute(), $expectedExpiry->copy()->addMinute()),
+                'Token expiry should be 30 days after issuance.'
+            );
+        }
 
         $this->withToken($token)->getJson('/api/user')
             ->assertOk()
@@ -271,10 +283,194 @@ class AuthApiTest extends TestCase
             'tokenable_id' => $user->id,
             'name' => 'web',
         ]);
+        // The paired refresh token for the signed out device is revoked too.
+        $this->assertDatabaseMissing('personal_access_tokens', [
+            'tokenable_id' => $user->id,
+            'name' => 'refresh:web',
+        ]);
         Auth::forgetGuards();
         $this->withToken($token)->getJson('/api/user')->assertUnauthorized();
         $this->withToken($otherToken)->getJson('/api/user')->assertOk();
-        $this->assertSame(1, $user->tokens()->count());
+        // Only the mobile access token and its refresh token remain.
+        $this->assertSame(2, $user->tokens()->count());
+    }
+
+    public function test_refresh_rotates_the_refresh_token_and_issues_a_new_access_token(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'refresh@example.com',
+            'password' => 'test secure password',
+        ]);
+
+        $login = $this->postJson('/api/login', [
+            'email' => 'refresh@example.com',
+            'password' => 'test secure password',
+            'device_name' => 'mobile',
+        ])->assertOk();
+
+        $refreshToken = $login->json('data.refresh_token');
+        $this->assertIsString($refreshToken);
+        $this->assertStringEndsWith('Z', $login->json('data.refresh_expires_at'));
+
+        $refresh = $this->postJson('/api/refresh', [
+            'refresh_token' => $refreshToken,
+        ])->assertOk();
+
+        $newAccess = $refresh->json('data.token');
+        $rotatedRefresh = $refresh->json('data.refresh_token');
+        $this->assertIsString($newAccess);
+        $this->assertNotSame($refreshToken, $rotatedRefresh);
+
+        // The rotated refresh token works; the presented one is now revoked.
+        Auth::forgetGuards();
+        $this->withToken($newAccess)->getJson('/api/user')->assertOk();
+
+        $this->postJson('/api/refresh', [
+            'refresh_token' => $refreshToken,
+        ])->assertUnauthorized();
+    }
+
+    public function test_refresh_rejects_a_non_refresh_token(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'not-refresh@example.com',
+            'password' => 'test secure password',
+        ]);
+
+        $login = $this->postJson('/api/login', [
+            'email' => 'not-refresh@example.com',
+            'password' => 'test secure password',
+            'device_name' => 'mobile',
+        ])->assertOk();
+
+        $this->postJson('/api/refresh', [
+            'refresh_token' => $login->json('data.token'),
+        ])->assertUnauthorized();
+    }
+
+    // covers: AC-1, AC-4
+    public function test_current_user_returns_only_the_shared_identity_fields(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Shared Identity',
+            'email' => 'identity@example.com',
+        ]);
+        $token = $user->createToken('web', ['account:read', 'account:logout'])->plainTextToken;
+
+        $identity = $this->withToken($token)->getJson('/api/user')
+            ->assertOk()
+            ->json('data');
+        $keys = array_keys($identity);
+        sort($keys);
+
+        $this->assertSame(['email', 'email_verified_at', 'id', 'name'], $keys);
+        $this->assertSame($user->id, $identity['id']);
+        $this->assertSame('Shared Identity', $identity['name']);
+        $this->assertSame('identity@example.com', $identity['email']);
+        $this->assertNotNull($identity['email_verified_at']);
+    }
+
+    public function test_login_rejects_device_names_outside_the_contract(): void
+    {
+        User::factory()->create([
+            'email' => 'device@example.com',
+            'password' => 'test secure password',
+        ]);
+
+        $this->postJson('/api/login', [
+            'email' => 'device@example.com',
+            'password' => 'test secure password',
+            'device_name' => 'ios',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['device_name']);
+
+        $this->assertDatabaseMissing('personal_access_tokens', ['name' => 'ios']);
+    }
+
+    // covers: AC-8
+    public function test_login_audit_events_use_device_name_for_success_and_failure(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'audit-login@example.com',
+            'password' => 'test secure password',
+        ]);
+
+        $this->postJson('/api/login', [
+            'email' => $user->email,
+            'password' => 'wrong secure password',
+            'device_name' => 'mobile',
+        ])->assertUnauthorized();
+
+        $this->assertDatabaseHas('auth_audit_events', [
+            'event' => 'login',
+            'outcome' => 'failure',
+            'client_label' => 'mobile',
+        ]);
+
+        $this->postJson('/api/login', [
+            'email' => $user->email,
+            'password' => 'test secure password',
+            'device_name' => 'mobile',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('auth_audit_events', [
+            'event' => 'login',
+            'outcome' => 'success',
+            'user_id' => $user->id,
+            'client_label' => 'mobile',
+        ]);
+
+        $this->postJson('/api/login', [
+            'email' => $user->email,
+            'password' => 'test secure password',
+            'device_name' => 'web',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('auth_audit_events', [
+            'event' => 'login',
+            'outcome' => 'success',
+            'user_id' => $user->id,
+            'client_label' => 'web',
+        ]);
+    }
+
+    // covers: AC-8
+    public function test_logout_audit_events_use_the_current_token_name(): void
+    {
+        $user = User::factory()->create();
+        $webToken = $user->createToken('web', ['account:read', 'account:logout'])->plainTextToken;
+        $mobileToken = $user->createToken('mobile', ['account:read', 'account:logout'])->plainTextToken;
+
+        $this->withToken($mobileToken)->postJson('/api/logout')->assertOk();
+
+        $this->assertDatabaseHas('auth_audit_events', [
+            'event' => 'logout',
+            'outcome' => 'success',
+            'user_id' => $user->id,
+            'client_label' => 'mobile',
+        ]);
+        $this->assertDatabaseHas('auth_audit_events', [
+            'event' => 'token_revocation',
+            'outcome' => 'success',
+            'user_id' => $user->id,
+            'client_label' => 'mobile',
+        ]);
+
+        Auth::forgetGuards();
+        $this->withToken($webToken)->postJson('/api/logout')->assertOk();
+
+        $this->assertDatabaseHas('auth_audit_events', [
+            'event' => 'logout',
+            'outcome' => 'success',
+            'user_id' => $user->id,
+            'client_label' => 'web',
+        ]);
+        $this->assertDatabaseHas('auth_audit_events', [
+            'event' => 'token_revocation',
+            'outcome' => 'success',
+            'user_id' => $user->id,
+            'client_label' => 'web',
+        ]);
     }
 
     public function test_browser_session_authentication_routes_are_not_available(): void
@@ -516,7 +712,12 @@ class AuthApiTest extends TestCase
             parse_str((string) parse_url($job->mailable->actionUrl, PHP_URL_QUERY), $query);
             $resetToken = $query['token'] ?? null;
 
-            return is_string($resetToken) && $job->mailable instanceof ShouldBeEncrypted;
+            return is_string($resetToken)
+                && str_starts_with(
+                    $job->mailable->actionUrl,
+                    rtrim((string) config('auth_api.web_app_url'), '/').'/auth/reset-password?'
+                )
+                && $job->mailable instanceof ShouldBeEncrypted;
         });
 
         $this->assertNotEmpty($resetToken);

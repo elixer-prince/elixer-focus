@@ -14,7 +14,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 1   | Laravel API foundation     | Foundation  | done        |
 | 4   | Railway feature test environment | Foundation | done |
 | 2   | Auth API (tokens)          | Slice 1     | done        |
-| 3   | Task sync API              | Slice 2     | planned |
+| 3   | Task sync API              | Slice 2     | done    |
 
 ## Foundations
 
@@ -44,7 +44,7 @@ Use the existing Railway service and its isolated PostgreSQL service to test bac
 - [x] Deploy the API and confirm health and alpha CORS responses
 - [x] Confirm the alpha app bundle uses the Railway API and verify the isolated database connection
 
-code in `backend/railway.json` and `backend/vite.config.js`
+code in `backend/vite.config.js`. The Railway service and its `railway*.json` files were retired after the Render cutover; production now runs on Render Free per `backend/render-free.md`.
 
 ## Slice 1: auth
 
@@ -67,13 +67,15 @@ code in `backend/`
 
 ## Slice 2: sync
 
-### 3. Task sync API · planned · needs a decision
+### 3. Task sync API · done
 
 Persist and sync tasks server-side.
 
 **Done when:** tasks sync between devices.
 
-- [ ] Design it (spec): `/architect task sync api`
+**Spec**: [0006](../../specs/_root/0006-account-data-sync/index.md)
+
+- [x] Design it (spec): `/architect task sync api`
 
 ## Deferred
 

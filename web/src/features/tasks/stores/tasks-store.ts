@@ -53,8 +53,12 @@ export const useTasksStore = Object.assign(
 );
 
 registerTaskStateHandler({
-  apply: (tasks) => useTasksStore.setState({ tasks }),
-  get: () => useTasksStore.getState().tasks,
+  apply: ({ tasks, taskHistory }) =>
+    useTasksStore.setState({ tasks, taskHistory }),
+  get: () => {
+    const { tasks, taskHistory } = useTasksStore.getState();
+    return { tasks, taskHistory };
+  },
   rehydrate: async () => {
     await useTasksStore.persist.rehydrate();
   },
@@ -63,6 +67,8 @@ registerTaskStateHandler({
 // States
 
 export const useTasks = () => useTasksStore((state) => state.tasks);
+
+export const useTaskHistory = () => useTasksStore((state) => state.taskHistory);
 
 // Actions
 

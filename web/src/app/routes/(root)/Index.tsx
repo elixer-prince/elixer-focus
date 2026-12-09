@@ -111,6 +111,7 @@ const HomeRoute = () => {
 
   const handleDragOver = useCallback(
     (event: Parameters<DragOverEvent>[0]) => {
+      if (previewTasksRef.current === null) return;
       try {
         const { source } = event.operation;
         if (!isSortable(source)) return;

@@ -14,6 +14,7 @@ describe("Countdown Timer Store", () => {
       useRemainingTimeInSeconds,
       useStartTimeInMinutes,
       useSessionProgressInSeconds,
+      useStopwatchState,
     } = await loadStore();
 
     expect(renderHook(() => useTimerRunning()).result.current).toBe(false);
@@ -25,6 +26,11 @@ describe("Countdown Timer Store", () => {
     expect(renderHook(() => useSessionProgressInSeconds()).result.current).toBe(
       0,
     );
+    expect(renderHook(() => useStopwatchState()).result.current).toMatchObject({
+      status: "idle",
+      elapsedMilliseconds: 0,
+      segmentStartedAt: null,
+    });
   });
 
   it("should update countdown state values", async () => {
@@ -109,7 +115,7 @@ describe("Countdown Timer Store", () => {
   });
 
   describe("persist configuration", () => {
-    it("should declare version 3 in the persist config", async () => {
+    it("should declare version 6 in the persist config", async () => {
       const { useSetStartTimeInMinutes } = await loadStore();
 
       const setStartTimeInMinutes = renderHook(() =>
@@ -123,7 +129,7 @@ describe("Countdown Timer Store", () => {
       const stored = localStorage.getItem("countdown-timer-storage");
       expect(stored).not.toBeNull();
       const parsed = JSON.parse(stored!);
-      expect(parsed.version).toBe(4);
+      expect(parsed.version).toBe(6);
     });
 
     it("should include the countdown state in the persisted data", async () => {
@@ -141,6 +147,94 @@ describe("Countdown Timer Store", () => {
       expect(stored).not.toBeNull();
       const parsed = JSON.parse(stored!);
       expect(parsed.state).toHaveProperty("startTimeInMinutes");
+      expect(parsed.state).toHaveProperty("activeTimerSnapshot", null);
+      expect(parsed.state.stopwatchState).toMatchObject({
+        status: "idle",
+        elapsedMilliseconds: 0,
+      });
+    });
+
+    it("should persist live Stopwatch state across reloads", async () => {
+      const firstStore = await loadStore();
+      const setStopwatchState = renderHook(() =>
+        firstStore.useSetStopwatchState(),
+      ).result;
+      const stopwatchState = {
+        status: "running" as const,
+        elapsedMilliseconds: 12_345,
+        segmentStartedAt: "2026-12-08T12:00:00.000Z",
+        resumeOnModeReturn: false,
+        resumeCountdownOnReturn: true,
+      };
+
+      act(() => {
+        setStopwatchState.current(stopwatchState);
+      });
+
+      vi.resetModules();
+      const reloadedStore = await import(
+        "@/features/countdown-timer/stores/countdown-store"
+      );
+
+      expect(
+        renderHook(() => reloadedStore.useStopwatchState()).result.current,
+      ).toEqual(stopwatchState);
+    });
+
+    it("should migrate legacy countdown state with an idle Stopwatch", async () => {
+      localStorage.setItem(
+        "countdown-timer-storage",
+        JSON.stringify({
+          state: { startTimeInMinutes: 20 },
+          version: 5,
+        }),
+      );
+      vi.resetModules();
+
+      const store = await import(
+        "@/features/countdown-timer/stores/countdown-store"
+      );
+
+      expect(
+        renderHook(() => store.useStopwatchState()).result.current,
+      ).toEqual({
+        status: "idle",
+        elapsedMilliseconds: 0,
+        segmentStartedAt: null,
+        resumeOnModeReturn: false,
+        resumeCountdownOnReturn: false,
+      });
+      expect(
+        renderHook(() => store.useStartTimeInMinutes()).result.current,
+      ).toBe(20);
+    });
+
+    it("should persist the adaptive break override across reload", async () => {
+      const firstStore = await loadStore();
+
+      const setOverride = renderHook(() =>
+        firstStore.useSetAdaptiveBreakOverride(),
+      ).result;
+
+      act(() => {
+        setOverride.current(200 / 60);
+      });
+
+      const stored = localStorage.getItem("countdown-timer-storage");
+      expect(stored).not.toBeNull();
+      expect(JSON.parse(stored!).state.adaptiveBreakOverride).toBeCloseTo(
+        200 / 60,
+      );
+
+      vi.resetModules();
+      const reloadedStore = await import(
+        "@/features/countdown-timer/stores/countdown-store"
+      );
+
+      expect(
+        renderHook(() => reloadedStore.useAdaptiveBreakOverride()).result
+          .current,
+      ).toBeCloseTo(200 / 60);
     });
 
     it("should restore countdown state from localStorage on reload", async () => {

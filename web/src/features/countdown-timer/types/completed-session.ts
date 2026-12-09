@@ -5,4 +5,6 @@ export type CompletedSession = {
   sessionType: CountdownSession;
   durationInSeconds: number;
   completedAt: number;
+  createdAt?: number;
+  updatedAt?: number;
 };

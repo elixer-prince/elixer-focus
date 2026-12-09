@@ -4,11 +4,17 @@ import type { Song } from "@/features/music-player/types/song";
  * Default playlist songs shown when the user has not added custom songs.
  * These are well-known, long-running YouTube streams suitable for focus.
  */
-export const defaultSongs: Song[] = [
+const recommendedSongs: Array<Omit<Song, "createdAt" | "updatedAt">> = [
   {
     id: "yLOM8R6lbzg",
     title: "Calming White Noise",
     src: "https://www.youtube.com/watch?v=yLOM8R6lbzg",
+    isRecommended: true,
+  },
+  {
+    id: "dA--VFiTuDA",
+    title: "Ultra Focus Gamma Waves",
+    src: "https://www.youtube.com/watch?v=dA--VFiTuDA",
     isRecommended: true,
   },
   {
@@ -24,15 +30,33 @@ export const defaultSongs: Song[] = [
     isRecommended: true,
   },
   {
-    id: "2ojMshIhLmw",
+    id: "ihe1QbeGt7U",
     title: "Linkin Park Lofi Mix",
-    src: "https://www.youtube.com/watch?v=2ojMshIhLmw",
+    src: "https://www.youtube.com/watch?v=ihe1QbeGt7U",
     isRecommended: true,
   },
   {
-    id: "ihe1QbeGt7U",
-    title: "Linkin Park Lofi Mix VOL 2",
-    src: "https://www.youtube.com/watch?v=ihe1QbeGt7U",
+    id: "xVhRsq4ukjo",
+    title: "Lofi Reggae Dub Mix",
+    src: "https://www.youtube.com/watch?v=xVhRsq4ukjo",
+    isRecommended: true,
+  },
+  {
+    id: "JG_tejZUBJ0",
+    title: "Island Dream Lofi Mix",
+    src: "https://www.youtube.com/watch?v=JG_tejZUBJ0",
+    isRecommended: true,
+  },
+  {
+    id: "tDNdF7_xB6Y",
+    title: "African Lofi Groovy Mix",
+    src: "https://www.youtube.com/watch?v=tDNdF7_xB6Y",
+    isRecommended: true,
+  },
+  {
+    id: "uX6jCay0c6I",
+    title: "Deep Work Music",
+    src: "https://www.youtube.com/watch?v=uX6jCay0c6I",
     isRecommended: true,
   },
   {
@@ -42,3 +66,9 @@ export const defaultSongs: Song[] = [
     isRecommended: false,
   },
 ];
+
+export const defaultSongs: Song[] = recommendedSongs.map((song) => ({
+  ...song,
+  createdAt: 0,
+  updatedAt: 0,
+}));

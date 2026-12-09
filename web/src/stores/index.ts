@@ -65,7 +65,6 @@ export {
   useSessions,
   useAddSession,
   useRemoveSession,
-  useClearSessions,
   getSessionsByDateRange,
   getSessionsByDay,
   useTrackedIntervals,
@@ -76,6 +75,7 @@ export {
 // Task stores
 export {
   useTasks,
+  useTaskHistory,
   useSetTasks,
   useReorderTasks,
   useAddTask,

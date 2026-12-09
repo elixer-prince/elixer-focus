@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 // Mutable mock state for testing unsaved changes scenario
@@ -6,6 +7,7 @@ let mockDraftFocus = "25";
 let mockDraftSessionCountLimit = "4";
 let mockDraftShortBreak = "5";
 let mockDraftLongBreak = "15";
+let mockDraftIdleReminderDelay = "15";
 const mockDraftTimerMode = "pomodoro";
 const mockDraftAdaptiveBreakRatio = "0.3333333333333333";
 const mockSetDraftFocus = vi.fn();
@@ -14,6 +16,7 @@ const mockSetDraftShortBreak = vi.fn();
 const mockSetDraftLongBreak = vi.fn();
 const mockSetDraftTimerMode = vi.fn();
 const mockSetDraftAdaptiveBreakRatio = vi.fn();
+const mockSetDraftIdleReminderDelay = vi.fn();
 
 vi.mock("@/features/settings/timer/hooks/useTimerSettingsContext", () => ({
   useTimerSettingsContext: () => ({
@@ -23,12 +26,14 @@ vi.mock("@/features/settings/timer/hooks/useTimerSettingsContext", () => ({
     draftLongBreak: mockDraftLongBreak,
     draftTimerMode: mockDraftTimerMode,
     draftAdaptiveBreakRatio: mockDraftAdaptiveBreakRatio,
+    draftIdleReminderDelay: mockDraftIdleReminderDelay,
     setDraftFocus: mockSetDraftFocus,
     setDraftSessionCountLimit: mockSetDraftSessionCountLimit,
     setDraftShortBreak: mockSetDraftShortBreak,
     setDraftLongBreak: mockSetDraftLongBreak,
     setDraftTimerMode: mockSetDraftTimerMode,
     setDraftAdaptiveBreakRatio: mockSetDraftAdaptiveBreakRatio,
+    setDraftIdleReminderDelay: mockSetDraftIdleReminderDelay,
   }),
 }));
 
@@ -41,6 +46,9 @@ vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   useFocusDuration: () => mockFocusDuration,
   useShortBreakDuration: () => mockShortBreakDuration,
   useLongBreakDuration: () => mockLongBreakDuration,
+  useIdleReminderDelay: () => 15,
+  isValidIdleReminderDelay: (value: number) =>
+    Number.isInteger(value) && value >= 5 && value <= 60 && value % 5 === 0,
   useSessionCountLimit: () => 4,
   useCurrentSessionType: () => "Focus",
   useSetFocusDuration: () => vi.fn(),
@@ -61,6 +69,7 @@ vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
   useTimerPaused: () => false,
   useSetStartTimeInMinutes: () => vi.fn(),
   useSetRemainingTimeInSeconds: () => vi.fn(),
+  useAdaptiveBreakOverride: () => null,
 }));
 
 vi.mock("@/features/countdown-timer/hooks/useAutoSyncTimer", () => ({
@@ -73,6 +82,18 @@ vi.mock("react-hot-toast", () => ({
     error: vi.fn(),
   },
 }));
+
+vi.mock("react-router", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router")>();
+  return {
+    ...actual,
+    useBlocker: () => ({
+      state: "unblocked",
+      proceed: vi.fn(),
+      reset: vi.fn(),
+    }),
+  };
+});
 
 vi.mock("@/features/settings/timer/FocusContainer", () => ({
   default: () => <div data-testid="focus-container">Focus Input</div>,
@@ -97,6 +118,7 @@ describe("TimerSettings", () => {
     mockDraftSessionCountLimit = "4";
     mockDraftShortBreak = "5";
     mockDraftLongBreak = "15";
+    mockDraftIdleReminderDelay = "15";
     mockFocusDuration = 25;
     mockShortBreakDuration = 5;
     mockLongBreakDuration = 15;
@@ -113,7 +135,7 @@ describe("TimerSettings", () => {
 
     expect(
       screen.getByText(
-        /Choose between Pomodoro and Adaptive mode, set session durations/i,
+        /Choose Pomodoro or Adaptive sessions, or use Stopwatch as a standalone timer/i,
       ),
     ).toBeInTheDocument();
   });
@@ -139,12 +161,38 @@ describe("TimerSettings", () => {
     expect(countCard).not.toBe(focusCard);
   });
 
+  it("renders the idle reminder delay with its allowed range and step", () => {
+    render(<TimerSettings />);
+
+    const delayInput = screen.getByRole("spinbutton", {
+      name: "Reminder delay (minutes)",
+    });
+
+    expect(delayInput).toHaveValue(15);
+    expect(delayInput).toHaveAttribute("min", "5");
+    expect(delayInput).toHaveAttribute("max", "60");
+    expect(delayInput).toHaveAttribute("step", "5");
+  });
+
   it("should render the card labels", () => {
     render(<TimerSettings />);
 
     expect(screen.getByText("Focus")).toBeInTheDocument();
     expect(screen.getByText("Short Break")).toBeInTheDocument();
     expect(screen.getByText("Long Break")).toBeInTheDocument();
+  });
+
+  it("AC-1 offers Stopwatch as a labeled timer mode option", async () => {
+    const user = userEvent.setup();
+    render(<TimerSettings />);
+
+    const modeSelect = screen.getByRole("combobox", { name: "Timer mode" });
+    expect(modeSelect).toHaveValue("pomodoro");
+    expect(screen.getByRole("option", { name: "Stopwatch" })).toBeVisible();
+
+    await user.selectOptions(modeSelect, "stopwatch");
+
+    expect(mockSetDraftTimerMode).toHaveBeenCalledWith("stopwatch");
   });
 
   it("keeps timer card content aligned to the top", () => {

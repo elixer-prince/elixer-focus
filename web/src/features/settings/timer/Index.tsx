@@ -1,7 +1,8 @@
-import { Button } from "@/components/ui";
+import { Button, Modal } from "@/components/ui";
 import { dispatchTimerCommand } from "@/features/countdown-timer/services/timer-coordinator";
 import { useAttributeSessionOverrun } from "@/features/countdown-timer/stores/session-store";
 import FocusContainer from "@/features/settings/timer/FocusContainer";
+import IdleReminderContainer from "@/features/settings/timer/IdleReminderContainer";
 import ModeContainer from "@/features/settings/timer/ModeContainer";
 import RatioContainer from "@/features/settings/timer/RatioContainer";
 import useHandleReset from "@/features/settings/timer/hooks/useHandleReset";
@@ -12,6 +13,8 @@ import LongBreakContainer from "@/features/settings/timer/LongBreakContainer";
 import SessionCountContainer from "@/features/settings/timer/SessionCountContainer";
 import ShortBreakContainer from "@/features/settings/timer/ShortBreakContainer";
 import TimerSettingsProvider from "@/features/settings/timer/stores/Provider";
+import { useEffect } from "react";
+import { useBlocker } from "react-router";
 
 const TimerSettingsContent = () => {
   const { hasUnsavedChanges } = useValidation();
@@ -19,6 +22,18 @@ const TimerSettingsContent = () => {
   const { handleReset } = useHandleReset();
   const attributeSessionOverrun = useAttributeSessionOverrun();
   useTimerSettings();
+
+  const blocker = useBlocker(hasUnsavedChanges);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   return (
     <section className={"size-full max-w-6xl"}>
@@ -31,9 +46,9 @@ const TimerSettingsContent = () => {
           Timer Settings
         </h1>
         <p className={"text-base-content/70 text-sm sm:text-base"}>
-          Choose between Pomodoro and Adaptive mode, set session durations, and
-          choose how many focus sessions happen before a long break. Duration
-          changes apply when the timer is idle.
+          Choose Pomodoro or Adaptive sessions, or use Stopwatch as a standalone
+          timer. Set session durations and choose how many focus sessions happen
+          before a long break.
         </p>
       </header>
 
@@ -44,7 +59,7 @@ const TimerSettingsContent = () => {
           <div className={"card-body justify-start p-5"}>
             <h2 className={"card-title text-base"}>Mode</h2>
             <p className={"text-base-content/50 mb-2 text-xs"}>
-              Choose how focus sessions are timed.
+              Choose a session timer or standalone Stopwatch.
             </p>
             <ModeContainer />
           </div>
@@ -99,6 +114,17 @@ const TimerSettingsContent = () => {
             <SessionCountContainer />
           </div>
         </div>
+
+        <div className={"card border-base-300/60 bg-base-200 border shadow-sm"}>
+          <div className={"card-body justify-start p-5"}>
+            <h2 className={"card-title text-base"}>Idle reminder</h2>
+            <p className={"text-base-content/50 mb-2 text-xs"}>
+              Choose how long to spend in the app before a reminder to start a
+              timer.
+            </p>
+            <IdleReminderContainer />
+          </div>
+        </div>
       </div>
 
       <section className="card border-base-300/60 bg-base-200 mb-8 border shadow-sm">
@@ -151,6 +177,42 @@ const TimerSettingsContent = () => {
           <p className={"text-warning text-sm"}>You have unsaved changes</p>
         )}
       </div>
+
+      <Modal
+        isOpen={blocker.state === "blocked"}
+        onClose={() => {
+          if (blocker.state === "blocked") blocker.reset();
+        }}
+        title="Unsaved changes"
+        showCloseButton={false}
+        size="sm"
+      >
+        <p className={"text-base-content/70 text-sm"}>
+          You have unsaved timer settings. Leave this page without saving?
+        </p>
+        <div className={"modal-action"}>
+          <Button
+            type="button"
+            color="ghost"
+            className="min-h-11"
+            onClick={() => {
+              if (blocker.state === "blocked") blocker.reset();
+            }}
+          >
+            Stay
+          </Button>
+          <Button
+            type="button"
+            color="primary"
+            className="min-h-11"
+            onClick={() => {
+              if (blocker.state === "blocked") blocker.proceed();
+            }}
+          >
+            Leave anyway
+          </Button>
+        </div>
+      </Modal>
     </section>
   );
 };

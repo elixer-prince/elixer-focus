@@ -23,6 +23,7 @@ type JournalActions = {
     sessionId?: string | null,
     mood?: string | null,
     imageUrls?: string[],
+    emoji?: string | null,
   ) => JournalNote;
   updateNote: (
     noteId: string,
@@ -30,6 +31,7 @@ type JournalActions = {
       title?: string;
       content?: string;
       mood?: string | null;
+      emoji?: string | null;
       imageUrls?: string[];
     },
   ) => void;
@@ -92,6 +94,7 @@ export const useJournalStore = create<JournalStore>()(
         sessionId = null,
         mood = null,
         imageUrls = [],
+        emoji = null,
       ) => {
         if (noteType === "reflection" && sessionId) {
           const existing = get().notes.find(
@@ -109,6 +112,7 @@ export const useJournalStore = create<JournalStore>()(
           title,
           content,
           mood,
+          emoji,
           imageUrls,
           sessionId,
           noteType,
@@ -128,6 +132,7 @@ export const useJournalStore = create<JournalStore>()(
             if (updates.title !== undefined) note.title = updates.title;
             if (updates.content !== undefined) note.content = updates.content;
             if (updates.mood !== undefined) note.mood = updates.mood;
+            if (updates.emoji !== undefined) note.emoji = updates.emoji;
             if (updates.imageUrls !== undefined)
               note.imageUrls = updates.imageUrls;
             note.updatedAt = getCurrentTimestamp();

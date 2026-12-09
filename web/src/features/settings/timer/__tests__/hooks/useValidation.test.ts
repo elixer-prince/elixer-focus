@@ -3,6 +3,7 @@ import { vi } from "vitest";
 
 let mockDraftSessionCountLimit = "4";
 let mockDraftAdaptiveBreakRatio = "0.3333333333333333";
+let mockDraftIdleReminderDelay = "15";
 let mockDraftTimerMode = "pomodoro";
 
 vi.mock("@/features/settings/timer/hooks/useTimerSettingsContext", () => ({
@@ -13,12 +14,14 @@ vi.mock("@/features/settings/timer/hooks/useTimerSettingsContext", () => ({
     draftLongBreak: "15",
     draftTimerMode: mockDraftTimerMode,
     draftAdaptiveBreakRatio: mockDraftAdaptiveBreakRatio,
+    draftIdleReminderDelay: mockDraftIdleReminderDelay,
     setDraftFocus: vi.fn(),
     setDraftSessionCountLimit: vi.fn(),
     setDraftShortBreak: vi.fn(),
     setDraftLongBreak: vi.fn(),
     setDraftTimerMode: vi.fn(),
     setDraftAdaptiveBreakRatio: vi.fn(),
+    setDraftIdleReminderDelay: vi.fn(),
   }),
 }));
 
@@ -29,6 +32,9 @@ vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   useSessionCountLimit: () => 4,
   useTimerMode: () => "pomodoro",
   useAdaptiveBreakRatio: () => 1 / 3,
+  useIdleReminderDelay: () => 15,
+  isValidIdleReminderDelay: (value: number) =>
+    Number.isInteger(value) && value >= 5 && value <= 60 && value % 5 === 0,
 }));
 
 import useValidation from "@/features/settings/timer/hooks/useValidation";
@@ -37,6 +43,7 @@ describe("useValidation", () => {
   beforeEach(() => {
     mockDraftSessionCountLimit = "4";
     mockDraftAdaptiveBreakRatio = "0.3333333333333333";
+    mockDraftIdleReminderDelay = "15";
     mockDraftTimerMode = "pomodoro";
   });
 
@@ -83,6 +90,27 @@ describe("useValidation", () => {
     expect(result.current.validateSessionCountLimit("0")).toBeNull();
     expect(result.current.validateSessionCountLimit("9")).toBeNull();
     expect(result.current.validateSessionCountLimit("1.5")).toBeNull();
+  });
+
+  it("accepts reminder delays from 5 to 60 in 5 minute steps", () => {
+    const { result } = renderHook(() => useValidation());
+
+    expect(result.current.validateIdleReminderDelay("5")).toBe(5);
+    expect(result.current.validateIdleReminderDelay("15")).toBe(15);
+    expect(result.current.validateIdleReminderDelay("60")).toBe(60);
+    expect(result.current.validateIdleReminderDelay("4")).toBeNull();
+    expect(result.current.validateIdleReminderDelay("65")).toBeNull();
+    expect(result.current.validateIdleReminderDelay("12")).toBeNull();
+    expect(result.current.validateIdleReminderDelay("")).toBeNull();
+  });
+
+  it("marks an invalid reminder delay draft", () => {
+    mockDraftIdleReminderDelay = "12";
+
+    const { result } = renderHook(() => useValidation());
+
+    expect(result.current.isIdleReminderDelayInvalid).toBe(true);
+    expect(result.current.hasUnsavedChanges).toBe(true);
   });
 
   it("should mark invalid session count drafts", () => {

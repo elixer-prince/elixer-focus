@@ -1,5 +1,12 @@
 {
   "skills": {
+    "add-expo-secure-store": {
+      "commit": "3b1834833207216d8b15f98cbc04b47b3a2a2981",
+      "computedHash": "0119c6279ad1320185245c5ec7d3762386ee3885374a176f3633462353be0dea",
+      "skillPath": "skills/add-expo-secure-store/SKILL.md",
+      "source": "khadinakbarlabs/expo-mobile-app-builder",
+      "sourceType": "github"
+    },
     "architect": {
       "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
       "computedHash": "1daa4e312fd487288aad638031e3a7ca9508adfa15f5cb38f38de2914e4f04fb",
@@ -12,6 +19,13 @@
       "computedHash": "2547dd1bb22e60048398153aceeb43f7fce3d8251c2d9627982c5cc4d887bb6a",
       "skillPath": "skills/audit/SKILL.md",
       "source": "jsmastery-pro/skills",
+      "sourceType": "github"
+    },
+    "auth-and-secure-storage": {
+      "commit": "41a0e66d4d09de5b46e6537f59a97c7192473486",
+      "computedHash": "90234d095a4b7591c0515f8450f79c904cbd94b390ebae5bf3615bf88b0bb581",
+      "skillPath": "skills/auth-and-secure-storage/SKILL.md",
+      "source": "zakariaf/ReactNative-Skills",
       "sourceType": "github"
     },
     "check": {
@@ -56,6 +70,34 @@
       "source": "resend/resend-skills",
       "sourceType": "github"
     },
+    "expo-data-fetching": {
+      "commit": "1223b9b2e3e2081f6728369472601990515d9c58",
+      "computedHash": "bda9f3549d963b6c518f1c34646b55cc1ec751ed69c128356b7ecb2f371d6c94",
+      "skillPath": "plugins/expo/skills/expo-data-fetching/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "javascript-testing-patterns": {
+      "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
+      "computedHash": "df9a91c014dd91ee65d7008cd23929cbe4b9e2087d67cdb31ebd0ab3831134af",
+      "skillPath": "plugins/javascript-typescript/skills/javascript-testing-patterns/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "jest": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "87a2a312de276d28f481ad9afb58e606238f146b10418bb583d353b57bd218b2",
+      "skillPath": "jest/SKILL.md",
+      "source": "Mindrally/skills",
+      "sourceType": "github"
+    },
+    "jest-react-testing": {
+      "commit": "1861cc9720d5656410415e5c19b06bef3e4609e8",
+      "computedHash": "3ae1ce6625a7289e879593036a08372901ace4d886d4affe09671ec1b24b4da0",
+      "skillPath": "plugins/luxor-frontend-essentials/skills/jest-react-testing/SKILL.md",
+      "source": "manutej/luxor-claude-marketplace",
+      "sourceType": "github"
+    },
     "laravel-best-practices": {
       "commit": "7b70eb11fa402e6edb3ee1b1ed05c92ae5927bd0",
       "computedHash": "a92d7c727eaa27cb5153af54203ff6dbf283bf4b6b31aad6f6a12517b471a306",
@@ -77,11 +119,32 @@
       "source": "Umami-Creative-GmbH/Agent-Skills",
       "sourceType": "github"
     },
+    "mobile-local-storage": {
+      "commit": "76f15e69b13fc4d0c362ec1383ba8fd32e9439e7",
+      "computedHash": "974346e69054bf9ccf423c7e11c9a413ffc8f90614ee34cf156b9ed6c82d9210",
+      "skillPath": "skills/mobile-local-storage/SKILL.md",
+      "source": "TMHSDigital/Mobile-App-Developer-Tools",
+      "sourceType": "github"
+    },
+    "mobile-offline-sync": {
+      "commit": "76f15e69b13fc4d0c362ec1383ba8fd32e9439e7",
+      "computedHash": "507fe5aa8e430a1946d40cd1da2f2a284e8ad5c4a66cda0fa3d90247d3cc6967",
+      "skillPath": "skills/mobile-offline-sync/SKILL.md",
+      "source": "TMHSDigital/Mobile-App-Developer-Tools",
+      "sourceType": "github"
+    },
     "neon-postgres": {
       "commit": "d3601d9e1f9398b96a1ee25047bafba5f04199eb",
       "computedHash": "0e1db49f25e9208cb24fa2084a542d52d60a85c09271b915acc3dad6901de6a0",
       "skillPath": "skills/neon-postgres/SKILL.md",
       "source": "neondatabase/agent-skills",
+      "sourceType": "github"
+    },
+    "persistence-and-migrations": {
+      "commit": "41a0e66d4d09de5b46e6537f59a97c7192473486",
+      "computedHash": "2d141681240fbef8129c095d13f13f4ec890e73b591716829506d92ce86f860a",
+      "skillPath": "skills/persistence-and-migrations/SKILL.md",
+      "source": "zakariaf/ReactNative-Skills",
       "sourceType": "github"
     },
     "playwright-best-practices": {
@@ -112,11 +175,25 @@
       "source": "neondatabase/postgres-skills",
       "sourceType": "github"
     },
+    "react-native-testing": {
+      "commit": "a3ece5f8ac6e15800058a619e32ea9634475539d",
+      "computedHash": "9bed4271c080eb6ff6745db5a634b28552571f197d6b5efe58a734e75fe162f0",
+      "skillPath": "skills/react-native-testing/SKILL.md",
+      "source": "callstack/react-native-testing-library",
+      "sourceType": "github"
+    },
     "resend": {
       "commit": "7135798c12daeed1ac05b0f3be6377188b2f24bd",
       "computedHash": "5cba4361d5b03b5c41e265d046eb6f2985fc5fa233280edb5ddefdc24ce500e6",
       "skillPath": "skills/resend/SKILL.md",
       "source": "resend/resend-skills",
+      "sourceType": "github"
+    },
+    "rn-state-and-storage": {
+      "commit": "5ec116ecc05fcb1d20df88ba4cf6a0857bbfdc62",
+      "computedHash": "b75cbae75e2c199a7b0e3f53705dd60298c32d23918195463412d12a727b41c9",
+      "skillPath": "plugins/react-native-plugin/skills/rn-state-and-storage/SKILL.md",
+      "source": "AratKruglik/claude-sdlc",
       "sourceType": "github"
     },
     "scope": {

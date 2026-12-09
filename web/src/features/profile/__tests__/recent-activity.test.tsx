@@ -30,7 +30,7 @@ describe("recent profile activity", () => {
       lastCompletedSession: null,
       reflectionDraft: "",
     });
-    useTasksStore.setState({ tasks: [] });
+    useTasksStore.setState({ tasks: [], taskHistory: [] });
   });
 
   it("includes the session's overtime in its displayed duration", () => {

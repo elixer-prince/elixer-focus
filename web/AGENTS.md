@@ -6,6 +6,8 @@ Personal pages use `/my/profile`, `/my/journal`, `/my/brain-dump`, `/my/calendar
 
 Routes are declared explicitly in `web/src/app/router.tsx`; file and folder names do not automatically create URLs. Keep route component folders aligned with URL and layout groups when adding or moving pages (for example, `routes/my/` for personal pages and `routes/settings/` for settings). The `routes/(root)/` folder contains the home page, `routes/my/` contains personal pages, and `routes/settings/` contains settings pages. The router assigns their paths and layouts; update `router.tsx` whenever route components move or route paths change, preserving redirects, lazy loading, and missing route behavior.
 
+Mount app wide timer lifecycle hooks, including idle reminders, through `GlobalHooks` in `web/src/app/provider.tsx` so they remain active across routes.
+
 [React best practices](../.agents/skills/vercel-react-best-practices/SKILL.md) covers React implementation and performance.
 
 [Composition patterns](../.agents/skills/vercel-composition-patterns/SKILL.md) covers component and state architecture.

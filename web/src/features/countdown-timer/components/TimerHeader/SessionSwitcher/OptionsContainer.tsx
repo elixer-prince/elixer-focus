@@ -1,12 +1,17 @@
 import SessionOption from "@/features/countdown-timer/components/TimerHeader/SessionSwitcher/SessionOption";
 import useSessionSwitch from "@/features/countdown-timer/hooks/useSessionSwitch";
-import { useCurrentSessionType } from "@/features/countdown-timer/stores/session-store";
+import {
+  useCurrentSessionType,
+  useTimerMode,
+} from "@/features/countdown-timer/stores/session-store";
 import { useLastCompletedSession } from "@/features/countdown-timer/stores/session-history-store";
+import { getSessionTypeLabel } from "@/features/countdown-timer/utils/session-label";
 
 const OptionsContainer = () => {
   const { switchToFocus, switchToShortBreak, switchToLongBreak } =
     useSessionSwitch();
   const currentSessionType = useCurrentSessionType();
+  const timerMode = useTimerMode();
   const lastCompletedSession = useLastCompletedSession();
 
   return (
@@ -31,7 +36,7 @@ const OptionsContainer = () => {
           checked={currentSessionType === "Short Break"}
           disabled={lastCompletedSession !== null}
         >
-          Short Break
+          {getSessionTypeLabel("Short Break", timerMode)}
         </SessionOption>
       </li>
       <li>

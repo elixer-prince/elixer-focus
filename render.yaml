@@ -3,6 +3,7 @@ services:
     name: elixer-focus-api
     runtime: docker
     plan: free
+    branch: alpha
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     healthCheckPath: /api/health
