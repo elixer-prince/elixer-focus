@@ -1,13 +1,11 @@
 import useFocusRing from "@/features/countdown-timer/hooks/useFocusRing";
 
-const EndDot = ({ isPulsing }: { isPulsing: boolean }) => {
+const EndDot = () => {
   const { radius, angleDeg, CENTER } = useFocusRing();
 
   return (
     <circle
-      className={
-        "fill-primary text-primary" + (isPulsing ? " focus-ring-pulse" : "")
-      }
+      className="fill-primary text-primary"
       cx={CENTER + radius}
       cy={CENTER}
       r={12}
@@ -16,9 +14,6 @@ const EndDot = ({ isPulsing }: { isPulsing: boolean }) => {
         transformOrigin: "center",
         transform: `rotate(${angleDeg}deg)`,
         transition: "transform 1s linear",
-        ...(isPulsing
-          ? {}
-          : { filter: "drop-shadow(0 0 0.25rem currentColor)" }),
       }}
     />
   );

@@ -27,12 +27,13 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 - Completed sessions and idle or overrun time are tracked in `session-history-store.ts`. The reflection modal opens from `lastCompletedSession` and resolves through the coordinator.
 - `CountdownEndTime` uses the active snapshot's `endsAt` while running. While paused, it estimates the end from `pausedRemainingSeconds` and current time, refreshing each minute. It follows the saved time format and includes the date when the end is on another local day.
 - In adaptive mode the Short Break reads "Derived Break" in user facing text (timer header, session switcher, end modal, notification, reflection modal) via `getSessionTypeLabel()` in `utils/session-label.ts`. The stored session type stays "Short Break" in history, sync, journal stats, and settings.
+- Stopwatch button and ring clicks go through `useStopwatchCommand()` (`hooks/useStopwatchCommand.ts`), which plays the matching click sound before dispatching: on click for start and resume, off click for pause, reset sound for stop and reset. Sounds play only in the tab that received the click, matching the countdown hooks.
 
 ## Gotchas
 
 - `usePreventTabThrottling` plays a nearly silent oscillator only while the timer is running, unpaused, and has time remaining. It stops at zero even when overrun tracking leaves `timerRunning` true, so the browser does not throttle `setInterval` during the countdown.
 - `useNotification` sends an OS notification when a session ends. Permission is requested on start, and the `tag` deduplicates notifications.
-- The focus ring pulses through the `focus-ring-pulse` CSS class. When pulsing, omit the inline `filter` style (spread it out) so the CSS animation is not blocked.
+- The focus ring pulses through the `focus-ring-pulse` CSS class on the `.focus-ring-glow` wrapper `div` in `FocusRing/Index.tsx`. When pulsing, omit the inline `filter` style so the CSS animation is not blocked. In Stopwatch mode the ring is always lit with a static `0.4rem` glow (the pulse peak) and pulses only while `status === "running"`; countdown modes keep the faint `0.25rem` glow whenever they are not pulsing. Only the colored ring elements sit inside the glow wrapper; the dim track renders in a separate unfiltered svg. Keep the glow on the HTML wrapper: Safari does not paint CSS `filter` on the inner `<circle>` elements, and on the outer `<svg>` the drop shadow follows the square viewport box.
 - Rotate `EndDot` around the SVG view box center with `transformBox: "view-box"` and `transformOrigin: "center"`; keep the explicit one second linear transform transition so the dot follows the arc on reset and timer restoration.
 - A running timer keeps its current duration until the next session. Idle only auto apply lives in the timer settings save flow.
 

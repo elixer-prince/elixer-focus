@@ -12,15 +12,23 @@ const CurrentSessionType = () => {
   return (
     <div className="flex flex-col items-center gap-2">
       <h2 className="current-session-type text-center text-4xl font-bold">
-        {getSessionTypeLabel(currentSessionType, timerMode)}{" "}
-        <span className={"max-sm:hidden"}>Session</span>
+        {timerMode === "stopwatch" ? (
+          "Stopwatch"
+        ) : (
+          <>
+            {getSessionTypeLabel(currentSessionType, timerMode)}{" "}
+            <span className={"max-sm:hidden"}>Session</span>
+          </>
+        )}
       </h2>
-      <Badge
-        color={timerMode === "adaptive" ? "warning" : "primary"}
-        variant="outline"
-      >
-        {timerMode === "adaptive" ? "Adaptive" : "Pomodoro"} mode
-      </Badge>
+      {timerMode !== "stopwatch" && (
+        <Badge
+          color={timerMode === "adaptive" ? "warning" : "primary"}
+          variant="outline"
+        >
+          {timerMode === "adaptive" ? "Adaptive" : "Pomodoro"} mode
+        </Badge>
+      )}
     </div>
   );
 };

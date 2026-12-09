@@ -51,6 +51,7 @@ type SessionHistoryActions = {
   ) => void;
   startIdleInterval: (at: number, transitionId?: string) => void;
   closeIdleInterval: (at: number) => void;
+  closeTrackedIntervals: (at: number) => void;
   resolvePendingSession: (
     id: string,
     at: number,
@@ -204,6 +205,21 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
               at,
             );
           }
+        }),
+
+      closeTrackedIntervals: (at) =>
+        set((state) => {
+          if (
+            !state.trackedIntervals.some(
+              (interval) => interval.endedAt === null,
+            )
+          ) {
+            return;
+          }
+          state.trackedIntervals = closeOpenTrackedIntervals(
+            state.trackedIntervals,
+            at,
+          );
         }),
 
       resolvePendingSession: (id, at, transitionId) =>

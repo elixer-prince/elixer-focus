@@ -3,14 +3,18 @@ import {
   useCurrentSessionCount,
   useResetCurrentSessionCount,
   useSessionCountLimit,
+  useTimerMode,
 } from "@/features/countdown-timer/stores/session-store";
 
 const SessionCount = () => {
   const currentSessionCount = useCurrentSessionCount();
   const sessionCountLimit = useSessionCountLimit();
+  const timerMode = useTimerMode();
   const resetCurrentSessionCount = useResetCurrentSessionCount();
 
   const { isEndingSoon } = useHandleCountdownState();
+
+  if (timerMode === "adaptive" || timerMode === "stopwatch") return null;
 
   return (
     <button

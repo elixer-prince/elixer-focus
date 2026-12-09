@@ -17,6 +17,7 @@ Spec 0006 defines account sync for tasks, journal entries, calendar events, slee
 - As a user, I want changes I make on one device to appear on my other devices within seconds so that my workflow is uninterrupted.
 - As a user, I want the app to work fully offline so that I can keep working during a commute or outage and have changes sync when I reconnect.
 - As a signed in web user, I want my active countdown to follow me across web sessions and let me control it from any signed in web session so that I can continue the same timer on another device.
+- As a signed in web user, I want my live Stopwatch value to follow me across web sessions without becoming a completed session.
 - As a guest user, I want my active countdown to remain local so that account sync does not change guest timer behavior.
 
 **Acceptance criteria**:
@@ -61,6 +62,8 @@ Spec 0006 defines account sync for tasks, journal entries, calendar events, slee
 - **AC-38**: `themeSettings` contains the selected theme and client owned `createdAt` and `updatedAt` timestamps, is identified by the authenticated user's `user_id`, and uses last write wins for changes after initial reconciliation. When upgrading a local theme value without timestamps, the client sets both timestamps to the migration time; a later user selection changes only `updatedAt`. Timestamps use ISO 8601 UTC. The server validates `theme` as a nonempty string of at most 100 characters. The web client only applies themes in `validThemeNames`; an unknown remote theme is ignored without blocking other sync data or advancing the local theme store to an invalid value. Remote application preserves the returned timestamps and does not enqueue a new local mutation.
 - **AC-39**: Each web browser reconciles its local theme with the account once, including browsers whose `lastSyncVersion` is already greater than zero when theme sync is introduced. It sends an initial sync marker with its local theme. If the account already has a `theme_settings` row, the server returns that row directly even when its `synced_at` is older than the browser cursor, and that account value wins. Otherwise the server creates the row from the local value. The server handles simultaneous initial writes by keeping the first row created for that account. The browser clears its marker only after applying the returned value successfully; later theme changes use AC-38.
 - **AC-40**: If a user selects a theme after the initial request is sent but before its response is applied, the client preserves that selection in the outbox. It calculates the AC-21 clock offset from the response `serverTime` and request `localTimeAtSend`, applies the account response, then restores and queues the latest local selection as a regular update. Its locally stored `updatedAt` is set so the outgoing timestamp after offset adjustment is at least one millisecond later than the returned account `updatedAt`. The server resolves that update through normal last write wins. A failed request retains the selection and outbox item for retry; the pending local change clears only after the regular update is acknowledged.
+- **AC-41**: The web `activeTimer` singleton may contain a nullable `stopwatchState` object with status `idle`, `running`, `paused`, or `stopped`, nonnegative integer `elapsedMilliseconds`, nullable `segmentStartedAt`, and boolean mode return flags. Running state requires a timestamp; other states have a null timestamp. Missing or null state from older rows restores as idle at zero. The server validates and round trips the nested object without changing countdown fields, constraints, or last write wins behavior.
+- **AC-42**: The existing `timerSettings` singleton accepts and round trips `timerMode` values `pomodoro`, `adaptive`, and `stopwatch`. Pomodoro remains the default. The `stopwatch` value uses the existing string column and client timestamp last write wins rule; no new endpoint or column is added.
 
 **Current implementation note (2026-12-07)**: Web sync registers the feature types implemented at that time. The Expo registry currently has adapters for tasks, subtasks, and timer settings only. Its outbox is persisted in AsyncStorage, but the shared entity stores are memory only. Mobile sync runs on foreground and an active five minute interval, and refreshes credentials after a 401; no operating system background task is configured. Mobile feature parity and durable entity storage are still required; this note does not narrow the acceptance criteria above.
 
@@ -91,8 +94,8 @@ One POST /api/sync endpoint with feature keyed payload, client UUIDs, client tim
 | `sleep_actual_records` | `id` (uuid, client generated) | `user_id` (bigint FK), `sleep_date` (date), `bed_at` (bigint epoch ms), `created_at` (timestamp), `updated_at` (timestamp) | `wake_at` (bigint epoch ms, nullable), `deleted_at` (timestamp) | Belongs to user |
 | `sleep_recovery_entries` | `id` (uuid, client generated) | `user_id` (bigint FK), `legacy_event` (json, arbitrary object passed through verbatim), `reason` (enum: unmatchedWake, invalidEvent, duplicateSleepDate), `created_at` (timestamp), `updated_at` (timestamp) | `deleted_at` (timestamp) | Belongs to user; sleep schedule migration recovery records |
 | `brain_dump_thoughts` | `id` (uuid, client generated) | `user_id` (bigint FK), `content` (text), `last_mutation_id` (string), `created_at` (timestamp), `updated_at` (timestamp) | `deleted_at` (timestamp) | Belongs to user |
-| `timer_settings` | `user_id` (bigint, PK) | `user_id` (bigint FK), `focus_duration` (int), `short_break_duration` (int), `long_break_duration` (int), `session_count_limit` (int), `attribute_session_overrun` (bool), `timer_mode` (enum: pomodoro, adaptive), `adaptive_break_ratio` (decimal), `updated_at` (timestamp) | `created_at` (timestamp), `deleted_at` (timestamp) | Belongs to user; one per user |
-| `active_timers` | `user_id` (bigint, PK) | `user_id` (bigint FK), `status` (checked text: idle, running, paused), `current_session_type` (checked text: Focus, Short Break, Long Break), `current_session_count` (int), `session_duration_seconds` (int), `session_progress_seconds` (int), `transition_id` (uuid), `created_at` (`timestamptz`), `updated_at` (`timestamptz`) | `segment_started_at` (`timestamptz`), `ends_at` (`timestamptz`), `paused_remaining_seconds` (int), `timer_run_id` (uuid), `active_run_duration_seconds` (int), `adaptive_break_override_seconds` (int) | Belongs to user; one per user; removed with account |
+| `timer_settings` | `user_id` (bigint, PK) | `user_id` (bigint FK), `focus_duration` (int), `short_break_duration` (int), `long_break_duration` (int), `session_count_limit` (int), `attribute_session_overrun` (bool), `timer_mode` (string: pomodoro, adaptive, stopwatch), `adaptive_break_ratio` (decimal), `updated_at` (timestamp) | `created_at` (timestamp), `deleted_at` (timestamp) | Belongs to user; one per user |
+| `active_timers` | `user_id` (bigint, PK) | `user_id` (bigint FK), `status` (checked text: idle, running, paused), `current_session_type` (checked text: Focus, Short Break, Long Break), `current_session_count` (int), `session_duration_seconds` (int), `session_progress_seconds` (int), `transition_id` (uuid), `created_at` (`timestamptz`), `updated_at` (`timestamptz`) | `segment_started_at` (`timestamptz`), `ends_at` (`timestamptz`), `paused_remaining_seconds` (int), `timer_run_id` (uuid), `active_run_duration_seconds` (int), `adaptive_break_override_seconds` (int), `stopwatch_state` (nullable JSON object) | Belongs to user; one per user; removed with account |
 | `completed_sessions` | `id` (uuid, client generated) | `user_id` (bigint FK), `session_type` (enum: Focus, Short Break, Long Break), `duration_in_seconds` (int), `completed_at` (timestamp), `updated_at` (timestamp) | `created_at` (timestamp), `idempotency_key` (string), `deleted_at` (timestamp) | Belongs to user |
 | `tracked_intervals` | `id` (uuid, client generated) | `user_id` (bigint FK), `kind` (enum: idle, overrun), `started_at` (timestamp), `created_at` (timestamp), `updated_at` (timestamp) | `ended_at` (timestamp, nullable), `session_id` (uuid, nullable), `idempotency_key` (string), `deleted_at` (timestamp) | Belongs to user |
 | `profiles` | `user_id` (bigint, PK) | `user_id` (bigint FK), `display_name` (string), `updated_at` (timestamp) | `bio` (text), `created_at` (timestamp) | One per user |
@@ -103,7 +106,7 @@ One POST /api/sync endpoint with feature keyed payload, client UUIDs, client tim
 
 Every synced entity table also has a server maintained `synced_at` value that is not sent on the wire. It marks when the server accepted a write and drives incremental pulls. The client remains the source of `updated_at` and `deleted_at`.
 
-`active_timers` uses `user_id` as its primary key, so each account has at most one active timer snapshot. A running timer requires `segment_started_at` and `ends_at`; `ends_at` may be in the past while overrun is tracked. A paused timer requires `paused_remaining_seconds`. An idle timer has no active run. Timestamps use `timestamptz`, and duration values use integer seconds. The row is removed when its owning account is deleted.
+`active_timers` uses `user_id` as its primary key, so each account has at most one active timer snapshot. A running timer requires `segment_started_at` and `ends_at`; `ends_at` may be in the past while overrun is tracked. A paused timer requires `paused_remaining_seconds`. An idle timer has no active run. Timestamps use `timestamptz`, and countdown duration values use integer seconds. The nullable `stopwatch_state` JSON field stores one live Stopwatch state independently; it does not change the countdown checks. The row is removed when its owning account is deleted.
 
 **Wire contract rules** (the part the first build got wrong):
 
@@ -111,13 +114,13 @@ Every synced entity table also has a server maintained `synced_at` value that is
 - Every synced entity carries client generated `createdAt` and `updatedAt` as ISO 8601 UTC strings. Local types that lack timestamps today (calendar series, segments, occurrences; sleep settings, records, and recovery entries; music songs; singleton settings and profile; completed sessions; theme settings) gain them as required client fields, with persisted store migrations where the shape is persisted. On first sign in migration, existing entities without timestamps get `createdAt = updatedAt =` migration time; completed sessions set `createdAt = updatedAt = completedAt` because a session only exists once completed.
 - Sleep record instants `bedAt` and `wakeAt` are epoch milliseconds on the wire and stored as `bigint`, matching the client types exactly.
 - Pull responses serialize every timestamp as ISO 8601 UTC (with `Z`), converted in `SyncService::rowToEntity`. Clients parse wire timestamps with `Date.parse`; a naive `Y-m-d H:i:s` string parses as local time and silently shifts `dueAt` and friends in non-UTC timezones.
-- JSON fields (`imageUrls`, `weekdays`, `legacyEvent`) travel as JSON values on the wire and round trip decoded; the server stores them in json columns and returns them as arrays or objects, never strings.
+- JSON fields (`imageUrls`, `weekdays`, `legacyEvent`, `stopwatchState`) travel as JSON values on the wire and round trip decoded; the server stores them in json columns and returns them as arrays or objects, never strings.
 - `weekdayOrdinal` travels verbatim as `1 | 2 | 3 | 4 | 5 | "last"`; the server column is text so `"last"` is not lost.
 - When a pull returns `null` for a singleton entity (no server row yet), the client `apply` skips the update and keeps local state; it never indexes into an empty result.
 - `isRecommended` never appears on the wire; the `musicSongs` adapter filters to `isCustom === true` before extract.
 - Singleton entities (`timer_settings`, `active_timers`, `sleep_schedule_settings`, `profiles`, `theme_settings`) are upserted by `user_id` and carry `updatedAt` like every other entity so LWW works across devices. The `activeTimer`, `timerSettings`, `sleepScheduleSettings`, `profile`, and `themeSettings` wire entities have no `id`; the server identifies them by the authenticated user's `user_id`.
 - `themeSettings` carries the selected theme as `theme`. The optional boolean request only flag `initialSync` is not stored. On initial reconciliation the server creates the row only if none exists; an existing account row is returned unchanged even when its `synced_at` is older than the client's cursor.
-- `activeTimer` timestamp fields (`createdAt`, `updatedAt`, `segmentStartedAt`, and `endsAt`) use ISO 8601 UTC strings on the wire. The singleton's remaining values follow the typed `active_timers` row; duration and progress values are integer seconds.
+- `activeTimer` timestamp fields (`createdAt`, `updatedAt`, `segmentStartedAt`, and `endsAt`) and `stopwatchState.segmentStartedAt` use ISO 8601 UTC strings on the wire. The singleton's remaining values follow the typed `active_timers` row; countdown duration and progress values are integer seconds. `stopwatchState.elapsedMilliseconds` is a nonnegative integer.
 - `music_songs` syncs custom songs only (`isCustom === true`); recommended default songs are merged locally on every client and are never uploaded.
 - `sleep_recovery_entries` syncs the sleep schedule migration recovery records (`legacyEvent`, `reason`) so every device converges on the same recovery list.
 
@@ -140,7 +143,7 @@ Entity lifecycle (server):
 
 | Endpoint | Method | Key inputs | Key outputs | Auth | Key errors |
 | --- | --- | --- | --- | --- | --- |
-| `/api/sync` | `POST` | `lastSyncVersion` (int, req), optional feature keyed entity arrays including the `activeTimer` singleton and `themeSettings` singleton (`theme`, `createdAt`, `updatedAt`, optional boolean `initialSync`), `chunkIndex`, `totalChunks`, `payloadSha256`, `chunkJson`, and `chunkSha256` for chunked uploads | `serverVersion`, `serverTime` (ISO 8601 UTC), merged feature state including `activeTimer` and `themeSettings` (or `null` when no row exists), and `conflicts` | Bearer token with `data:read` and `data:write` abilities | `401` invalid token, `403` missing abilities, `422` validation or chunk hash error, `429` rate limited, `500` server error |
+| `/api/sync` | `POST` | `lastSyncVersion` (int, req), optional feature keyed entity arrays including `activeTimer` with nullable nested `stopwatchState`, and `themeSettings` (`theme`, `createdAt`, `updatedAt`, optional boolean `initialSync`), `chunkIndex`, `totalChunks`, `payloadSha256`, `chunkJson`, and `chunkSha256` for chunked uploads | `serverVersion`, `serverTime` (ISO 8601 UTC), merged feature state including `activeTimer` and `themeSettings` (or `null` when no row exists), and `conflicts` | Bearer token with `data:read` and `data:write` abilities | `401` invalid token, `403` missing abilities, `422` validation or chunk hash error, `429` rate limited, `500` server error |
 
 Each feature payload contains upserts and, where supported, deletion tombstones. Singleton features contain one entity without an `id`; `activeTimer` and `themeSettings` are upserted by `user_id`. For `themeSettings`, the `initialSync` marker is request only: the server creates the account preference only when no row exists, otherwise it returns the existing account value directly even when the row is older than the client's pull cursor. A browser keeps the marker until it successfully applies the returned value, including when its account sync cursor was already initialized before this feature shipped. For chunked uploads, the shared client builder sends each feature subset as raw `chunkJson` with `chunkSha256`; the server verifies the exact bytes before storing them. `payloadSha256` groups the chunks but is not recomputed. The response returns the merged state since the client's `lastSyncVersion`, using the server cursor `synced_at`, plus conflicts and `serverTime`. Spec 0007 owns the integrity rules. Spec 0008 owns the rule that version 0 can advance only after a successful full migration.
 
@@ -157,7 +160,10 @@ Each feature payload contains upserts and, where supported, deletion tombstones.
 | Theme validation | Whether a theme can be applied on this browser | `validThemeNames` from `web/src/config/themes.ts`; unknown values do not alter the local theme |
 | Sign out theme reset | Local theme after account data is wiped | Existing default value in `web/src/stores/theme.ts` |
 | Active timer upload | Current account timer snapshot, only after a real timer state change | Web timer coordinator state and countdown/session stores; untouched local defaults are omitted |
+| Saved timer mode upload | Selected timer mode and its client timestamp | `SessionState.timerMode` and the existing `timer_settings` singleton; Pomodoro is the default |
+| Stopwatch state upload | Current live Stopwatch state nested in the active timer singleton | Coordinator snapshot `stopwatchState`; missing local state defaults to idle at zero |
 | Active timer conflict | Winning timer snapshot | Client `updatedAt` last write wins, including queued offline changes |
+| Stopwatch state restoration | Current live Stopwatch state, or idle at zero for legacy rows | `activeTimer.stopwatchState`, with absent or null state treated as the legacy default |
 | Running timer restoration | Current remaining time and overrun | Absolute UTC `endsAt`; elapsed time is derived at restore and `endsAt` may already be past |
 | Paused timer restoration | Exact remaining seconds | `pausedRemainingSeconds` from the account snapshot |
 | Active timer pull | Account snapshot for this user | `active_timers` row returned by the existing `synced_at` incremental pull |
@@ -178,10 +184,11 @@ Each feature payload contains upserts and, where supported, deletion tombstones.
 
 **Active timer reconciliation**:
 
-- The active timer adapter extracts the signed in web session's snapshot into the existing sync outbox. It assigns a client owned `updatedAt` on commands and state transitions, not on countdown display ticks.
+- The active timer adapter extracts the signed in web session's countdown and nested live Stopwatch state into the existing sync outbox. It assigns a client owned `updatedAt` on commands and state transitions, not on display ticks.
 - During first sign in, an untouched local default has no active timer entity to upload. A genuine local timer state competes with the account row using the existing client `updatedAt` last write wins rule. A fresh browser with no local snapshot restores the account row.
 - `FeatureAdapter.apply` returns either `void` or a promise. The sync coordinator awaits adapter application and persistence before it advances `lastSyncVersion`; a rejected apply leaves the old cursor so the same server changes can be retried.
 - The active timer adapter returns the promise from the timer coordinator restore command. The promise resolves after the command applies the snapshot under the existing timer lock, atomically updates and persists countdown and session stores, preserves wire `createdAt` and `updatedAt`, broadcasts the restored state to other tabs, and does not enqueue a new local mutation.
+- `stopwatchState` is an optional nullable nested object for older clients and rows. When present, it carries `status`, integer `elapsedMilliseconds`, nullable `segmentStartedAt`, `resumeOnModeReturn`, and `resumeCountdownOnReturn`. The adapter restores an absent or null value as idle at zero without changing countdown fields.
 - The existing web sync coordinator pulls on focus and visibility changes and every 10 seconds. It uses the same `POST /api/sync`, Sanctum abilities, per user rate limit, and server `synced_at` cursor; there is no dedicated timer endpoint or new real time transport.
 - `timerRunId` identifies the completed session created from a timer run. The shared `transitionId` and interval kind identify a tracked interval so repeated observation of one transition does not create another history row. Distinct offline transition IDs remain distinct even though the latest active timer snapshot wins.
 
@@ -203,6 +210,7 @@ Each feature payload contains upserts and, where supported, deletion tombstones.
 - Client `updatedAt` timestamps are authoritative for last write wins. The server does not overwrite `updatedAt` on upsert.
 - Soft delete via `deleted_at` is the only deletion path. Hard delete only on account deletion.
 - One `timer_settings`, one `active_timers`, one `sleep_schedule_settings`, one `profile`, and one `theme_settings` row per user.
+- The nullable nested `stopwatchState` is part of `activeTimer`; countdown status and session type fields and checks remain countdown only.
 - The server ignores the local theme only when an `initialSync` request finds an existing theme row. Normal theme updates always use client `updatedAt` last write wins.
 - A local theme selection made after the initial request starts remains queued, is restored after the account response applies, and is sent as a normal update with a timestamp that wins under the AC-21 clock offset.
 - `initialSync` is request only and is never persisted. Theme rows have no `deleted_at` value and are removed with the owning account.
@@ -258,6 +266,10 @@ Each feature payload contains upserts and, where supported, deletion tombstones.
 - Theme validation: A malformed theme value receives `422` and does not change the stored preference. Verifies **AC-38**.
 - Theme selection during initial sync: Change the theme after the initial request starts, return an existing account value, then verify the local selection is restored and sent as a later regular update. Verify a failed second request retains it for retry. Verifies **AC-21**, **AC-38**, **AC-40**.
 - Theme cleanup: Signing out resets the local theme to its existing default and clears its initialization marker, while account deletion removes the server row. Verifies **AC-12**, **AC-13**.
+- Stopwatch state round trip: Send a running or paused nested `stopwatchState` with `activeTimer`, then verify its fields and timestamp return unchanged across the sync API. Verifies **AC-28**, **AC-41**.
+- Stopwatch legacy and validation: Omit or send null state and verify idle at zero on web; send an invalid status, negative elapsed value, missing segment timestamp, or unknown field and expect validation errors. Verifies **AC-41**.
+- Stopwatch conflict and ownership: Send a newer Stopwatch state followed by a stale one, then verify last write wins and another user cannot read it. Verifies **AC-7**, **AC-41**.
+- Saved Stopwatch mode: Sync `timerMode: stopwatch` through the existing timer settings singleton and verify it returns with its client timestamps. Verifies **AC-42**.
 
 ## Build plan
 
@@ -297,6 +309,8 @@ Build approach: Skateboard (project default). The original sync schema was creat
 31. **Integration test: BroadcastChannel messages** (leader sends SYNC_START/PROGRESS/COMPLETE, follower receives; leader dies, new election). Satisfies **AC-22**.
 32. **Integration test: Idempotency keys** (duplicate completed_sessions create offline, reconnect, verify dedup). Satisfies **AC-23**.
 33. **Integration test: Migration retry** (first sign in 500, verify 3 retries with 5s delay). Satisfies **AC-25**.
+34. [x] **Cross feature: Extend the active timer singleton for live Stopwatch state** with a nullable JSON column, nested validation and serialization, web adapter extraction and coordinator restoration, legacy idle defaults, and last write wins coverage. Keep the existing countdown checks and mobile active timer scope unchanged. Satisfies **AC-28**, **AC-41**.
+35. [x] **Cross feature: Include Stopwatch in the existing timer settings mode contract**. Keep the Pomodoro default and string column, and verify web and backend singleton round trips preserve the value and timestamps. Satisfies **AC-42**.
 
 ## Consequences
 
@@ -326,6 +340,8 @@ Build approach: Skateboard (project default). The original sync schema was creat
 - Theme initialization adds a persisted browser marker and a server side insert only rule before normal last write wins begins
 - A theme selection made during initial sync may briefly show the account theme before the newer local choice is restored and sent
 - Theme syncing is web only until Expo adds a theme feature and a matching adapter
+- Stopwatch syncing adds one nullable nested JSON field to the existing active timer row; it does not change countdown columns or create history records
+- The saved Stopwatch mode reuses the existing `timer_settings.timer_mode` string column and needs no schema migration
 
 **Neutral**:
 
@@ -357,6 +373,7 @@ Build approach: Skateboard (project default). The original sync schema was creat
 **Phases**:
 1. Deploy the additive `theme_settings` migration and backend sync support while existing clients continue omitting `themeSettings`.
 2. Deploy the web theme store migration and adapter after the backend accepts the new key. Existing signed in browsers enqueue one initial theme snapshot; the server keeps an existing account value or seeds one when absent.
+3. Deploy the additive `active_timers.stopwatch_state` migration and backend validation before signed in web clients send nested Stopwatch state. Older clients and rows may continue omitting it.
 
 **Rollback**: Roll back the web client before reverting backend support. Keep the additive table and any saved preferences; remove them only through a deliberate data retention decision, not an automatic rollback.
 

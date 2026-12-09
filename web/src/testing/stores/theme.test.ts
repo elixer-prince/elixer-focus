@@ -41,7 +41,7 @@ describe("Theme Store", () => {
   });
 
   describe("persist configuration", () => {
-    it("should declare version 1 in the persist config", async () => {
+    it("should declare version 2 in the persist config", async () => {
       const { useSetCurrentTheme } = await loadStore();
 
       const setCurrentTheme = renderHook(() => useSetCurrentTheme()).result;
@@ -53,7 +53,7 @@ describe("Theme Store", () => {
       const stored = localStorage.getItem("theme-storage");
       expect(stored).not.toBeNull();
       const parsed = JSON.parse(stored!);
-      expect(parsed.version).toBe(1);
+      expect(parsed.version).toBe(2);
     });
 
     it("should restore theme from localStorage on reload", async () => {

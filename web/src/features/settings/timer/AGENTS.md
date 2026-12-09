@@ -2,7 +2,7 @@
 
 ## Overview
 
-Settings page for the countdown timer. Six cards (Mode, Focus, Short Break, Long Break, Adaptive break ratio, Focus Cycle) pick the Pomodoro or Adaptive mode, edit session durations and the adaptive break ratio, and choose how many focus sessions happen before a long break, plus a session overrun toggle. Edits are held as draft values with explicit Save and Reset, and only applied when the user saves.
+Settings page for the countdown timer. Six cards (Mode, Focus, Short Break, Long Break, Adaptive break ratio, Focus Cycle) pick the Pomodoro, Adaptive, or Stopwatch mode, edit session durations and the adaptive break ratio, and choose how many focus sessions happen before a long break, plus a session overrun toggle. Edits are held as draft values with explicit Save and Reset, and only applied when the user saves.
 
 ## Key files
 

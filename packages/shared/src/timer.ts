@@ -2,13 +2,15 @@ import type { StateCreator } from "zustand";
 
 import { getCurrentTimestamp } from "./utils";
 
+export type TimerMode = "pomodoro" | "adaptive" | "stopwatch";
+
 export type TimerSettings = {
   focusDuration: number;
   shortBreakDuration: number;
   longBreakDuration: number;
   sessionCountLimit: number;
   attributeSessionOverrun: boolean;
-  timerMode: "pomodoro" | "adaptive";
+  timerMode: TimerMode;
   adaptiveBreakRatio: number;
   createdAt: number;
   updatedAt: number;
@@ -20,7 +22,7 @@ export type TimerSettingsActions = {
   setLongBreakDuration: (duration: number) => void;
   setSessionCountLimit: (limit: number) => void;
   setAttributeSessionOverrun: (enabled: boolean) => void;
-  setTimerMode: (mode: "pomodoro" | "adaptive") => void;
+  setTimerMode: (mode: TimerMode) => void;
   setAdaptiveBreakRatio: (ratio: number) => void;
 };
 

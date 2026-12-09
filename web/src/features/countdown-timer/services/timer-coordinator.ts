@@ -1,11 +1,16 @@
 import { format } from "date-fns";
-import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
+import {
+  createIdleStopwatchState,
+  useCountdownTimerStore,
+  type StopwatchState,
+} from "@/features/countdown-timer/stores/countdown-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import type { ActiveTimerSnapshot } from "@/features/countdown-timer/types/active-timer";
 import type { CountdownSession } from "@/features/countdown-timer/types/session";
 import { getTrackedIntervalElapsedSeconds } from "@/features/countdown-timer/utils/tracked-intervals";
 import { createStableTimerTransitionId } from "@/features/countdown-timer/utils/timer-identities";
+import { getStopwatchElapsedMilliseconds } from "@/features/countdown-timer/utils/stopwatch";
 import { useJournalStore } from "@/features/journal/stores/journal-store";
 import { convertMinutesToSeconds } from "@/utils/conversion";
 import { getFromLocalStorage, saveToLocalStorage } from "@/utils/storage";
@@ -13,6 +18,7 @@ import {
   computeAdaptiveBreak,
   isValidAdaptiveBreakRatio,
   isValidSessionCountLimit,
+  type TimerMode,
 } from "@elixer-focus/shared/timer";
 
 const LOCK_NAME = "elixer-focus-timer-coordinator";
@@ -30,7 +36,12 @@ export type TimerCoordinatorCommand =
     }
   | { type: "set-overrun-attribution"; enabled: boolean }
   | { type: "set-session-count-limit"; limit: number }
-  | { type: "set-timer-mode"; mode: "pomodoro" | "adaptive" }
+  | { type: "set-timer-mode"; mode: TimerMode }
+  | { type: "stopwatch-start" }
+  | { type: "stopwatch-pause" }
+  | { type: "stopwatch-resume" }
+  | { type: "stopwatch-stop" }
+  | { type: "stopwatch-reset" }
   | { type: "set-adaptive-break-ratio"; ratio: number }
   | { type: "end-focus"; transitionId?: string }
   | {
@@ -63,6 +74,7 @@ type TimerSnapshot = {
   currentSessionType: CountdownSession;
   currentSessionCount: number;
   activeTimerSnapshot: ActiveTimerSnapshot | null;
+  stopwatchState?: StopwatchState;
 };
 
 type TimerCoordinatorMessage =
@@ -174,6 +186,7 @@ const getSnapshot = (): TimerSnapshot => {
     currentSessionType: useSessionStore.getState().currentSessionType,
     currentSessionCount: useSessionStore.getState().currentSessionCount,
     activeTimerSnapshot: timer.activeTimerSnapshot,
+    stopwatchState: timer.stopwatchState,
   };
 };
 
@@ -355,6 +368,7 @@ const updateLocalActiveTimerSnapshot = (
       timer.adaptiveBreakOverride === null
         ? null
         : convertMinutesToSeconds(timer.adaptiveBreakOverride),
+    stopwatchState: timer.stopwatchState,
     transitionId,
     createdAt: previous?.createdAt ?? new Date(now).toISOString(),
     updatedAt: new Date(now).toISOString(),
@@ -394,6 +408,7 @@ const applyActiveTimerSnapshot = (snapshot: ActiveTimerSnapshot) => {
       snapshot.adaptiveBreakOverrideSeconds === null
         ? null
         : snapshot.adaptiveBreakOverrideSeconds / 60,
+    stopwatchState: snapshot.stopwatchState ?? createIdleStopwatchState(),
     activeTimerSnapshot: snapshot,
   });
   useSessionStore.setState({
@@ -408,6 +423,104 @@ const applyActiveTimerSnapshot = (snapshot: ActiveTimerSnapshot) => {
     "timerPausedRemainingTime",
     snapshot.status === "paused" ? snapshot.pausedRemainingSeconds : null,
   );
+};
+
+const pauseCountdownForStopwatch = (now: number) => {
+  const timer = useCountdownTimerStore.getState();
+  const countdownWasRunning = timer.timerRunning && !timer.timerPaused;
+
+  if (countdownWasRunning) {
+    const endTime = getFromLocalStorage<number>("timerEndTime");
+    const remainingTime =
+      endTime === null
+        ? timer.remainingTimeInSeconds
+        : Math.max(0, Math.round((endTime - now) / 1_000));
+    timer.setRemainingTimeInSeconds(remainingTime);
+    timer.setTimerPaused(true);
+    saveToLocalStorage("timerEndTime", null);
+    saveToLocalStorage("timerPausedRemainingTime", remainingTime);
+  }
+
+  return countdownWasRunning;
+};
+
+const resumeCountdownAfterStopwatch = (now: number) => {
+  const timer = useCountdownTimerStore.getState();
+  if (timer.timerRunId === null) return false;
+
+  const remainingTime =
+    getFromLocalStorage<number>("timerPausedRemainingTime") ??
+    timer.remainingTimeInSeconds;
+  timer.setRemainingTimeInSeconds(remainingTime);
+  timer.setTimerRunning(true);
+  timer.setTimerPaused(false);
+  saveToLocalStorage("timerEndTime", now + remainingTime * 1_000);
+  saveToLocalStorage("timerPausedRemainingTime", null);
+  return true;
+};
+
+const setTimerMode = (mode: TimerMode, now: number, transitionId: string) => {
+  const session = useSessionStore.getState();
+  const previousMode = session.timerMode;
+  if (previousMode === mode) return;
+
+  const timer = useCountdownTimerStore.getState();
+  const history = useSessionHistoryStore.getState();
+
+  if (mode === "stopwatch") {
+    const resumeCountdownOnReturn = pauseCountdownForStopwatch(now);
+    const stopwatchState = timer.stopwatchState;
+    const resumeStopwatch =
+      stopwatchState.status === "paused" && stopwatchState.resumeOnModeReturn;
+    timer.setStopwatchState({
+      ...stopwatchState,
+      status: resumeStopwatch ? "running" : stopwatchState.status,
+      segmentStartedAt: resumeStopwatch
+        ? new Date(now).toISOString()
+        : stopwatchState.segmentStartedAt,
+      resumeOnModeReturn: resumeStopwatch
+        ? false
+        : stopwatchState.resumeOnModeReturn,
+      resumeCountdownOnReturn,
+    });
+    session.setTimerMode(mode);
+    history.closeTrackedIntervals(now);
+    updateLocalActiveTimerSnapshot(now, transitionId);
+    return;
+  }
+
+  if (previousMode === "stopwatch") {
+    const stopwatchState = timer.stopwatchState;
+    const stopwatchWasRunning = stopwatchState.status === "running";
+    const resumeCountdown =
+      stopwatchState.resumeCountdownOnReturn && timer.timerRunId !== null;
+    timer.setStopwatchState({
+      ...stopwatchState,
+      status: stopwatchWasRunning ? "paused" : stopwatchState.status,
+      elapsedMilliseconds: stopwatchWasRunning
+        ? getStopwatchElapsedMilliseconds(stopwatchState, now)
+        : stopwatchState.elapsedMilliseconds,
+      segmentStartedAt: stopwatchWasRunning
+        ? null
+        : stopwatchState.segmentStartedAt,
+      resumeOnModeReturn: stopwatchWasRunning,
+      resumeCountdownOnReturn: false,
+    });
+    session.setTimerMode(mode);
+    const countdownResumed = resumeCountdown
+      ? resumeCountdownAfterStopwatch(now)
+      : false;
+    history.initializeTracking(
+      now,
+      countdownResumed,
+      session.attributeSessionOverrun,
+      transitionId,
+    );
+    updateLocalActiveTimerSnapshot(now, transitionId);
+    return;
+  }
+
+  session.setTimerMode(mode);
 };
 
 const applyCommand = (command: TimerCoordinatorCommand) => {
@@ -440,8 +553,12 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
   }
 
   if (command.type === "set-timer-mode") {
-    if (command.mode === "pomodoro" || command.mode === "adaptive") {
-      useSessionStore.getState().setTimerMode(command.mode);
+    if (
+      command.mode === "pomodoro" ||
+      command.mode === "adaptive" ||
+      command.mode === "stopwatch"
+    ) {
+      setTimerMode(command.mode, now, transitionId);
     }
     return;
   }
@@ -512,7 +629,12 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
   const session = useSessionStore.getState();
 
   if (command.type === "timer-ended") {
-    if (timer.timerRunId !== command.timerRunId) return;
+    if (
+      session.timerMode === "stopwatch" ||
+      timer.timerRunId !== command.timerRunId
+    ) {
+      return;
+    }
     const currentSessionType = session.currentSessionType;
     history.completeSession(
       currentSessionType,
@@ -530,6 +652,74 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
       advanceSession(now, false, command.transitionId);
     }
     updateLocalActiveTimerSnapshot(now, command.transitionId);
+    return;
+  }
+
+  if (
+    command.type === "stopwatch-start" ||
+    command.type === "stopwatch-pause" ||
+    command.type === "stopwatch-resume" ||
+    command.type === "stopwatch-stop" ||
+    command.type === "stopwatch-reset"
+  ) {
+    if (session.timerMode !== "stopwatch") return;
+
+    const stopwatchState = timer.stopwatchState;
+    if (command.type === "stopwatch-start") {
+      if (stopwatchState.status !== "idle") return;
+      history.closeTrackedIntervals(now);
+      timer.setStopwatchState({
+        ...stopwatchState,
+        status: "running",
+        segmentStartedAt: new Date(now).toISOString(),
+        resumeOnModeReturn: false,
+      });
+    } else if (command.type === "stopwatch-pause") {
+      if (stopwatchState.status !== "running") return;
+      timer.setStopwatchState({
+        ...stopwatchState,
+        status: "paused",
+        elapsedMilliseconds: getStopwatchElapsedMilliseconds(
+          stopwatchState,
+          now,
+        ),
+        segmentStartedAt: null,
+        resumeOnModeReturn: false,
+      });
+    } else if (command.type === "stopwatch-resume") {
+      if (stopwatchState.status !== "paused") return;
+      timer.setStopwatchState({
+        ...stopwatchState,
+        status: "running",
+        segmentStartedAt: new Date(now).toISOString(),
+        resumeOnModeReturn: false,
+      });
+    } else if (command.type === "stopwatch-stop") {
+      if (
+        stopwatchState.status !== "running" &&
+        stopwatchState.status !== "paused"
+      ) {
+        return;
+      }
+      timer.setStopwatchState({
+        ...stopwatchState,
+        status: "stopped",
+        elapsedMilliseconds: getStopwatchElapsedMilliseconds(
+          stopwatchState,
+          now,
+        ),
+        segmentStartedAt: null,
+        resumeOnModeReturn: false,
+      });
+      history.startIdleInterval(now, transitionId);
+    } else {
+      timer.setStopwatchState({
+        ...createIdleStopwatchState(),
+        resumeCountdownOnReturn: stopwatchState.resumeCountdownOnReturn,
+      });
+    }
+
+    updateLocalActiveTimerSnapshot(now, transitionId);
     return;
   }
 
@@ -650,6 +840,69 @@ const recoverCoordinatorState = () => {
   const session = useSessionStore.getState();
   const now = Date.now();
   const endTime = getFromLocalStorage<number>("timerEndTime");
+
+  if (session.timerMode === "stopwatch") {
+    const snapshot = timer.activeTimerSnapshot;
+    if (snapshot) applyActiveTimerSnapshot(snapshot);
+
+    const currentTimer = useCountdownTimerStore.getState();
+    const countdownWasRunning = snapshot
+      ? snapshot.status === "running"
+      : endTime !== null && !currentTimer.timerPaused;
+    if (countdownWasRunning) {
+      const countdownEndTime = snapshot?.endsAt
+        ? Date.parse(snapshot.endsAt)
+        : endTime;
+      const remainingTime = Math.max(
+        0,
+        Math.round(((countdownEndTime ?? now) - now) / 1_000),
+      );
+      const runId = currentTimer.timerRunId ?? crypto.randomUUID();
+      const duration =
+        currentTimer.activeRunDurationInSeconds ??
+        convertMinutesToSeconds(currentTimer.startTimeInMinutes);
+      if (
+        !currentTimer.timerRunId ||
+        currentTimer.activeRunDurationInSeconds === null
+      ) {
+        currentTimer.setTimerRun(runId, duration);
+      }
+      currentTimer.setRemainingTimeInSeconds(remainingTime);
+      currentTimer.setTimerPaused(true);
+      currentTimer.setStopwatchState({
+        ...currentTimer.stopwatchState,
+        resumeCountdownOnReturn: true,
+      });
+      saveToLocalStorage("timerEndTime", null);
+      saveToLocalStorage("timerPausedRemainingTime", remainingTime);
+    } else if (!snapshot) {
+      const pausedRemaining = getFromLocalStorage<number>(
+        "timerPausedRemainingTime",
+      );
+      if (pausedRemaining !== null) {
+        currentTimer.setRemainingTimeInSeconds(pausedRemaining);
+        const runId = currentTimer.timerRunId ?? crypto.randomUUID();
+        const duration =
+          currentTimer.activeRunDurationInSeconds ??
+          convertMinutesToSeconds(currentTimer.startTimeInMinutes);
+        if (
+          !currentTimer.timerRunId ||
+          currentTimer.activeRunDurationInSeconds === null
+        ) {
+          currentTimer.setTimerRun(runId, duration);
+        }
+      }
+    }
+
+    const recoveredTimer = useCountdownTimerStore.getState();
+    if (recoveredTimer.stopwatchState.status === "stopped") {
+      history.startIdleInterval(now);
+    } else {
+      history.closeTrackedIntervals(now);
+    }
+    updateLocalActiveTimerSnapshot(now);
+    return;
+  }
 
   if (timer.activeTimerSnapshot) {
     const snapshot = timer.activeTimerSnapshot;
@@ -814,6 +1067,7 @@ const applyRemoteSnapshot = async (snapshot: TimerSnapshot) => {
     sessionProgressInSeconds: snapshot.sessionProgressInSeconds,
     adaptiveBreakOverride: snapshot.adaptiveBreakOverride ?? null,
     activeTimerSnapshot: snapshot.activeTimerSnapshot,
+    stopwatchState: snapshot.stopwatchState ?? createIdleStopwatchState(),
   });
   useSessionStore.setState({
     currentSessionType: snapshot.currentSessionType,

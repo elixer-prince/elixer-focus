@@ -181,12 +181,14 @@ class SyncService
                 'timerRunId' => 'timer_run_id',
                 'activeRunDurationSeconds' => 'active_run_duration_seconds',
                 'adaptiveBreakOverrideSeconds' => 'adaptive_break_override_seconds',
+                'stopwatchState' => 'stopwatch_state',
                 'transitionId' => 'transition_id',
                 'createdAt' => 'created_at', 'updatedAt' => 'updated_at',
             ],
             'timestamps' => [
                 'segment_started_at', 'ends_at', 'created_at', 'updated_at',
             ],
+            'json' => ['stopwatch_state'],
         ],
         'completedSessions' => [
             'table' => 'completed_sessions',

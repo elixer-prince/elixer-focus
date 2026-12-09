@@ -1,11 +1,24 @@
 import { convertMinutesToSeconds } from "@/utils/conversion";
-import type { ActiveTimerSnapshot } from "@/features/countdown-timer/types/active-timer";
+import type {
+  ActiveTimerSnapshot,
+  StopwatchState,
+} from "@/features/countdown-timer/types/active-timer";
 import {
   createPersistOptions,
   persist,
   simpleMigrate,
 } from "@/stores/persist-config";
 import { create } from "zustand";
+
+export type { StopwatchState } from "@/features/countdown-timer/types/active-timer";
+
+export const createIdleStopwatchState = (): StopwatchState => ({
+  status: "idle",
+  elapsedMilliseconds: 0,
+  segmentStartedAt: null,
+  resumeOnModeReturn: false,
+  resumeCountdownOnReturn: false,
+});
 
 type CountdownTimerState = {
   timerRunning: boolean;
@@ -17,6 +30,7 @@ type CountdownTimerState = {
   activeRunDurationInSeconds: number | null;
   adaptiveBreakOverride: number | null;
   activeTimerSnapshot: ActiveTimerSnapshot | null;
+  stopwatchState: StopwatchState;
 };
 
 type CountdownTimerActions = {
@@ -30,6 +44,7 @@ type CountdownTimerActions = {
   clearTimerRun: () => void;
   setAdaptiveBreakOverride: (seconds: number | null) => void;
   clearAdaptiveBreakOverride: () => void;
+  setStopwatchState: (stopwatchState: StopwatchState) => void;
 };
 
 type CountdownTimerStore = CountdownTimerState & CountdownTimerActions;
@@ -46,6 +61,7 @@ export const useCountdownTimerStore = create<CountdownTimerStore>()(
       activeRunDurationInSeconds: null,
       adaptiveBreakOverride: null,
       activeTimerSnapshot: null,
+      stopwatchState: createIdleStopwatchState(),
 
       setTimerRunning: (timerRunning: boolean) => set({ timerRunning }),
 
@@ -74,18 +90,30 @@ export const useCountdownTimerStore = create<CountdownTimerStore>()(
         set({ adaptiveBreakOverride: seconds }),
 
       clearAdaptiveBreakOverride: () => set({ adaptiveBreakOverride: null }),
+
+      setStopwatchState: (stopwatchState) => set({ stopwatchState }),
     }),
     createPersistOptions<CountdownTimerStore>({
       name: "countdown-timer-storage",
-      version: 5,
+      version: 6,
       partialize: (state) => ({
         startTimeInMinutes: state.startTimeInMinutes,
         timerRunId: state.timerRunId,
         activeRunDurationInSeconds: state.activeRunDurationInSeconds,
         adaptiveBreakOverride: state.adaptiveBreakOverride,
         activeTimerSnapshot: state.activeTimerSnapshot,
+        stopwatchState: state.stopwatchState,
       }),
-      migrate: simpleMigrate<CountdownTimerStore>,
+      migrate: (persistedState, version) => {
+        const state = simpleMigrate<CountdownTimerStore>(
+          persistedState,
+          version,
+        );
+        return {
+          ...state,
+          stopwatchState: state.stopwatchState ?? createIdleStopwatchState(),
+        };
+      },
     }),
   ),
 );
@@ -125,6 +153,9 @@ export const useAdaptiveBreakOverride = () =>
 export const useActiveTimerSnapshot = () =>
   useCountdownTimerStore((state) => state.activeTimerSnapshot);
 
+export const useStopwatchState = () =>
+  useCountdownTimerStore((state) => state.stopwatchState);
+
 // ACTIONS
 
 export const useSetTimerRunning = () =>
@@ -156,3 +187,6 @@ export const useSetAdaptiveBreakOverride = () =>
 
 export const useClearAdaptiveBreakOverride = () =>
   useCountdownTimerStore((state) => state.clearAdaptiveBreakOverride);
+
+export const useSetStopwatchState = () =>
+  useCountdownTimerStore((state) => state.setStopwatchState);

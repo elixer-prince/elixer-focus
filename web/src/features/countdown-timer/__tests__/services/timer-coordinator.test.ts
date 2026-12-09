@@ -5,7 +5,10 @@ import {
   restoreActiveTimerSnapshot,
   startTimerCoordinator,
 } from "@/features/countdown-timer/services/timer-coordinator";
-import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
+import {
+  createIdleStopwatchState,
+  useCountdownTimerStore,
+} from "@/features/countdown-timer/stores/countdown-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import type { ActiveTimerSnapshot } from "@/features/countdown-timer/types/active-timer";
@@ -69,6 +72,7 @@ const setInitialStoreState = () => {
     activeRunDurationInSeconds: null,
     adaptiveBreakOverride: null,
     activeTimerSnapshot: null,
+    stopwatchState: createIdleStopwatchState(),
   });
   useSessionStore.setState({
     focusDuration: 25,
@@ -506,6 +510,11 @@ describe("timer coordinator", () => {
           sessionProgressInSeconds: 3,
           timerEndTime,
           timerPausedRemainingTime: null,
+          stopwatchState: {
+            ...createIdleStopwatchState(),
+            status: "paused",
+            elapsedMilliseconds: 12_345,
+          },
         },
       },
     } as MessageEvent);
@@ -522,6 +531,11 @@ describe("timer coordinator", () => {
       timerPaused: false,
       remainingTimeInSeconds: 42,
       sessionProgressInSeconds: 3,
+      stopwatchState: {
+        ...createIdleStopwatchState(),
+        status: "paused",
+        elapsedMilliseconds: 12_345,
+      },
     });
     expect(useSessionStore.getState().sessionCountLimit).toBe(6);
     expect(getFromLocalStorage<number>("timerEndTime")).toBe(timerEndTime);
@@ -602,7 +616,15 @@ describe("timer coordinator", () => {
     stopCoordinator = startTimerCoordinator();
     await waitFor(() => expect(getTimerCoordinatorStatus().ready).toBe(true));
 
-    useCountdownTimerStore.setState({ adaptiveBreakOverride: 200 / 60 });
+    const stopwatchState = {
+      ...createIdleStopwatchState(),
+      status: "paused" as const,
+      elapsedMilliseconds: 12_345,
+    };
+    useCountdownTimerStore.setState({
+      adaptiveBreakOverride: 200 / 60,
+      stopwatchState,
+    });
     dispatchTimerCommand({ type: "set-timer-mode", mode: "adaptive" });
 
     await waitFor(() => {
@@ -613,6 +635,7 @@ describe("timer coordinator", () => {
         expect.objectContaining({
           snapshot: expect.objectContaining({
             adaptiveBreakOverride: 200 / 60,
+            stopwatchState,
           }),
         }),
       );
@@ -874,6 +897,261 @@ describe("timer coordinator", () => {
 
     dispatchTimerCommand({ type: "set-timer-mode", mode: "pomodoro" });
     expect(useSessionStore.getState().timerMode).toBe("pomodoro");
+  });
+
+  it("persists the selected Stopwatch mode through the existing settings store", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "stopwatch" });
+
+    const storedSession = JSON.parse(
+      localStorage.getItem("session-storage") ?? "{}",
+    );
+    expect(storedSession.state.timerMode).toBe("stopwatch");
+  });
+
+  it("runs Stopwatch controls without creating session or idle history", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "stopwatch" });
+    dispatchTimerCommand({ type: "stopwatch-start" });
+    useCountdownTimerStore.setState((state) => ({
+      stopwatchState: {
+        ...state.stopwatchState,
+        segmentStartedAt: new Date(Date.now() - 5_000).toISOString(),
+      },
+    }));
+    dispatchTimerCommand({ type: "stopwatch-pause" });
+
+    const pausedState = useCountdownTimerStore.getState().stopwatchState;
+    expect(pausedState.status).toBe("paused");
+    expect(pausedState.elapsedMilliseconds).toBeGreaterThanOrEqual(5_000);
+    expect(pausedState.segmentStartedAt).toBeNull();
+    expect(useSessionHistoryStore.getState().sessions).toEqual([]);
+    expect(
+      useSessionHistoryStore
+        .getState()
+        .trackedIntervals.every((interval) => interval.endedAt !== null),
+    ).toBe(true);
+
+    dispatchTimerCommand({ type: "stopwatch-resume" });
+    useCountdownTimerStore.setState((state) => ({
+      stopwatchState: {
+        ...state.stopwatchState,
+        segmentStartedAt: new Date(Date.now() - 2_000).toISOString(),
+      },
+    }));
+    dispatchTimerCommand({ type: "stopwatch-stop" });
+
+    const stoppedState = useCountdownTimerStore.getState().stopwatchState;
+    expect(stoppedState.status).toBe("stopped");
+    expect(stoppedState.elapsedMilliseconds).toBeGreaterThanOrEqual(7_000);
+    expect(useSessionHistoryStore.getState().sessions).toEqual([]);
+    expect(
+      useSessionHistoryStore
+        .getState()
+        .trackedIntervals.find((interval) => interval.endedAt === null)?.kind,
+    ).toBe("idle");
+
+    const countdownRemaining =
+      useCountdownTimerStore.getState().remainingTimeInSeconds;
+    dispatchTimerCommand({ type: "stopwatch-start" });
+    dispatchTimerCommand({ type: "stopwatch-reset" });
+
+    expect(useCountdownTimerStore.getState().stopwatchState).toEqual({
+      ...createIdleStopwatchState(),
+      resumeCountdownOnReturn: false,
+    });
+    expect(useCountdownTimerStore.getState().remainingTimeInSeconds).toBe(
+      countdownRemaining,
+    );
+    expect(useSessionHistoryStore.getState().sessions).toEqual([]);
+  });
+
+  it("preserves and resumes a running countdown when switching through Stopwatch", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useCountdownTimerStore.setState({
+      timerRunning: true,
+      timerPaused: false,
+      remainingTimeInSeconds: 500,
+      timerRunId: "countdown-run",
+      activeRunDurationInSeconds: 1_500,
+    });
+    saveToLocalStorage("timerEndTime", Date.now() + 500_000);
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "stopwatch" });
+
+    dispatchTimerCommand({ type: "stopwatch-start" });
+    dispatchTimerCommand({ type: "stopwatch-reset" });
+    expect(
+      useCountdownTimerStore.getState().stopwatchState.resumeCountdownOnReturn,
+    ).toBe(true);
+
+    expect(useCountdownTimerStore.getState()).toMatchObject({
+      timerRunning: true,
+      timerPaused: true,
+      remainingTimeInSeconds: 500,
+      stopwatchState: { resumeCountdownOnReturn: true },
+    });
+    expect(useSessionHistoryStore.getState().trackedIntervals).toEqual([]);
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "adaptive" });
+
+    expect(useCountdownTimerStore.getState()).toMatchObject({
+      timerRunning: true,
+      timerPaused: false,
+      stopwatchState: { resumeCountdownOnReturn: false },
+    });
+    expect(useSessionStore.getState().timerMode).toBe("adaptive");
+  });
+
+  it("does not resume a manually paused countdown after switching through Stopwatch", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useCountdownTimerStore.setState({
+      timerRunning: true,
+      timerPaused: true,
+      remainingTimeInSeconds: 400,
+      timerRunId: "paused-countdown-run",
+      activeRunDurationInSeconds: 1_500,
+    });
+    saveToLocalStorage("timerPausedRemainingTime", 400);
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "stopwatch" });
+
+    expect(
+      useCountdownTimerStore.getState().stopwatchState.resumeCountdownOnReturn,
+    ).toBe(false);
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "pomodoro" });
+
+    expect(useCountdownTimerStore.getState()).toMatchObject({
+      timerRunning: true,
+      timerPaused: true,
+      remainingTimeInSeconds: 400,
+    });
+    expect(
+      useSessionHistoryStore
+        .getState()
+        .trackedIntervals.find((interval) => interval.endedAt === null)?.kind,
+    ).toBe("idle");
+  });
+
+  it("restores Stopwatch only when it was running before a mode switch", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "stopwatch" });
+    dispatchTimerCommand({ type: "stopwatch-start" });
+    useCountdownTimerStore.setState((state) => ({
+      stopwatchState: {
+        ...state.stopwatchState,
+        segmentStartedAt: new Date(Date.now() - 3_000).toISOString(),
+      },
+    }));
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "adaptive" });
+
+    expect(useCountdownTimerStore.getState().stopwatchState).toMatchObject({
+      status: "paused",
+      resumeOnModeReturn: true,
+    });
+    expect(
+      useCountdownTimerStore.getState().stopwatchState.elapsedMilliseconds,
+    ).toBeGreaterThanOrEqual(3_000);
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "stopwatch" });
+    expect(useCountdownTimerStore.getState().stopwatchState).toMatchObject({
+      status: "running",
+      resumeOnModeReturn: false,
+    });
+
+    dispatchTimerCommand({ type: "stopwatch-pause" });
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "pomodoro" });
+    expect(useCountdownTimerStore.getState().stopwatchState).toMatchObject({
+      status: "paused",
+      resumeOnModeReturn: false,
+    });
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "stopwatch" });
+    expect(useCountdownTimerStore.getState().stopwatchState.status).toBe(
+      "paused",
+    );
+  });
+
+  it("restores Stopwatch running intent after a mode switch and reload", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useSessionStore.setState({ timerMode: "stopwatch" });
+    useCountdownTimerStore.setState({
+      stopwatchState: {
+        ...createIdleStopwatchState(),
+        status: "running",
+        elapsedMilliseconds: 3_000,
+        segmentStartedAt: new Date(Date.now() - 2_000).toISOString(),
+      },
+    });
+    stopCoordinator = startTimerCoordinator();
+
+    expect(useCountdownTimerStore.getState().stopwatchState).toMatchObject({
+      status: "running",
+      elapsedMilliseconds: 3_000,
+    });
+    expect(useSessionHistoryStore.getState().sessions).toEqual([]);
+    expect(useSessionHistoryStore.getState().trackedIntervals).toEqual([]);
+  });
+
+  it("ignores countdown completion after switching to Stopwatch", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useCountdownTimerStore.setState({
+      timerRunning: true,
+      timerPaused: false,
+      timerRunId: "stale-countdown-run",
+      activeRunDurationInSeconds: 1_500,
+    });
+    saveToLocalStorage("timerEndTime", Date.now() + 60_000);
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "stopwatch" });
+    dispatchTimerCommand({
+      type: "timer-ended",
+      endTime: Date.now(),
+      timerRunId: "stale-countdown-run",
+      transitionId: "stale-countdown-completion",
+    });
+
+    expect(useSessionHistoryStore.getState().sessions).toEqual([]);
+    expect(useSessionStore.getState().currentSessionType).toBe("Focus");
+    expect(useCountdownTimerStore.getState().timerPaused).toBe(true);
   });
 
   it("sets the adaptive break ratio and ignores invalid values", () => {

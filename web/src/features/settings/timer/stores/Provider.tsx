@@ -7,6 +7,7 @@ import {
   useShortBreakDuration,
   useTimerMode,
 } from "@/features/countdown-timer/stores/session-store";
+import type { TimerMode } from "@elixer-focus/shared/timer";
 import { type PropsWithChildren, useMemo, useState } from "react";
 
 const TimerSettingsProvider = ({ children }: PropsWithChildren) => {
@@ -29,7 +30,7 @@ const TimerSettingsProvider = ({ children }: PropsWithChildren) => {
   const [draftLongBreak, setDraftLongBreak] = useState<string>(
     longBreakDuration.toString(),
   );
-  const [draftTimerMode, setDraftTimerMode] = useState<string>(timerMode);
+  const [draftTimerMode, setDraftTimerMode] = useState<TimerMode>(timerMode);
   const [draftAdaptiveBreakRatio, setDraftAdaptiveBreakRatio] =
     useState<string>(adaptiveBreakRatio.toString());
 

@@ -4,7 +4,10 @@ import {
   useBrainDumpStore,
 } from "@/features/brain-dump/stores/brain-dump-store";
 import { useTasksStore } from "@/features/tasks/stores/tasks-store";
-import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
+import {
+  createIdleStopwatchState,
+  useCountdownTimerStore,
+} from "@/features/countdown-timer/stores/countdown-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import { syncAdapters } from "@/features/sync/services/sync-registry";
 import { DEFAULT_THEME, useThemeStore } from "@/stores/theme";
@@ -36,6 +39,13 @@ const ACTIVE_TIMER = {
   timerRunId: "15151515-1515-4151-8151-151515151515",
   activeRunDurationSeconds: 1_500,
   adaptiveBreakOverrideSeconds: null,
+  stopwatchState: {
+    status: "running" as const,
+    elapsedMilliseconds: 12_345,
+    segmentStartedAt: "2026-12-06T00:00:00.000Z",
+    resumeOnModeReturn: false,
+    resumeCountdownOnReturn: true,
+  },
   transitionId: "16161616-1616-4161-8161-161616161616",
   createdAt: "2026-12-06T00:00:00.000Z",
   updatedAt: "2026-12-06T01:00:00.000Z",
@@ -61,7 +71,10 @@ beforeEach(() => {
     captureDraft: "",
   });
   useTasksStore.setState({ tasks: [], taskHistory: [] });
-  useCountdownTimerStore.setState({ activeTimerSnapshot: null });
+  useCountdownTimerStore.setState({
+    activeTimerSnapshot: null,
+    stopwatchState: createIdleStopwatchState(),
+  });
   useThemeStore.setState({
     currentTheme: DEFAULT_THEME,
     createdAt: 0,
@@ -213,7 +226,7 @@ describe("timer settings sync adapter", () => {
         longBreakDuration: 18,
         sessionCountLimit: 5,
         attributeSessionOverrun: false,
-        timerMode: "adaptive",
+        timerMode: "stopwatch",
         adaptiveBreakRatio: 0.25,
         createdAt: "2026-12-06T00:00:00.000Z",
         updatedAt: "2026-12-06T02:00:00.000Z",
@@ -222,13 +235,14 @@ describe("timer settings sync adapter", () => {
 
     const state = useSessionStore.getState();
     expect(state.focusDuration).toBe(45);
-    expect(state.timerMode).toBe("adaptive");
+    expect(state.timerMode).toBe("stopwatch");
     expect(state.createdAt).toBe(Date.parse("2026-12-06T00:00:00.000Z"));
     expect(state.updatedAt).toBe(Date.parse("2026-12-06T02:00:00.000Z"));
 
     const [entity] = timerSettingsAdapter.extract();
     expect(entity.updatedAt).toBe("2026-12-06T02:00:00.000Z");
     expect(entity.createdAt).toBe("2026-12-06T00:00:00.000Z");
+    expect(entity.timerMode).toBe("stopwatch");
   });
 });
 
@@ -248,7 +262,21 @@ describe("active timer sync adapter", () => {
     expect(useCountdownTimerStore.getState().activeTimerSnapshot).toEqual(
       ACTIVE_TIMER,
     );
+    expect(useCountdownTimerStore.getState().stopwatchState).toEqual(
+      ACTIVE_TIMER.stopwatchState,
+    );
     expect(activeTimerAdapter.extract()).toEqual([ACTIVE_TIMER]);
+  });
+
+  it("restores legacy active timer records without Stopwatch state as idle", async () => {
+    const { stopwatchState: _stopwatchState, ...legacyActiveTimer } =
+      ACTIVE_TIMER;
+
+    await activeTimerAdapter.apply([legacyActiveTimer]);
+
+    expect(useCountdownTimerStore.getState().stopwatchState).toEqual(
+      createIdleStopwatchState(),
+    );
   });
 });
 

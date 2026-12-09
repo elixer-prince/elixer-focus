@@ -135,6 +135,8 @@ describe("createTimerSettingsSlice", () => {
     const { slice, state } = build();
     slice.setTimerMode("adaptive");
     expect(state.timerMode).toBe("adaptive");
+    slice.setTimerMode("stopwatch");
+    expect(state.timerMode).toBe("stopwatch");
   });
 
   it("updates adaptive break ratio inside the allowed range", () => {

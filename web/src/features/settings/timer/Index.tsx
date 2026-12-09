@@ -31,9 +31,9 @@ const TimerSettingsContent = () => {
           Timer Settings
         </h1>
         <p className={"text-base-content/70 text-sm sm:text-base"}>
-          Choose between Pomodoro and Adaptive mode, set session durations, and
-          choose how many focus sessions happen before a long break. Duration
-          changes apply when the timer is idle.
+          Choose Pomodoro or Adaptive sessions, or use Stopwatch as a standalone
+          timer. Set session durations and choose how many focus sessions happen
+          before a long break.
         </p>
       </header>
 
@@ -44,7 +44,7 @@ const TimerSettingsContent = () => {
           <div className={"card-body justify-start p-5"}>
             <h2 className={"card-title text-base"}>Mode</h2>
             <p className={"text-base-content/50 mb-2 text-xs"}>
-              Choose how focus sessions are timed.
+              Choose a session timer or standalone Stopwatch.
             </p>
             <ModeContainer />
           </div>

@@ -269,25 +269,35 @@ const seedStores = () => {
     longBreakDuration: 20,
     sessionCountLimit: 6,
     attributeSessionOverrun: true,
-    timerMode: "adaptive",
+    timerMode: "stopwatch",
     adaptiveBreakRatio: 0.25,
     createdAt: T0,
     updatedAt: T1,
   });
 
+  const stopwatchState = {
+    status: "running" as const,
+    elapsedMilliseconds: 45_678,
+    segmentStartedAt: "2026-01-08T00:00:00.000Z",
+    resumeOnModeReturn: false,
+    resumeCountdownOnReturn: true,
+  };
+
   useCountdownTimerStore.setState({
+    stopwatchState,
     activeTimerSnapshot: {
-      status: "running",
+      status: "paused",
       currentSessionType: "Focus",
       currentSessionCount: 2,
       sessionDurationSeconds: 3_000,
       sessionProgressSeconds: 300,
-      segmentStartedAt: "2026-01-08T00:00:00.000Z",
-      endsAt: "2026-01-08T00:45:00.000Z",
-      pausedRemainingSeconds: null,
+      segmentStartedAt: null,
+      endsAt: null,
+      pausedRemainingSeconds: 2_700,
       timerRunId: TIMER_RUN_ID,
       activeRunDurationSeconds: 3_000,
       adaptiveBreakOverrideSeconds: null,
+      stopwatchState,
       transitionId: TIMER_TRANSITION_ID,
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-02T00:00:00.000Z",
@@ -431,6 +441,19 @@ describe("sync wire contract fixture", () => {
     expect(songs[0].id).toBe("dQw4w9WgXcQ");
     expect(songs[0]).not.toHaveProperty("isRecommended");
     expect(songs[0].isCustom).toBe(true);
+  });
+
+  it("includes the live Stopwatch state in the active timer singleton", () => {
+    const payload = extractPayload();
+    const activeTimer = payload.activeTimer as Array<Record<string, unknown>>;
+
+    expect(activeTimer[0].stopwatchState).toEqual({
+      status: "running",
+      elapsedMilliseconds: 45_678,
+      segmentStartedAt: "2026-01-08T00:00:00.000Z",
+      resumeOnModeReturn: false,
+      resumeCountdownOnReturn: true,
+    });
   });
 
   it("matches the committed contract fixture", () => {

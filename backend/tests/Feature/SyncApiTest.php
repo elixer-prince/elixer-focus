@@ -360,6 +360,13 @@ class SyncApiTest extends TestCase
         $token = $this->token($user);
         $otherToken = $this->token($otherUser, ['data:read', 'data:write', 'account:read']);
         $now = now()->toIso8601String();
+        $stopwatchState = [
+            'status' => 'running',
+            'elapsedMilliseconds' => 123456,
+            'segmentStartedAt' => $now,
+            'resumeOnModeReturn' => false,
+            'resumeCountdownOnReturn' => false,
+        ];
         $activeTimer = [
             'status' => 'running',
             'currentSessionType' => 'Focus',
@@ -372,6 +379,7 @@ class SyncApiTest extends TestCase
             'timerRunId' => (string) Str::uuid(),
             'activeRunDurationSeconds' => 1500,
             'adaptiveBreakOverrideSeconds' => null,
+            'stopwatchState' => $stopwatchState,
             'transitionId' => (string) Str::uuid(),
             'createdAt' => $now,
             'updatedAt' => $now,
@@ -399,6 +407,13 @@ class SyncApiTest extends TestCase
                 ->utc()
                 ->format('Y-m-d H:i:s.u'),
         ]);
+        $storedStopwatchState = DB::table('active_timers')
+            ->where('user_id', $user->id)
+            ->value('stopwatch_state');
+        $this->assertSame(
+            $stopwatchState,
+            json_decode((string) $storedStopwatchState, true, 512, JSON_THROW_ON_ERROR),
+        );
         $this->assertDatabaseCount('active_timers', 1);
 
         Auth::forgetGuards();
@@ -418,6 +433,39 @@ class SyncApiTest extends TestCase
 
         $this->assertDatabaseMissing('active_timers', [
             'user_id' => $user->id,
+        ]);
+    }
+
+    public function test_active_timer_accepts_legacy_payload_without_stopwatch_state(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->token($user);
+        $now = now()->toIso8601String();
+
+        $response = $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+            'activeTimer' => [[
+                'status' => 'idle',
+                'currentSessionType' => 'Focus',
+                'currentSessionCount' => 0,
+                'sessionDurationSeconds' => 1500,
+                'sessionProgressSeconds' => 0,
+                'segmentStartedAt' => null,
+                'endsAt' => null,
+                'pausedRemainingSeconds' => null,
+                'timerRunId' => null,
+                'activeRunDurationSeconds' => null,
+                'adaptiveBreakOverrideSeconds' => null,
+                'transitionId' => (string) Str::uuid(),
+                'createdAt' => $now,
+                'updatedAt' => $now,
+            ]],
+        ])->assertOk();
+
+        $this->assertNull($response->json('data.activeTimer.stopwatchState'));
+        $this->assertDatabaseHas('active_timers', [
+            'user_id' => $user->id,
+            'stopwatch_state' => null,
         ]);
     }
 
@@ -454,6 +502,32 @@ class SyncApiTest extends TestCase
                 'activeTimer' => [[...$timer, ...$invalidState]],
             ])->assertUnprocessable();
         }
+
+        $validStopwatchState = [
+            'status' => 'paused',
+            'elapsedMilliseconds' => 1_234,
+            'segmentStartedAt' => null,
+            'resumeOnModeReturn' => false,
+            'resumeCountdownOnReturn' => true,
+        ];
+        foreach ([
+            ['status' => 'invalid'],
+            ['elapsedMilliseconds' => -1],
+            ['status' => 'running', 'segmentStartedAt' => null],
+            ['unexpectedField' => true],
+            ['resumeOnModeReturn' => 'invalid'],
+        ] as $invalidStopwatchState) {
+            $this->withToken($token)->postJson('/api/sync', [
+                'lastSyncVersion' => 0,
+                'activeTimer' => [[
+                    ...$timer,
+                    'stopwatchState' => [
+                        ...$validStopwatchState,
+                        ...$invalidStopwatchState,
+                    ],
+                ]],
+            ])->assertUnprocessable();
+        }
     }
 
     public function test_active_timer_uses_client_updated_at_for_last_write_wins(): void
@@ -472,6 +546,13 @@ class SyncApiTest extends TestCase
             'timerRunId' => null,
             'activeRunDurationSeconds' => null,
             'adaptiveBreakOverrideSeconds' => null,
+            'stopwatchState' => [
+                'status' => 'stopped',
+                'elapsedMilliseconds' => 12_345,
+                'segmentStartedAt' => null,
+                'resumeOnModeReturn' => false,
+                'resumeCountdownOnReturn' => false,
+            ],
             'transitionId' => (string) Str::uuid(),
             'createdAt' => '2026-12-01T00:00:00.000Z',
             'updatedAt' => '2026-12-02T00:00:00.000Z',
@@ -485,6 +566,10 @@ class SyncApiTest extends TestCase
         $staleTimer = [
             ...$activeTimer,
             'sessionDurationSeconds' => 900,
+            'stopwatchState' => [
+                ...$activeTimer['stopwatchState'],
+                'elapsedMilliseconds' => 1,
+            ],
             'updatedAt' => '2026-12-01T12:00:00.000Z',
         ];
         $response = $this->withToken($token)->postJson('/api/sync', [
@@ -493,6 +578,10 @@ class SyncApiTest extends TestCase
         ])->assertOk();
 
         $this->assertSame(1500, $response->json('data.activeTimer.sessionDurationSeconds'));
+        $this->assertSame(
+            $activeTimer['stopwatchState'],
+            $response->json('data.activeTimer.stopwatchState'),
+        );
         $this->assertSame(
             '2026-12-02T00:00:00.000Z',
             $response->json('data.activeTimer.updatedAt'),

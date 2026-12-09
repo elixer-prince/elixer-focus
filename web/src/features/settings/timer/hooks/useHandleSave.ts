@@ -14,7 +14,6 @@ import {
   useSetFocusDuration,
   useSetLongBreakDuration,
   useSetShortBreakDuration,
-  useSetTimerMode,
   useTimerMode,
 } from "@/features/countdown-timer/stores/session-store";
 import { convertMinutesToSeconds } from "@/utils/conversion";
@@ -52,7 +51,6 @@ const useHandleSave = () => {
     validateAdaptiveBreakRatio,
   } = useValidation();
 
-  const setTimerMode = useSetTimerMode();
   const setAdaptiveBreakRatio = useSetAdaptiveBreakRatio();
 
   const handleSave = useCallback(() => {
@@ -68,8 +66,9 @@ const useHandleSave = () => {
     const longBreakNum = validateAndSet(draftLongBreak, setDraftLongBreak, 5);
     const sessionCountLimit = validateSessionCountLimit(draftSessionCountLimit);
     const ratioNum = validateAdaptiveBreakRatio(draftAdaptiveBreakRatio);
-    const isValidMode =
-      draftTimerMode === "pomodoro" || draftTimerMode === "adaptive";
+    const isValidMode = ["pomodoro", "adaptive", "stopwatch"].includes(
+      draftTimerMode,
+    );
 
     // Check for validation errors
     if (focusNum === null || focusNum < 1) {
@@ -102,7 +101,7 @@ const useHandleSave = () => {
     }
 
     if (!isValidMode) {
-      toast.error("Timer mode must be Pomodoro or Adaptive");
+      toast.error("Timer mode must be Pomodoro, Adaptive, or Stopwatch");
       hasError = true;
     }
 
@@ -112,7 +111,6 @@ const useHandleSave = () => {
     setFocusDuration(focusNum!);
     setShortBreakDuration(shortBreakNum!);
     setLongBreakDuration(longBreakNum!);
-    setTimerMode(draftTimerMode as "pomodoro" | "adaptive");
     setAdaptiveBreakRatio(ratioNum!);
     dispatchTimerCommand({
       type: "set-session-count-limit",
@@ -120,7 +118,7 @@ const useHandleSave = () => {
     });
     dispatchTimerCommand({
       type: "set-timer-mode",
-      mode: draftTimerMode as "pomodoro" | "adaptive",
+      mode: draftTimerMode,
     });
     dispatchTimerCommand({
       type: "set-adaptive-break-ratio",
@@ -128,7 +126,10 @@ const useHandleSave = () => {
     });
 
     // AUTO-UPDATE TIMER if it's not running
-    const isTimerIdle = !timerRunning || timerPaused;
+    const isTimerIdle =
+      (!timerRunning || timerPaused) &&
+      draftTimerMode === timerMode &&
+      timerMode !== "stopwatch";
 
     if (isTimerIdle) {
       // Determine which duration applies to current session
@@ -165,7 +166,6 @@ const useHandleSave = () => {
     setFocusDuration,
     setShortBreakDuration,
     setLongBreakDuration,
-    setTimerMode,
     setAdaptiveBreakRatio,
     setDraftFocus,
     setDraftShortBreak,

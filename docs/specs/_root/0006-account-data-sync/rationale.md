@@ -144,6 +144,14 @@ Option 1 reuses the service that already handles cross device account state and 
 
 A theme selection made after the initial request starts is a newer user action, not an unmodified local default. The browser applies the account response first, then restores that selection and sends it as a regular update, with the existing server time offset ensuring it wins last write wins. This adds a brief possible theme transition during first sync but avoids silently losing an explicit user choice. (basis: AC-21, AC-40, and offline outbox durability)
 
+## Stopwatch state extension (2026-12-08)
+
+The live Stopwatch belongs on the existing per user `activeTimer` singleton, not in completed session history or a second sync entity. A nullable nested JSON `stopwatchState` preserves the countdown columns and their database checks while allowing the web coordinator to synchronize its elapsed milliseconds, segment timestamp, and mode return intent. The existing sync service already maps JSON values and preserves client timestamps, so this extension needs one nullable column and no new endpoint or conflict rule.
+
+The field remains optional for older clients and nullable for rows created before this change. The web adapter restores absent or null state as idle at zero, then applies future commands through the existing timer coordinator so local persistence and browser tab broadcasts remain atomic. Guest state remains local, and Expo continues syncing timer settings without active timer state. (basis: [Stopwatch mode spec 0018](../../web/0018-stopwatch-mode/index.md), `web/src/features/countdown-timer/services/timer-coordinator.ts`, `web/src/features/sync/services/sync-registry.ts`, and `backend/app/Services/SyncService.php`)
+
+The saved `stopwatch` mode also uses the existing `timer_settings.timer_mode` string column. The client already owns the allowed settings values and the server maps that field without a database enum or additional validation, so no migration or new server behavior is needed for the mode value. (basis: AC-42, `backend/database/migrations/2026_12_06_000000_create_sync_tables.php`, and the existing timer settings adapter)
+
 ## References
 
 **Project sources** (verifiable, in this repo):

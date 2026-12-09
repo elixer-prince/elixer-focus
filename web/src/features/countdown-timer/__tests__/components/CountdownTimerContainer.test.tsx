@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { vi } from "vitest";
+import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 
 vi.mock("@/features/countdown-timer/components/TimerHeader/Index", () => ({
   default: () => (
@@ -28,6 +29,9 @@ vi.mock("@/features/countdown-timer/components/NotificationStatus", () => ({
 import CountdownTimerContainer from "@/features/countdown-timer/components/Index";
 
 describe("CountdownTimerContainer", () => {
+  beforeEach(() => {
+    useSessionStore.setState({ timerMode: "pomodoro" });
+  });
   it("should render all child components", () => {
     render(<CountdownTimerContainer />);
 
@@ -57,5 +61,14 @@ describe("CountdownTimerContainer", () => {
 
     expect(children?.length).toBe(5);
     expect(children?.[2]).toHaveAttribute("data-testid", "countdown-end-time");
+  });
+
+  it("hides countdown end time and notification status in Stopwatch mode", () => {
+    useSessionStore.setState({ timerMode: "stopwatch" });
+
+    render(<CountdownTimerContainer />);
+
+    expect(screen.queryByTestId("countdown-end-time")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("notification-status")).not.toBeInTheDocument();
   });
 });

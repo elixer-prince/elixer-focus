@@ -5,11 +5,17 @@ import { useCalendarStore } from "@/features/calendar/stores/calendar-store";
 import { useSleepScheduleStore } from "@/features/sleep-schedule/stores/sleep-schedule-store";
 import { useBrainDumpStore } from "@/features/brain-dump/stores/brain-dump-store";
 import { applySyncedBrainDumpThoughts } from "@/features/brain-dump/services/brain-dump-coordinator";
-import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
+import {
+  createIdleStopwatchState,
+  useCountdownTimerStore,
+} from "@/features/countdown-timer/stores/countdown-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
 import { restoreActiveTimerSnapshot } from "@/features/countdown-timer/services/timer-coordinator";
-import type { ActiveTimerSnapshot } from "@/features/countdown-timer/types/active-timer";
+import type {
+  ActiveTimerSnapshot,
+  StopwatchState,
+} from "@/features/countdown-timer/types/active-timer";
 import { useProfileStore } from "@/features/profile/stores/profile-store";
 import { useMusicPlayerStore } from "@/features/music-player/stores/store";
 import { validThemeNames } from "@/config/themes";
@@ -681,10 +687,36 @@ const activeTimerToEntity = (snapshot: ActiveTimerSnapshot): SyncEntity => ({
   timerRunId: snapshot.timerRunId,
   activeRunDurationSeconds: snapshot.activeRunDurationSeconds,
   adaptiveBreakOverrideSeconds: snapshot.adaptiveBreakOverrideSeconds,
+  stopwatchState:
+    snapshot.stopwatchState ??
+    useCountdownTimerStore.getState().stopwatchState ??
+    createIdleStopwatchState(),
   transitionId: snapshot.transitionId,
   createdAt: snapshot.createdAt,
   updatedAt: snapshot.updatedAt,
 });
+
+const entityToStopwatchState = (value: unknown): StopwatchState => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return createIdleStopwatchState();
+  }
+
+  const state = value as Partial<StopwatchState>;
+  if (
+    !["idle", "running", "paused", "stopped"].includes(String(state.status)) ||
+    typeof state.elapsedMilliseconds !== "number" ||
+    !Number.isInteger(state.elapsedMilliseconds) ||
+    state.elapsedMilliseconds < 0 ||
+    (state.segmentStartedAt !== null &&
+      typeof state.segmentStartedAt !== "string") ||
+    typeof state.resumeOnModeReturn !== "boolean" ||
+    typeof state.resumeCountdownOnReturn !== "boolean"
+  ) {
+    return createIdleStopwatchState();
+  }
+
+  return state as StopwatchState;
+};
 
 const entityToActiveTimerSnapshot = (
   entity: SyncEntity,
@@ -711,6 +743,7 @@ const entityToActiveTimerSnapshot = (
     entity.adaptiveBreakOverrideSeconds == null
       ? null
       : Number(entity.adaptiveBreakOverrideSeconds),
+  stopwatchState: entityToStopwatchState(entity.stopwatchState),
   transitionId: String(entity.transitionId),
   createdAt: String(entity.createdAt),
   updatedAt: String(entity.updatedAt),

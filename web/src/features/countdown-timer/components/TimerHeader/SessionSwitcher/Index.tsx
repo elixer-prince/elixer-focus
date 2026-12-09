@@ -5,7 +5,7 @@ import { useTimerMode } from "@/features/countdown-timer/stores/session-store";
 const SessionSwitcher = () => {
   const timerMode = useTimerMode();
 
-  if (timerMode === "adaptive") return null;
+  if (timerMode === "adaptive" || timerMode === "stopwatch") return null;
 
   return (
     <div className="session-switcher dropdown dropdown-center">

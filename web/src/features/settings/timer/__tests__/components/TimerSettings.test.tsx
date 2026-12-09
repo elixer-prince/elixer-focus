@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 // Mutable mock state for testing unsaved changes scenario
@@ -114,7 +115,7 @@ describe("TimerSettings", () => {
 
     expect(
       screen.getByText(
-        /Choose between Pomodoro and Adaptive mode, set session durations/i,
+        /Choose Pomodoro or Adaptive sessions, or use Stopwatch as a standalone timer/i,
       ),
     ).toBeInTheDocument();
   });
@@ -146,6 +147,19 @@ describe("TimerSettings", () => {
     expect(screen.getByText("Focus")).toBeInTheDocument();
     expect(screen.getByText("Short Break")).toBeInTheDocument();
     expect(screen.getByText("Long Break")).toBeInTheDocument();
+  });
+
+  it("AC-1 offers Stopwatch as a labeled timer mode option", async () => {
+    const user = userEvent.setup();
+    render(<TimerSettings />);
+
+    const modeSelect = screen.getByRole("combobox", { name: "Timer mode" });
+    expect(modeSelect).toHaveValue("pomodoro");
+    expect(screen.getByRole("option", { name: "Stopwatch" })).toBeVisible();
+
+    await user.selectOptions(modeSelect, "stopwatch");
+
+    expect(mockSetDraftTimerMode).toHaveBeenCalledWith("stopwatch");
   });
 
   it("keeps timer card content aligned to the top", () => {

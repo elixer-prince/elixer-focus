@@ -218,6 +218,15 @@ class SyncController extends Controller
             'activeTimer.*.timerRunId' => ['nullable', 'uuid'],
             'activeTimer.*.activeRunDurationSeconds' => ['nullable', 'integer', 'min:0'],
             'activeTimer.*.adaptiveBreakOverrideSeconds' => ['nullable', 'integer', 'min:0'],
+            'activeTimer.*.stopwatchState' => [
+                'sometimes', 'nullable',
+                'array:status,elapsedMilliseconds,segmentStartedAt,resumeOnModeReturn,resumeCountdownOnReturn',
+            ],
+            'activeTimer.*.stopwatchState.status' => ['sometimes', 'string', 'in:idle,running,paused,stopped'],
+            'activeTimer.*.stopwatchState.elapsedMilliseconds' => ['sometimes', 'integer', 'min:0'],
+            'activeTimer.*.stopwatchState.segmentStartedAt' => ['sometimes', 'nullable', 'date'],
+            'activeTimer.*.stopwatchState.resumeOnModeReturn' => ['sometimes', 'boolean'],
+            'activeTimer.*.stopwatchState.resumeCountdownOnReturn' => ['sometimes', 'boolean'],
             'activeTimer.*.transitionId' => ['required', 'uuid'],
             'activeTimer.*.createdAt' => ['required', 'date'],
             'activeTimer.*.updatedAt' => ['required', 'date'],
@@ -227,6 +236,58 @@ class SyncController extends Controller
             foreach ($payload['activeTimer'] as $index => $timer) {
                 if (! is_array($timer)) {
                     continue;
+                }
+
+                $stopwatch = $timer['stopwatchState'] ?? null;
+                if (is_array($stopwatch)) {
+                    foreach ([
+                        'status',
+                        'elapsedMilliseconds',
+                        'segmentStartedAt',
+                        'resumeOnModeReturn',
+                        'resumeCountdownOnReturn',
+                    ] as $field) {
+                        if (! array_key_exists($field, $stopwatch)) {
+                            $validator->errors()->add(
+                                "activeTimer.$index.stopwatchState.$field",
+                                'This field is required when stopwatch state is present.',
+                            );
+                        }
+                    }
+
+                    $stopwatchStatus = $stopwatch['status'] ?? null;
+                    $hasStopwatchSegment = ($stopwatch['segmentStartedAt'] ?? null) !== null;
+                    if ($stopwatchStatus === 'running' && ! $hasStopwatchSegment) {
+                        $validator->errors()->add(
+                            "activeTimer.$index.stopwatchState.segmentStartedAt",
+                            'A running stopwatch requires a segment start time.',
+                        );
+                    } elseif ($stopwatchStatus !== null && $stopwatchStatus !== 'running' && $hasStopwatchSegment) {
+                        $validator->errors()->add(
+                            "activeTimer.$index.stopwatchState.segmentStartedAt",
+                            'A non-running stopwatch cannot have a segment start time.',
+                        );
+                    }
+
+                    if (
+                        $stopwatchStatus === 'idle' &&
+                        ($stopwatch['elapsedMilliseconds'] ?? 0) !== 0
+                    ) {
+                        $validator->errors()->add(
+                            "activeTimer.$index.stopwatchState.elapsedMilliseconds",
+                            'An idle stopwatch must have zero elapsed time.',
+                        );
+                    }
+
+                    if (
+                        ($stopwatch['resumeOnModeReturn'] ?? false) &&
+                        $stopwatchStatus !== 'paused'
+                    ) {
+                        $validator->errors()->add(
+                            "activeTimer.$index.stopwatchState.resumeOnModeReturn",
+                            'A stopwatch can resume on mode return only when paused.',
+                        );
+                    }
                 }
 
                 $status = $timer['status'] ?? null;
