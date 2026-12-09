@@ -1347,6 +1347,72 @@ describe("timer coordinator", () => {
     );
   });
 
+  it("moves an idle long break to focus when switching to adaptive mode", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useSessionStore.setState({
+      timerMode: "pomodoro",
+      currentSessionType: "Long Break",
+    });
+    useCountdownTimerStore.setState({
+      startTimeInMinutes: 15,
+      remainingTimeInSeconds: 900,
+    });
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "adaptive" });
+
+    expect(useSessionStore.getState().currentSessionType).toBe("Focus");
+    expect(useCountdownTimerStore.getState().startTimeInMinutes).toBe(25);
+    expect(useCountdownTimerStore.getState().remainingTimeInSeconds).toBe(1500);
+  });
+
+  it("clears a leftover long break when returning from stopwatch to adaptive", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useSessionStore.setState({
+      timerMode: "stopwatch",
+      currentSessionType: "Long Break",
+    });
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "adaptive" });
+
+    expect(useSessionStore.getState().currentSessionType).toBe("Focus");
+  });
+
+  it("keeps a running long break on mode switch and advances it to focus", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    useSessionStore.setState({
+      timerMode: "pomodoro",
+      currentSessionType: "Long Break",
+    });
+    useCountdownTimerStore.setState({
+      timerRunId: "long-break-run",
+      activeRunDurationInSeconds: 900,
+      timerRunning: true,
+      timerPaused: false,
+    });
+    saveToLocalStorage("timerEndTime", Date.now() + 60_000);
+    stopCoordinator = startTimerCoordinator();
+
+    dispatchTimerCommand({ type: "set-timer-mode", mode: "adaptive" });
+    expect(useSessionStore.getState().currentSessionType).toBe("Long Break");
+
+    dispatchTimerCommand({ type: "skip" });
+    expect(useSessionStore.getState().currentSessionType).toBe("Focus");
+  });
+
   it("adaptive Focus overrun resolution sets a proportional Short Break from max plus overrun", () => {
     vi.stubGlobal("BroadcastChannel", undefined);
     Object.defineProperty(navigator, "locks", {

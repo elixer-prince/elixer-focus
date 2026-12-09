@@ -1,17 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
-  autoSwitchSessionType: vi.fn(),
   dispatchTimerCommand: vi.fn(),
   playSound: vi.fn(),
   confirm: vi.fn(),
   resetTimerSoundEffectRef: { current: "reset-sound" as string | null },
-}));
-
-vi.mock("@/features/countdown-timer/hooks/useSessionSwitch", () => ({
-  default: () => ({
-    autoSwitchSessionType: mocks.autoSwitchSessionType,
-  }),
 }));
 
 vi.mock("@/features/countdown-timer/stores/session-history-store", () => ({

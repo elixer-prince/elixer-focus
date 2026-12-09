@@ -7,7 +7,6 @@ const mocks = vi.hoisted(() => ({
     current: null as ReturnType<typeof setInterval> | null,
   },
   hasPlayedEndBeepRef: { current: false },
-  autoSwitchSessionType: vi.fn(),
   startEndTicking: vi.fn(),
   stopEndTicking: vi.fn(),
   timerMode: "pomodoro",
@@ -32,12 +31,6 @@ const mocks = vi.hoisted(() => ({
   dispatchTimerCommand: vi.fn(),
   clearIntervalIfItExists: vi.fn(),
   playSound: vi.fn(),
-}));
-
-vi.mock("@/features/countdown-timer/hooks/useSessionSwitch", () => ({
-  default: () => ({
-    autoSwitchSessionType: mocks.autoSwitchSessionType,
-  }),
 }));
 
 vi.mock("@/features/countdown-timer/hooks/useEndTicking", () => ({

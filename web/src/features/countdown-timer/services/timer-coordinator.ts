@@ -255,6 +255,7 @@ const advanceSession = (
   if (session.timerMode === "adaptive") {
     switch (session.currentSessionType) {
       case "Short Break":
+      case "Long Break":
         nextSession = "Focus";
         break;
       default:
@@ -459,6 +460,27 @@ const resumeCountdownAfterStopwatch = (now: number) => {
   return true;
 };
 
+const reconcileSessionTypeForMode = (
+  mode: TimerMode,
+  now: number,
+  transitionId: string,
+) => {
+  const session = useSessionStore.getState();
+  const timer = useCountdownTimerStore.getState();
+  // Adaptive has no Long Break session. An idle leftover Long Break becomes
+  // Focus; a running or paused one is left alone and advanceSession moves
+  // the timer to Focus when it ends.
+  if (
+    mode !== "adaptive" ||
+    session.currentSessionType !== "Long Break" ||
+    timer.timerRunId !== null
+  ) {
+    return;
+  }
+  session.setCurrentSessionType("Focus");
+  resetTimerForSession("Focus", now, false, transitionId);
+};
+
 const setTimerMode = (mode: TimerMode, now: number, transitionId: string) => {
   const session = useSessionStore.getState();
   const previousMode = session.timerMode;
@@ -507,6 +529,7 @@ const setTimerMode = (mode: TimerMode, now: number, transitionId: string) => {
       resumeCountdownOnReturn: false,
     });
     session.setTimerMode(mode);
+    reconcileSessionTypeForMode(mode, now, transitionId);
     const countdownResumed = resumeCountdown
       ? resumeCountdownAfterStopwatch(now)
       : false;
@@ -521,6 +544,7 @@ const setTimerMode = (mode: TimerMode, now: number, transitionId: string) => {
   }
 
   session.setTimerMode(mode);
+  reconcileSessionTypeForMode(mode, now, transitionId);
 };
 
 const applyCommand = (command: TimerCoordinatorCommand) => {
