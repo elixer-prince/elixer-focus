@@ -3,6 +3,7 @@ import {
   dispatchTimerCommand,
   getTimerCoordinatorStatus,
   restoreActiveTimerSnapshot,
+  subscribeToIdleReminder,
   startTimerCoordinator,
 } from "@/features/countdown-timer/services/timer-coordinator";
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/features/countdown-timer/stores/countdown-store";
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
 import { useSessionStore } from "@/features/countdown-timer/stores/session-store";
+import { useSleepScheduleStore } from "@/features/sleep-schedule/stores/sleep-schedule-store";
 import type { ActiveTimerSnapshot } from "@/features/countdown-timer/types/active-timer";
 import { useJournalStore } from "@/features/journal/stores/journal-store";
 import {
@@ -86,18 +88,76 @@ const setInitialStoreState = () => {
     attributeSessionOverrun: true,
     timerMode: "pomodoro",
     adaptiveBreakRatio: 1 / 3,
+    idleReminderDelay: 15,
   });
   useSessionHistoryStore.setState({
     sessions: [],
     lastCompletedSession: null,
     trackedIntervals: [],
     reflectionDraft: "",
+    idleReminderProgress: {},
   });
   useJournalStore.setState({ entries: [], notes: [] });
+  useSleepScheduleStore.setState({
+    settings: {
+      wakeTime: null,
+      targetSleepDurationMinutes: 480,
+      bedTimeOverride: null,
+    },
+    actualRecords: [],
+    recoveryEntries: [],
+  });
 };
 
 describe("timer coordinator", () => {
   let stopCoordinator: (() => void) | undefined;
+  let unsubscribeIdleReminder: (() => void) | undefined;
+
+  const startSupportedCoordinator = async () => {
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: (_name: string, callback: () => Promise<void>) => callback(),
+      },
+    });
+    stopCoordinator = startTimerCoordinator();
+    await waitFor(() => expect(getTimerCoordinatorStatus().ready).toBe(true));
+  };
+
+  const startFallbackCoordinator = () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+    stopCoordinator = startTimerCoordinator();
+  };
+
+  const startIdleReminderInterval = (startedAt: number) => {
+    useSessionHistoryStore
+      .getState()
+      .startIdleInterval(startedAt, `idle-reminder:${startedAt}`);
+    return useSessionHistoryStore
+      .getState()
+      .trackedIntervals.find(
+        (interval) => interval.kind === "idle" && interval.endedAt === null,
+      )!.id;
+  };
+
+  const reportIdleReminderTime = (
+    intervalId: string,
+    tabId: string,
+    fromAt: number,
+    toAt: number,
+  ) =>
+    dispatchTimerCommand({
+      type: "report-idle-reminder-time",
+      intervalId,
+      tabId,
+      fromAt,
+      toAt,
+    });
 
   beforeEach(() => {
     localStorage.clear();
@@ -106,6 +166,8 @@ describe("timer coordinator", () => {
   });
 
   afterEach(() => {
+    unsubscribeIdleReminder?.();
+    unsubscribeIdleReminder = undefined;
     stopCoordinator?.();
     stopCoordinator = undefined;
     vi.unstubAllGlobals();
@@ -674,6 +736,49 @@ describe("timer coordinator", () => {
         (message) => (message as { type?: string }).type === "state",
       ),
     ).toHaveLength(3);
+  });
+
+  it("applies and persists idle reminder delay commands for other tabs", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: (_name: string, callback: () => Promise<void>) => callback(),
+      },
+    });
+    stopCoordinator = startTimerCoordinator();
+    await waitFor(() => expect(getTimerCoordinatorStatus().ready).toBe(true));
+
+    channels[0].onmessage?.({
+      data: {
+        type: "command",
+        command: { type: "set-idle-reminder-delay", delay: 25 },
+      },
+    } as MessageEvent);
+    await waitFor(() =>
+      expect(useSessionStore.getState().idleReminderDelay).toBe(25),
+    );
+
+    expect(
+      JSON.parse(localStorage.getItem("session-storage") ?? "{}").state
+        .idleReminderDelay,
+    ).toBe(25);
+
+    channels[0].onmessage?.({
+      data: {
+        type: "command",
+        command: { type: "set-idle-reminder-delay", delay: 12 },
+      },
+    } as MessageEvent);
+    await waitFor(() =>
+      expect(
+        channels[0].messages.filter(
+          (message) => (message as { type?: string }).type === "state",
+        ),
+      ).toHaveLength(3),
+    );
+
+    expect(useSessionStore.getState().idleReminderDelay).toBe(25);
   });
 
   it("schedules a long break when a completed focus session reaches the limit", () => {
@@ -1471,5 +1576,273 @@ describe("timer coordinator", () => {
     expect(useCountdownTimerStore.getState().remainingTimeInSeconds).toBe(700);
     expect(useSessionStore.getState().currentSessionType).toBe("Short Break");
     expect(useSessionHistoryStore.getState().lastCompletedSession).toBeNull();
+  });
+
+  it("counts visible time with no sleep plan and triggers once per idle interval", () => {
+    const now = Date.now();
+    useSessionStore.setState({ idleReminderDelay: 5 });
+    const intervalId = startIdleReminderInterval(now - 5 * 60_000);
+    startFallbackCoordinator();
+    const listener = vi.fn();
+    unsubscribeIdleReminder = subscribeToIdleReminder(listener);
+
+    reportIdleReminderTime(intervalId, "visible-tab", now - 5 * 60_000, now);
+    reportIdleReminderTime(intervalId, "visible-tab", now - 1_000, now);
+
+    expect(
+      useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+    ).toMatchObject({
+      accumulatedAwakeMilliseconds: 5 * 60_000,
+      reminded: true,
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith({
+      intervalId,
+      targetTabId: "visible-tab",
+    });
+  });
+
+  it("reminds during idle time after a session reflection is resolved", () => {
+    const startedAt = Date.now() - 5 * 60_000;
+    useSessionStore.setState({ idleReminderDelay: 5 });
+    useSessionHistoryStore
+      .getState()
+      .completeSession("Focus", 1_500, startedAt, "resolved-session", false);
+    useSessionHistoryStore
+      .getState()
+      .resolvePendingSession("resolved-session", startedAt + 1_000);
+    const intervalId = useSessionHistoryStore
+      .getState()
+      .trackedIntervals.find(
+        (interval) => interval.kind === "idle" && interval.endedAt === null,
+      )!.id;
+    startFallbackCoordinator();
+    const listener = vi.fn();
+    unsubscribeIdleReminder = subscribeToIdleReminder(listener);
+
+    reportIdleReminderTime(intervalId, "visible-tab", startedAt, Date.now());
+
+    expect(listener).toHaveBeenCalledWith({
+      intervalId,
+      targetTabId: "visible-tab",
+    });
+  });
+
+  it("pauses progress during planned sleep and resumes after wake", () => {
+    const sleepSettings = {
+      wakeTime: "07:00",
+      targetSleepDurationMinutes: 480,
+      bedTimeOverride: null,
+    };
+    useSleepScheduleStore.setState({ settings: sleepSettings });
+    useSessionStore.setState({ idleReminderDelay: 10 });
+    const startedAt = new Date(2026, 10, 25, 22, 55).getTime();
+    const bedAt = new Date(2026, 10, 25, 23, 10).getTime();
+    const wokeAt = new Date(2026, 10, 26, 7, 5).getTime();
+    const intervalId = startIdleReminderInterval(startedAt);
+    startFallbackCoordinator();
+    const listener = vi.fn();
+    unsubscribeIdleReminder = subscribeToIdleReminder(listener);
+
+    reportIdleReminderTime(intervalId, "visible-tab", startedAt, bedAt);
+
+    expect(
+      useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+    ).toMatchObject({
+      accumulatedAwakeMilliseconds: 5 * 60_000,
+      reminded: false,
+    });
+    expect(listener).not.toHaveBeenCalled();
+
+    reportIdleReminderTime(intervalId, "visible-tab", bedAt, wokeAt);
+
+    expect(
+      useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+    ).toMatchObject({
+      accumulatedAwakeMilliseconds: 10 * 60_000,
+      reminded: true,
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["running countdown", "running stopwatch", "pending reflection"])(
+    "does not count time during a %s",
+    (ineligibleState) => {
+      const now = Date.now();
+      const startedAt = now - 5 * 60_000;
+      useSessionStore.setState({ idleReminderDelay: 5 });
+      const intervalId = startIdleReminderInterval(startedAt);
+      startFallbackCoordinator();
+
+      if (ineligibleState === "running countdown") {
+        useCountdownTimerStore.setState({
+          timerRunning: true,
+          timerPaused: false,
+        });
+      } else if (ineligibleState === "running stopwatch") {
+        useCountdownTimerStore.setState({
+          stopwatchState: {
+            ...createIdleStopwatchState(),
+            status: "running",
+          },
+        });
+      } else {
+        useSessionHistoryStore.setState({
+          lastCompletedSession: {
+            id: "pending-reflection",
+            sessionType: "Focus",
+            durationInSeconds: 1_500,
+            completedAt: startedAt,
+            createdAt: startedAt,
+            updatedAt: startedAt,
+          },
+        });
+      }
+
+      reportIdleReminderTime(intervalId, "visible-tab", startedAt, now);
+
+      expect(
+        useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+      ).toMatchObject({
+        accumulatedAwakeMilliseconds: 0,
+        reminded: false,
+      });
+    },
+  );
+
+  it("counts time while a countdown timer is manually paused", () => {
+    const now = Date.now();
+    const startedAt = now - 5 * 60_000;
+    useSessionStore.setState({ idleReminderDelay: 5 });
+    const intervalId = startIdleReminderInterval(startedAt);
+    startFallbackCoordinator();
+    useCountdownTimerStore.setState({
+      timerRunning: true,
+      timerPaused: true,
+    });
+    const listener = vi.fn();
+    unsubscribeIdleReminder = subscribeToIdleReminder(listener);
+
+    reportIdleReminderTime(intervalId, "visible-tab", startedAt, now);
+
+    expect(
+      useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+    ).toMatchObject({
+      accumulatedAwakeMilliseconds: 5 * 60_000,
+      reminded: true,
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("deduplicates overlapping visible reports from multiple tabs", async () => {
+    const startedAt = Date.now() - 10 * 60_000;
+    useSessionStore.setState({ idleReminderDelay: 10 });
+    const intervalId = startIdleReminderInterval(startedAt);
+    await startSupportedCoordinator();
+    const listener = vi.fn();
+    unsubscribeIdleReminder = subscribeToIdleReminder(listener);
+    const stateMessageCount = channels[0].messages.filter(
+      (message) => (message as { type?: string }).type === "state",
+    ).length;
+    const sendFromTab = (tabId: string, fromAt: number, toAt: number) =>
+      channels[0].onmessage?.({
+        data: {
+          type: "command",
+          command: {
+            type: "report-idle-reminder-time",
+            intervalId,
+            tabId,
+            fromAt,
+            toAt,
+          },
+        },
+      } as MessageEvent);
+
+    sendFromTab("first-tab", startedAt, startedAt + 5 * 60_000);
+    await waitFor(() =>
+      expect(
+        useSessionHistoryStore.getState().idleReminderProgress[intervalId]
+          ?.accumulatedAwakeMilliseconds,
+      ).toBe(5 * 60_000),
+    );
+    sendFromTab("second-tab", startedAt + 2 * 60_000, startedAt + 7 * 60_000);
+    await waitFor(() =>
+      expect(
+        useSessionHistoryStore.getState().idleReminderProgress[intervalId]
+          ?.accumulatedAwakeMilliseconds,
+      ).toBe(7 * 60_000),
+    );
+    expect(listener).not.toHaveBeenCalled();
+    sendFromTab("second-tab", startedAt + 7 * 60_000, startedAt + 10 * 60_000);
+
+    await waitFor(() => expect(listener).toHaveBeenCalledTimes(1));
+
+    expect(listener).toHaveBeenCalledWith({
+      intervalId,
+      targetTabId: "second-tab",
+    });
+    expect(
+      channels[0].messages.filter(
+        (message) => (message as { type?: string }).type === "state",
+      ),
+    ).toHaveLength(stateMessageCount);
+    expect(
+      channels[0].messages.filter(
+        (message) => (message as { type?: string }).type === "idle-reminder",
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("restores progress after coordinator handoff and triggers only once", async () => {
+    const startedAt = Date.now() - 10 * 60_000;
+    useSessionStore.setState({ idleReminderDelay: 10 });
+    const intervalId = startIdleReminderInterval(startedAt);
+    await startSupportedCoordinator();
+    reportIdleReminderTime(
+      intervalId,
+      "first-tab",
+      startedAt,
+      startedAt + 5 * 60_000,
+    );
+    await waitFor(() =>
+      expect(
+        useSessionHistoryStore.getState().idleReminderProgress[intervalId]
+          ?.accumulatedAwakeMilliseconds,
+      ).toBe(5 * 60_000),
+    );
+    const persistedHistory = localStorage.getItem("session-history-storage");
+
+    stopCoordinator?.();
+    stopCoordinator = undefined;
+    useSessionHistoryStore.setState({ idleReminderProgress: {} });
+    if (persistedHistory) {
+      localStorage.setItem("session-history-storage", persistedHistory);
+    }
+    await startSupportedCoordinator();
+    const listener = vi.fn();
+    unsubscribeIdleReminder = subscribeToIdleReminder(listener);
+
+    reportIdleReminderTime(
+      intervalId,
+      "second-tab",
+      startedAt + 5 * 60_000,
+      startedAt + 10 * 60_000,
+    );
+    await waitFor(() => expect(listener).toHaveBeenCalledTimes(1));
+
+    expect(
+      useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+    ).toMatchObject({
+      accumulatedAwakeMilliseconds: 10 * 60_000,
+      reminded: true,
+    });
+    reportIdleReminderTime(
+      intervalId,
+      "second-tab",
+      startedAt + 10 * 60_000,
+      startedAt + 11 * 60_000,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

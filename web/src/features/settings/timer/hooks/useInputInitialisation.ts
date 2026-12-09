@@ -2,6 +2,7 @@ import { useTimerSettingsContext } from "@/features/settings/timer/hooks/useTime
 import {
   useAdaptiveBreakRatio,
   useFocusDuration,
+  useIdleReminderDelay,
   useLongBreakDuration,
   useSessionCountLimit,
   useShortBreakDuration,
@@ -16,6 +17,7 @@ const useInputInitialisation = () => {
   const longBreakDuration = useLongBreakDuration();
   const timerMode = useTimerMode();
   const adaptiveBreakRatio = useAdaptiveBreakRatio();
+  const idleReminderDelay = useIdleReminderDelay();
 
   const {
     setDraftFocus,
@@ -24,6 +26,7 @@ const useInputInitialisation = () => {
     setDraftLongBreak,
     setDraftTimerMode,
     setDraftAdaptiveBreakRatio,
+    setDraftIdleReminderDelay,
   } = useTimerSettingsContext();
 
   useEffect(() => {
@@ -49,6 +52,10 @@ const useInputInitialisation = () => {
   useEffect(() => {
     setDraftAdaptiveBreakRatio(adaptiveBreakRatio.toString());
   }, [adaptiveBreakRatio, setDraftAdaptiveBreakRatio]);
+
+  useEffect(() => {
+    setDraftIdleReminderDelay(idleReminderDelay.toString());
+  }, [idleReminderDelay, setDraftIdleReminderDelay]);
 };
 
 export default useInputInitialisation;

@@ -40,6 +40,7 @@ const useHandleSave = () => {
     draftLongBreak,
     draftTimerMode,
     draftAdaptiveBreakRatio,
+    draftIdleReminderDelay,
     setDraftFocus,
     setDraftShortBreak,
     setDraftLongBreak,
@@ -49,6 +50,7 @@ const useHandleSave = () => {
     validateAndSet,
     validateSessionCountLimit,
     validateAdaptiveBreakRatio,
+    validateIdleReminderDelay,
   } = useValidation();
 
   const setAdaptiveBreakRatio = useSetAdaptiveBreakRatio();
@@ -66,6 +68,7 @@ const useHandleSave = () => {
     const longBreakNum = validateAndSet(draftLongBreak, setDraftLongBreak, 5);
     const sessionCountLimit = validateSessionCountLimit(draftSessionCountLimit);
     const ratioNum = validateAdaptiveBreakRatio(draftAdaptiveBreakRatio);
+    const idleReminderDelay = validateIdleReminderDelay(draftIdleReminderDelay);
     const isValidMode = ["pomodoro", "adaptive", "stopwatch"].includes(
       draftTimerMode,
     );
@@ -100,12 +103,25 @@ const useHandleSave = () => {
       hasError = true;
     }
 
+    if (idleReminderDelay === null) {
+      toast.error(
+        "Idle reminder delay must be 5 to 60 minutes in 5 minute steps",
+      );
+      hasError = true;
+    }
+
     if (!isValidMode) {
       toast.error("Timer mode must be Pomodoro, Adaptive, or Stopwatch");
       hasError = true;
     }
 
-    if (hasError || sessionCountLimit === null || ratioNum === null) return;
+    if (
+      hasError ||
+      sessionCountLimit === null ||
+      ratioNum === null ||
+      idleReminderDelay === null
+    )
+      return;
 
     // All valid - update session stores (persist middleware handles localStorage)
     setFocusDuration(focusNum!);
@@ -123,6 +139,10 @@ const useHandleSave = () => {
     dispatchTimerCommand({
       type: "set-adaptive-break-ratio",
       ratio: ratioNum,
+    });
+    dispatchTimerCommand({
+      type: "set-idle-reminder-delay",
+      delay: idleReminderDelay,
     });
 
     // AUTO-UPDATE TIMER if it's not running
@@ -151,6 +171,7 @@ const useHandleSave = () => {
   }, [
     currentSessionType,
     draftAdaptiveBreakRatio,
+    draftIdleReminderDelay,
     draftFocus,
     draftSessionCountLimit,
     draftShortBreak,
@@ -163,6 +184,7 @@ const useHandleSave = () => {
     validateAndSet,
     validateSessionCountLimit,
     validateAdaptiveBreakRatio,
+    validateIdleReminderDelay,
     setFocusDuration,
     setShortBreakDuration,
     setLongBreakDuration,

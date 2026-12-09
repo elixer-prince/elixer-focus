@@ -2,6 +2,8 @@ import { useTimerSettingsContext } from "@/features/settings/timer/hooks/useTime
 import {
   useAdaptiveBreakRatio,
   useFocusDuration,
+  isValidIdleReminderDelay,
+  useIdleReminderDelay,
   useLongBreakDuration,
   useSessionCountLimit,
   useShortBreakDuration,
@@ -17,6 +19,7 @@ const useValidation = () => {
   const longBreakDuration = useLongBreakDuration();
   const timerMode = useTimerMode();
   const adaptiveBreakRatio = useAdaptiveBreakRatio();
+  const idleReminderDelay = useIdleReminderDelay();
 
   const {
     draftFocus,
@@ -25,7 +28,18 @@ const useValidation = () => {
     draftLongBreak,
     draftTimerMode,
     draftAdaptiveBreakRatio,
+    draftIdleReminderDelay,
   } = useTimerSettingsContext();
+
+  const validateIdleReminderDelay = useCallback((value: string) => {
+    if (value.trim() === "") return null;
+
+    const numValue = Number(value);
+    return isValidIdleReminderDelay(numValue) ? numValue : null;
+  }, []);
+
+  const isIdleReminderDelayInvalid =
+    validateIdleReminderDelay(draftIdleReminderDelay) === null;
 
   const validateSessionCountLimit = useCallback(
     (value: string): number | null => {
@@ -67,7 +81,8 @@ const useValidation = () => {
     draftShortBreak !== shortBreakDuration.toString() ||
     draftLongBreak !== longBreakDuration.toString() ||
     draftTimerMode !== timerMode ||
-    draftAdaptiveBreakRatio !== adaptiveBreakRatio.toString();
+    draftAdaptiveBreakRatio !== adaptiveBreakRatio.toString() ||
+    draftIdleReminderDelay !== idleReminderDelay.toString();
 
   // Validation function
   const validateAndSet = useCallback(
@@ -113,9 +128,11 @@ const useValidation = () => {
     hasUnsavedChanges,
     isSessionCountLimitInvalid,
     isAdaptiveBreakRatioInvalid,
+    isIdleReminderDelayInvalid,
     validateAndSet,
     validateSessionCountLimit,
     validateAdaptiveBreakRatio,
+    validateIdleReminderDelay,
   };
 };
 

@@ -5,6 +5,7 @@ import { vi } from "vitest";
 const mockSetDraftFocus = vi.fn();
 const mockSetDraftShortBreak = vi.fn();
 const mockSetDraftLongBreak = vi.fn();
+const mockSetDraftIdleReminderDelay = vi.fn();
 const mockSetAdaptiveBreakRatio = vi.fn();
 
 const mockContext = {
@@ -14,10 +15,12 @@ const mockContext = {
   draftLongBreak: "20",
   draftTimerMode: "pomodoro" as string,
   draftAdaptiveBreakRatio: "0.3333333333333333",
+  draftIdleReminderDelay: "15",
   setDraftFocus: mockSetDraftFocus,
   setDraftSessionCountLimit: vi.fn(),
   setDraftShortBreak: mockSetDraftShortBreak,
   setDraftLongBreak: mockSetDraftLongBreak,
+  setDraftIdleReminderDelay: mockSetDraftIdleReminderDelay,
 };
 
 const { mockDispatchTimerCommand } = vi.hoisted(() => ({
@@ -103,6 +106,15 @@ vi.mock("@/features/settings/timer/hooks/useValidation", () => ({
       return num;
     },
     validateAdaptiveBreakRatio: () => 0.3,
+    validateIdleReminderDelay: (value: string) => {
+      const delay = Number(value);
+      return Number.isInteger(delay) &&
+        delay >= 5 &&
+        delay <= 60 &&
+        delay % 5 === 0
+        ? delay
+        : null;
+    },
   }),
 }));
 
@@ -125,6 +137,7 @@ describe("useHandleSave", () => {
     mockContext.draftShortBreak = "8";
     mockContext.draftLongBreak = "20";
     mockContext.draftTimerMode = "pomodoro";
+    mockContext.draftIdleReminderDelay = "15";
   });
 
   it("should save valid durations to session stores", () => {
@@ -150,6 +163,37 @@ describe("useHandleSave", () => {
       type: "set-session-count-limit",
       limit: 4,
     });
+  });
+
+  it("saves the idle reminder delay through the timer coordinator", () => {
+    mockContext.draftIdleReminderDelay = "25";
+
+    const { result } = renderHook(() => useHandleSave());
+
+    act(() => {
+      result.current.handleSave();
+    });
+
+    expect(mockDispatchTimerCommand).toHaveBeenCalledWith({
+      type: "set-idle-reminder-delay",
+      delay: 25,
+    });
+  });
+
+  it("blocks saving when the idle reminder delay is invalid", () => {
+    mockContext.draftIdleReminderDelay = "12";
+
+    const { result } = renderHook(() => useHandleSave());
+
+    act(() => {
+      result.current.handleSave();
+    });
+
+    expect(mockSetFocusDuration).not.toHaveBeenCalled();
+    expect(mockDispatchTimerCommand).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(
+      "Idle reminder delay must be 5 to 60 minutes in 5 minute steps",
+    );
   });
 
   it("should block all settings from saving when the session count is invalid", () => {

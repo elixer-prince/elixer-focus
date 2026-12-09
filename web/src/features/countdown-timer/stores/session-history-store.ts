@@ -28,6 +28,13 @@ type SessionHistoryState = {
   lastCompletedSession: CompletedSession | null;
   trackedIntervals: TrackedInterval[];
   reflectionDraft: string;
+  idleReminderProgress: Record<string, IdleReminderProgress>;
+};
+
+export type IdleReminderProgress = {
+  accumulatedAwakeMilliseconds: number;
+  accountedThrough: number;
+  reminded: boolean;
 };
 
 type SessionHistoryActions = {
@@ -58,11 +65,24 @@ type SessionHistoryActions = {
     transitionId?: string,
   ) => void;
   setReflectionDraft: (draft: string) => void;
+  setIdleReminderProgress: (
+    intervalId: string,
+    progress: IdleReminderProgress,
+  ) => void;
+  clearIdleReminderProgress: (intervalId: string) => void;
   removeSession: (id: string) => void;
   clearLastCompletedSession: () => void;
 };
 
 export type SessionHistoryStore = SessionHistoryState & SessionHistoryActions;
+
+const clearOpenIdleReminderProgress = (state: SessionHistoryState) => {
+  state.trackedIntervals.forEach((interval) => {
+    if (interval.kind === "idle" && interval.endedAt === null) {
+      delete state.idleReminderProgress[interval.id];
+    }
+  });
+};
 
 export const useSessionHistoryStore = create<SessionHistoryStore>()(
   persist(
@@ -71,6 +91,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
       lastCompletedSession: null,
       trackedIntervals: [],
       reflectionDraft: "",
+      idleReminderProgress: {},
 
       addSession: (sessionType, durationInSeconds) =>
         get().completeSession(
@@ -120,6 +141,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
             return;
           }
 
+          clearOpenIdleReminderProgress(state);
           const intervals = closeOpenTrackedIntervals(
             state.trackedIntervals,
             completedAt,
@@ -140,6 +162,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
           );
           if (timerActive && !state.lastCompletedSession) {
             if (openIntervals.length > 0) {
+              clearOpenIdleReminderProgress(state);
               state.trackedIntervals = closeOpenTrackedIntervals(
                 state.trackedIntervals,
                 at,
@@ -159,6 +182,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
             return;
           }
           if (openIntervals.length > 0) {
+            clearOpenIdleReminderProgress(state);
             state.trackedIntervals = closeOpenTrackedIntervals(
               state.trackedIntervals,
               at,
@@ -200,6 +224,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
             (interval) => interval.endedAt === null,
           );
           if (openInterval?.kind === "idle") {
+            delete state.idleReminderProgress[openInterval.id];
             state.trackedIntervals = closeOpenTrackedIntervals(
               state.trackedIntervals,
               at,
@@ -216,6 +241,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
           ) {
             return;
           }
+          clearOpenIdleReminderProgress(state);
           state.trackedIntervals = closeOpenTrackedIntervals(
             state.trackedIntervals,
             at,
@@ -253,6 +279,16 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
       setReflectionDraft: (draft) =>
         set((state) => {
           if (state.lastCompletedSession) state.reflectionDraft = draft;
+        }),
+
+      setIdleReminderProgress: (intervalId, progress) =>
+        set((state) => {
+          state.idleReminderProgress[intervalId] = progress;
+        }),
+
+      clearIdleReminderProgress: (intervalId) =>
+        set((state) => {
+          delete state.idleReminderProgress[intervalId];
         }),
 
       removeSession: (id) =>
@@ -296,9 +332,10 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
     })),
     createPersistOptions<SessionHistoryStore>({
       name: "session-history-storage",
-      version: 3,
+      version: 4,
       migrate: (state) => {
         const persisted = state as Partial<SessionHistoryStore> | null;
+        if (persisted) persisted.idleReminderProgress ??= {};
         persisted?.sessions?.forEach((session) => {
           session.createdAt ??= session.completedAt;
           session.updatedAt ??= session.completedAt;

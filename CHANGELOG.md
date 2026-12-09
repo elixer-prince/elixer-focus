@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New agent skill: `react-native-testing` for React Native Testing Library conventions
 - New agent skill: `javascript-testing-patterns` for JavaScript testing patterns and best practices
 - Countdown timer: show the estimated end time for running and paused sessions, refreshing the paused estimate as time passes
+- Countdown timer: add a configurable idle reminder, defaulting to 15 minutes (5 to 60 in 5 minute steps), that counts visible awake time, pauses during planned sleep, and shows one in app toast per eligible idle stretch
 - Countdown timer: add a Stopwatch mode that counts up with Start, Pause, Resume, Stop, and Reset, preserves both timers when switching modes, syncs live state across signed in devices, and never creates session history (see spec 0018)
 - Backend authentication API with sign-up, sign-in, token refresh, and email verification (see spec 0002)
 - Brain dump: show saved thought count in section title (see spec 0009)

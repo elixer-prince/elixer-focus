@@ -10,6 +10,7 @@ const resetTrackingStore = () => {
     lastCompletedSession: null,
     trackedIntervals: [],
     reflectionDraft: "",
+    idleReminderProgress: {},
   });
 };
 
@@ -146,5 +147,70 @@ describe("session history tracking", () => {
       endedAt: null,
       sessionId: null,
     });
+  });
+
+  it("persists reminder progress separately and removes it when idle closes", () => {
+    const store = useSessionHistoryStore.getState();
+    store.startIdleInterval(1_000);
+    const interval = useSessionHistoryStore
+      .getState()
+      .trackedIntervals.find((item) => item.endedAt === null)!;
+    const trackedIntervals = useSessionHistoryStore.getState().trackedIntervals;
+    const progress = {
+      accumulatedAwakeMilliseconds: 60_000,
+      accountedThrough: 61_000,
+      reminded: false,
+    };
+
+    store.setIdleReminderProgress(interval.id, progress);
+
+    expect(useSessionHistoryStore.getState().trackedIntervals).toEqual(
+      trackedIntervals,
+    );
+    expect(
+      useSessionHistoryStore.getState().idleReminderProgress[interval.id],
+    ).toEqual(progress);
+    expect(
+      JSON.parse(localStorage.getItem("session-history-storage") ?? "{}").state
+        .idleReminderProgress[interval.id],
+    ).toEqual(progress);
+
+    useSessionHistoryStore.getState().closeIdleInterval(70_000);
+
+    expect(
+      useSessionHistoryStore.getState().idleReminderProgress[interval.id],
+    ).toBeUndefined();
+  });
+
+  it("migrates existing tracked intervals without changing their history", async () => {
+    const interval = {
+      id: "legacy-idle",
+      kind: "idle",
+      startedAt: 1_000,
+      endedAt: null,
+      sessionId: null,
+      userId: null,
+      createdAt: 1_000,
+      updatedAt: 1_000,
+    };
+    localStorage.setItem(
+      "session-history-storage",
+      JSON.stringify({
+        state: {
+          sessions: [],
+          lastCompletedSession: null,
+          trackedIntervals: [interval],
+          reflectionDraft: "",
+        },
+        version: 3,
+      }),
+    );
+
+    await useSessionHistoryStore.persist.rehydrate();
+
+    expect(useSessionHistoryStore.getState().trackedIntervals).toEqual([
+      interval,
+    ]);
+    expect(useSessionHistoryStore.getState().idleReminderProgress).toEqual({});
   });
 });

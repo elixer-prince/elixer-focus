@@ -20,6 +20,7 @@ describe("Session Store", () => {
       useAttributeSessionOverrun,
       useTimerMode,
       useAdaptiveBreakRatio,
+      useIdleReminderDelay,
     } = await loadStore();
 
     expect(renderHook(() => useFocusDuration()).result.current).toBe(25);
@@ -43,6 +44,7 @@ describe("Session Store", () => {
     expect(renderHook(() => useAdaptiveBreakRatio()).result.current).toBe(
       1 / 3,
     );
+    expect(renderHook(() => useIdleReminderDelay()).result.current).toBe(15);
   });
 
   it("should update the session durations", async () => {
@@ -162,7 +164,7 @@ describe("Session Store", () => {
   });
 
   describe("persist configuration", () => {
-    it("should declare version 4 in the persist config", async () => {
+    it("should declare version 5 in the persist config", async () => {
       const { useSetFocusDuration } = await loadStore();
 
       const setFocusDuration = renderHook(() => useSetFocusDuration()).result;
@@ -174,7 +176,7 @@ describe("Session Store", () => {
       const stored = localStorage.getItem("session-storage");
       expect(stored).not.toBeNull();
       const parsed = JSON.parse(stored!);
-      expect(parsed.version).toBe(4);
+      expect(parsed.version).toBe(5);
     });
 
     it("should include the session state in the persisted data", async () => {
@@ -251,6 +253,19 @@ describe("Session Store", () => {
       expect(renderHook(() => useAdaptiveBreakRatio()).result.current).toBe(
         1 / 3,
       );
+    });
+
+    it("defaults the idle reminder delay when migrating version 4 settings", async () => {
+      localStorage.setItem(
+        "session-storage",
+        JSON.stringify({ state: { focusDuration: 30 }, version: 4 }),
+      );
+      vi.resetModules();
+      const { useIdleReminderDelay } = await import(
+        "@/features/countdown-timer/stores/session-store"
+      );
+
+      expect(renderHook(() => useIdleReminderDelay()).result.current).toBe(15);
     });
   });
 });

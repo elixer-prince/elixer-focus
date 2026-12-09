@@ -2,6 +2,7 @@ import { Button, Modal } from "@/components/ui";
 import { dispatchTimerCommand } from "@/features/countdown-timer/services/timer-coordinator";
 import { useAttributeSessionOverrun } from "@/features/countdown-timer/stores/session-store";
 import FocusContainer from "@/features/settings/timer/FocusContainer";
+import IdleReminderContainer from "@/features/settings/timer/IdleReminderContainer";
 import ModeContainer from "@/features/settings/timer/ModeContainer";
 import RatioContainer from "@/features/settings/timer/RatioContainer";
 import useHandleReset from "@/features/settings/timer/hooks/useHandleReset";
@@ -111,6 +112,17 @@ const TimerSettingsContent = () => {
               Sessions before a long break
             </p>
             <SessionCountContainer />
+          </div>
+        </div>
+
+        <div className={"card border-base-300/60 bg-base-200 border shadow-sm"}>
+          <div className={"card-body justify-start p-5"}>
+            <h2 className={"card-title text-base"}>Idle reminder</h2>
+            <p className={"text-base-content/50 mb-2 text-xs"}>
+              Choose how long to spend in the app before a reminder to start a
+              timer.
+            </p>
+            <IdleReminderContainer />
           </div>
         </div>
       </div>
