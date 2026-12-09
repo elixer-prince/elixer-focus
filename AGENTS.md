@@ -185,6 +185,7 @@ Installing skills: always name one skill per command, `npx skills add <owner>/<r
 - [web/src/features/brain-dump/AGENTS.md](web/src/features/brain-dump/AGENTS.md): Brain dump capture, local persistence, search, editing, and cross tab coordination.
 - [web/src/features/music-player/AGENTS.md](web/src/features/music-player/AGENTS.md): Music player store versioning, default song merging, and YouTube autoplay handling.
 - [web/src/features/settings/theme/AGENTS.md](web/src/features/settings/theme/AGENTS.md): Theme settings page, theme registry source, and selection behavior.
+- [web/src/features/settings/time-format/AGENTS.md](web/src/features/settings/time-format/AGENTS.md): Time format preference, persistence, and display behavior.
 - [web/src/features/settings/timer/AGENTS.md](web/src/features/settings/timer/AGENTS.md): Timer settings drafts, validation, coordinator writes, and idle only auto apply.
 - [web/src/features/countdown-timer/AGENTS.md](web/src/features/countdown-timer/AGENTS.md): Countdown timer coordinator, session stores, tab throttling, notifications, and focus ring conventions.
 - [web/src/components/confirm/AGENTS.md](web/src/components/confirm/AGENTS.md): Shared promise based confirmation dialog provider and hook.
