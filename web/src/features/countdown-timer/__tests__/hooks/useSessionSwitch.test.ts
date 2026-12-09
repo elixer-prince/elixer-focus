@@ -52,6 +52,10 @@ vi.mock("@/features/countdown-timer/services/timer-coordinator", () => ({
   dispatchTimerCommand: mocks.dispatchTimerCommand,
 }));
 
+vi.mock("@/components/confirm/useConfirm", () => ({
+  default: () => mocks.confirm,
+}));
+
 vi.mock("@/features/countdown-timer/stores/session-store", () => ({
   useFocusDuration: mocks.useFocusDuration,
   useShortBreakDuration: mocks.useShortBreakDuration,
@@ -73,12 +77,7 @@ describe("useSessionSwitch", () => {
     mocks.useCurrentSessionType.mockReturnValue("Focus");
     mocks.useCurrentSessionCount.mockReturnValue(0);
     mocks.useSessionCountLimit.mockReturnValue(4);
-    globalThis.confirm = mocks.confirm;
-  });
-
-  afterEach(() => {
-    delete (globalThis as unknown as { confirm?: typeof globalThis.confirm })
-      .confirm;
+    mocks.confirm.mockResolvedValue(true);
   });
 
   describe("autoSwitchSessionType", () => {
@@ -193,31 +192,31 @@ describe("useSessionSwitch", () => {
       expect(mocks.confirm).not.toHaveBeenCalled();
     });
 
-    it("should show confirmation dialog when timer is running", () => {
+    it("should show confirmation dialog when timer is running", async () => {
       mocks.useTimerRunning.mockReturnValue(true);
       mocks.useCurrentSessionType.mockReturnValue("Short Break");
-      mocks.confirm.mockReturnValue(true);
 
       const { result } = renderHook(() => useSessionSwitch());
 
-      act(() => {
-        result.current.switchToFocus();
+      await act(async () => {
+        await result.current.switchToFocus();
       });
 
-      expect(mocks.confirm).toHaveBeenCalledWith(
-        "Switching sessions will reset the current timer. Do you want to proceed?",
-      );
+      expect(mocks.confirm).toHaveBeenCalledWith({
+        message:
+          "Switching sessions will reset the current timer. Do you want to proceed?",
+        confirmLabel: "Switch",
+      });
     });
 
-    it("should switch when confirmed while timer is running", () => {
+    it("should switch when confirmed while timer is running", async () => {
       mocks.useTimerRunning.mockReturnValue(true);
       mocks.useCurrentSessionType.mockReturnValue("Short Break");
-      mocks.confirm.mockReturnValue(true);
 
       const { result } = renderHook(() => useSessionSwitch());
 
-      act(() => {
-        result.current.switchToFocus();
+      await act(async () => {
+        await result.current.switchToFocus();
       });
 
       expect(mocks.dispatchTimerCommand).toHaveBeenCalledWith({
@@ -228,15 +227,15 @@ describe("useSessionSwitch", () => {
       expect(mocks.resetPageTitle).toHaveBeenCalled();
     });
 
-    it("should not switch when confirmation is denied", () => {
+    it("should not switch when confirmation is denied", async () => {
       mocks.useTimerRunning.mockReturnValue(true);
       mocks.useCurrentSessionType.mockReturnValue("Short Break");
-      mocks.confirm.mockReturnValue(false);
+      mocks.confirm.mockResolvedValue(false);
 
       const { result } = renderHook(() => useSessionSwitch());
 
-      act(() => {
-        result.current.switchToFocus();
+      await act(async () => {
+        await result.current.switchToFocus();
       });
 
       expect(mocks.dispatchTimerCommand).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import useConfirm from "@/components/confirm/useConfirm";
 import useCountdownContext from "@/features/countdown-timer/hooks/useCountdownContext";
 import { dispatchTimerCommand } from "@/features/countdown-timer/services/timer-coordinator";
 import { useLastCompletedSession } from "@/features/countdown-timer/stores/session-history-store";
@@ -8,12 +9,16 @@ const useSkipCountdown = (): {
 } => {
   const { resetTimerSoundEffectRef } = useCountdownContext();
   const lastCompletedSession = useLastCompletedSession();
+  const confirm = useConfirm();
 
-  const skipCountdown = () => {
-    // TODO: Implement this as an overlay
+  const skipCountdown = async () => {
+    if (lastCompletedSession) return;
+
     if (
-      !lastCompletedSession &&
-      confirm("Are you sure you want to skip the countdown?")
+      await confirm({
+        message: "Are you sure you want to skip the countdown?",
+        confirmLabel: "Skip",
+      })
     ) {
       playSound(resetTimerSoundEffectRef.current);
       dispatchTimerCommand({ type: "skip" });

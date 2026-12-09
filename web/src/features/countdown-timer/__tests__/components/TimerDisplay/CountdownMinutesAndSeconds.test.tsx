@@ -5,6 +5,10 @@ vi.mock("@/features/countdown-timer/hooks/useHandleCountdownState", () => ({
   default: () => ({ isEndingSoon: false }),
 }));
 
+vi.mock("@/components/confirm/useConfirm", () => ({
+  default: () => vi.fn().mockResolvedValue(true),
+}));
+
 import CountdownMinutesAndSeconds from "@/features/countdown-timer/components/TimerDisplay/CountdownMinutesAndSeconds";
 import CountdownDisplay from "@/features/countdown-timer/components/TimerDisplay/Index";
 import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";

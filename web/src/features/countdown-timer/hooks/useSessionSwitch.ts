@@ -1,4 +1,5 @@
 import useCountdownTimerStorage from "@/features/countdown-timer/hooks/useCountdownStorage";
+import useConfirm from "@/components/confirm/useConfirm";
 import { dispatchTimerCommand } from "@/features/countdown-timer/services/timer-coordinator";
 import { useLastCompletedSession } from "@/features/countdown-timer/stores/session-history-store";
 import {
@@ -36,6 +37,7 @@ const useSessionSwitch = () => {
   const timerRunning = useTimerRunning();
   const clearAdaptiveBreakOverride = useClearAdaptiveBreakOverride();
   const { resetTimerStorage } = useCountdownTimerStorage();
+  const confirm = useConfirm();
 
   const confirmationMessage =
     "Switching sessions will reset the current timer. Do you want to proceed?";
@@ -75,7 +77,7 @@ const useSessionSwitch = () => {
     incrementCurrentSessionCount();
   };
 
-  const switchToFocus = () => {
+  const switchToFocus = async () => {
     if (currentSessionType === "Focus" || lastCompletedSession) return;
 
     if (!timerRunning) {
@@ -83,13 +85,18 @@ const useSessionSwitch = () => {
       return resetPageTitle();
     }
 
-    if (confirm(confirmationMessage)) {
+    if (
+      await confirm({
+        message: confirmationMessage,
+        confirmLabel: "Switch",
+      })
+    ) {
       dispatchTimerCommand({ type: "switch-session", sessionType: "Focus" });
       resetPageTitle();
     }
   };
 
-  const switchToShortBreak = () => {
+  const switchToShortBreak = async () => {
     if (currentSessionType === "Short Break" || lastCompletedSession) return;
 
     if (!timerRunning) {
@@ -100,7 +107,12 @@ const useSessionSwitch = () => {
       return resetPageTitle();
     }
 
-    if (confirm(confirmationMessage)) {
+    if (
+      await confirm({
+        message: confirmationMessage,
+        confirmLabel: "Switch",
+      })
+    ) {
       dispatchTimerCommand({
         type: "switch-session",
         sessionType: "Short Break",
@@ -109,7 +121,7 @@ const useSessionSwitch = () => {
     }
   };
 
-  const switchToLongBreak = () => {
+  const switchToLongBreak = async () => {
     if (currentSessionType === "Long Break" || lastCompletedSession) return;
 
     if (!timerRunning) {
@@ -120,7 +132,12 @@ const useSessionSwitch = () => {
       return resetPageTitle();
     }
 
-    if (confirm(confirmationMessage)) {
+    if (
+      await confirm({
+        message: confirmationMessage,
+        confirmLabel: "Switch",
+      })
+    ) {
       dispatchTimerCommand({
         type: "switch-session",
         sessionType: "Long Break",

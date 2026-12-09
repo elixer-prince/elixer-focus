@@ -14,6 +14,10 @@ vi.mock("@/features/countdown-timer/hooks/useStopwatchCommand", () => ({
   default: () => mockDispatchTimerCommand,
 }));
 
+vi.mock("@/components/confirm/useConfirm", () => ({
+  default: () => vi.fn().mockResolvedValue(true),
+}));
+
 import ButtonControls from "@/features/countdown-timer/components/ButtonControls/Index";
 import {
   createIdleStopwatchState,

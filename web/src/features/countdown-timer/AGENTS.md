@@ -28,6 +28,7 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 - `CountdownEndTime` uses the active snapshot's `endsAt` while running. While paused, it estimates the end from `pausedRemainingSeconds` and current time, refreshing each minute. It follows the saved time format and includes the date when the end is on another local day.
 - In adaptive mode the Short Break reads "Derived Break" in user facing text (timer header, session switcher, end modal, notification, reflection modal) via `getSessionTypeLabel()` in `utils/session-label.ts`. The stored session type stays "Short Break" in history, sync, journal stats, and settings.
 - Stopwatch button and ring clicks go through `useStopwatchCommand()` (`hooks/useStopwatchCommand.ts`), which plays the matching click sound before dispatching: on click for start and resume, off click for pause, reset sound for stop and reset. Sounds play only in the tab that received the click, matching the countdown hooks.
+- Progress losing actions confirm through `useConfirm()` (`web/src/components/confirm/`): session switch while the timer runs, skip countdown, reset countdown, session count reset, and stopwatch stop and reset. Never use `window.confirm`.
 
 ## Gotchas
 

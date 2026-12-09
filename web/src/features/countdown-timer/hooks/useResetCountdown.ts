@@ -1,3 +1,4 @@
+import useConfirm from "@/components/confirm/useConfirm";
 import useCountdownContext from "@/features/countdown-timer/hooks/useCountdownContext";
 import { dispatchTimerCommand } from "@/features/countdown-timer/services/timer-coordinator";
 import { useLastCompletedSession } from "@/features/countdown-timer/stores/session-history-store";
@@ -18,6 +19,7 @@ const useResetCountdown = () => {
 
   const timerRunning = useTimerRunning();
   const lastCompletedSession = useLastCompletedSession();
+  const confirm = useConfirm();
 
   const resetCountdown = () => {
     clearIntervalIfItExists(timerIntervalRef);
@@ -30,11 +32,15 @@ const useResetCountdown = () => {
     resetPageTitle();
   };
 
-  const resetCountdownWithSound = () => {
+  const resetCountdownWithSound = async () => {
     if (!timerRunning || lastCompletedSession) return;
 
-    // TODO: Implement this as an overlay
-    if (confirm("Are you sure you want to reset the countdown?")) {
+    if (
+      await confirm({
+        message: "Are you sure you want to reset the countdown?",
+        confirmLabel: "Reset",
+      })
+    ) {
       resetCountdown();
       playSound(resetTimerSoundEffectRef.current);
     }

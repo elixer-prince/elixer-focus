@@ -1,3 +1,4 @@
+import useConfirm from "@/components/confirm/useConfirm";
 import useStopwatchCommand from "@/features/countdown-timer/hooks/useStopwatchCommand";
 import { useStopwatchState } from "@/features/countdown-timer/stores/countdown-store";
 import { MdPause, MdPlayArrow, MdReplay, MdStop } from "react-icons/md";
@@ -5,6 +6,29 @@ import { MdPause, MdPlayArrow, MdReplay, MdStop } from "react-icons/md";
 const StopwatchControls = () => {
   const { status } = useStopwatchState();
   const dispatchStopwatchCommand = useStopwatchCommand();
+  const confirm = useConfirm();
+
+  const stopStopwatch = async () => {
+    if (
+      await confirm({
+        message: "Are you sure you want to stop the stopwatch?",
+        confirmLabel: "Stop",
+      })
+    ) {
+      dispatchStopwatchCommand({ type: "stopwatch-stop" });
+    }
+  };
+
+  const resetStopwatch = async () => {
+    if (
+      await confirm({
+        message: "Are you sure you want to reset the stopwatch?",
+        confirmLabel: "Reset",
+      })
+    ) {
+      dispatchStopwatchCommand({ type: "stopwatch-reset" });
+    }
+  };
 
   return (
     <fieldset className="mb-8 flex justify-center gap-4">
@@ -37,7 +61,7 @@ const StopwatchControls = () => {
             type="button"
             aria-label="Stop stopwatch"
             className="btn btn-soft btn-error"
-            onClick={() => dispatchStopwatchCommand({ type: "stopwatch-stop" })}
+            onClick={stopStopwatch}
           >
             <MdStop aria-hidden="true" size={24} />
             Stop
@@ -61,7 +85,7 @@ const StopwatchControls = () => {
             type="button"
             aria-label="Stop stopwatch"
             className="btn btn-soft btn-error"
-            onClick={() => dispatchStopwatchCommand({ type: "stopwatch-stop" })}
+            onClick={stopStopwatch}
           >
             <MdStop aria-hidden="true" size={24} />
             Stop
@@ -70,9 +94,7 @@ const StopwatchControls = () => {
             type="button"
             aria-label="Reset stopwatch"
             className="btn btn-error btn-soft"
-            onClick={() =>
-              dispatchStopwatchCommand({ type: "stopwatch-reset" })
-            }
+            onClick={resetStopwatch}
           >
             <MdReplay aria-hidden="true" size={24} />
             Reset
@@ -84,7 +106,7 @@ const StopwatchControls = () => {
           type="button"
           aria-label="Reset stopwatch"
           className="btn btn-error btn-soft"
-          onClick={() => dispatchStopwatchCommand({ type: "stopwatch-reset" })}
+          onClick={resetStopwatch}
         >
           <MdReplay aria-hidden="true" size={24} />
           Reset

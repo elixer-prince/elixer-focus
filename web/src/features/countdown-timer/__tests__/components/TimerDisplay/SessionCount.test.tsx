@@ -20,6 +20,10 @@ vi.mock("@/features/countdown-timer/hooks/useHandleCountdownState", () => ({
   default: mocks.useHandleCountdownState,
 }));
 
+vi.mock("@/components/confirm/useConfirm", () => ({
+  default: () => vi.fn().mockResolvedValue(true),
+}));
+
 import SessionCount from "@/features/countdown-timer/components/TimerDisplay/SessionCount";
 
 describe("SessionCount", () => {
