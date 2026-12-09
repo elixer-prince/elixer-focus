@@ -1,17 +1,20 @@
-import { Badge, Input } from "@/components/ui";
+import { Badge, Button, Input } from "@/components/ui";
 import DeleteButton from "@/features/tasks/components/Task/DeleteButton";
-import SubtaskChecklist from "@/features/tasks/components/Task/SubtaskChecklist";
 import {
   formatDueAt,
   formatDueAtForInput,
   parseDueAtInput,
 } from "@/features/tasks/utils/task-due-date";
 import {
+  TASK_CATEGORY_LABELS,
+  TASK_CATEGORY_ORDER,
+} from "@/features/tasks/utils/task-archive";
+import {
   useSubtaskCount,
   useToggleTaskCompletion,
   useUpdateTask,
 } from "@/stores";
-import type { TaskUpdate } from "@/features/tasks/types/task";
+import type { TaskCategory, TaskUpdate } from "@/features/tasks/types/task";
 import { formatRelativeTime } from "@/utils/date";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -43,8 +46,10 @@ interface TaskProps {
   updatedAt: number;
   dueAt?: number;
   isSortingDisabled?: boolean;
-  taskSurface?: "matrix" | "home" | "archive";
+  taskSurface?: "archive" | "drawer";
   completionTransition?: TaskCompletionTransition;
+  onOpenSubtasks?: () => void;
+  onMoveCategory?: (id: string, category: TaskCategory) => void;
 }
 
 const Task = ({
@@ -58,8 +63,10 @@ const Task = ({
   updatedAt,
   dueAt,
   isSortingDisabled = false,
-  taskSurface = "home",
+  taskSurface = "drawer",
   completionTransition,
+  onOpenSubtasks,
+  onMoveCategory,
 }: TaskProps) => {
   const toggleTaskCompletion = useToggleTaskCompletion();
   const updateTask = useUpdateTask();
@@ -283,14 +290,19 @@ const Task = ({
         className={`task bg-base-100 border-primary focus-visible:outline-primary mr-3 flex flex-col gap-2 rounded-md border px-3 py-2 transition-[transform,opacity] duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none ${completionTransition?.status === "exiting" ? "translate-x-8 opacity-0" : ""} ${index === 0 ? "outline-primary outline" : ""} ${isSelected ? "border-primary" : "border-base-content/25"}`.trim()}
       >
         <div className="flex items-center gap-2">
-          <input
-            className="accent-primary-content/25"
-            type="checkbox"
-            checked={isCompleted}
-            onChange={handleCompletionChange}
-            aria-label={`${isCompleted ? "Reopen" : "Complete"} ${title}`}
-            disabled={completionTransition?.status === "pending"}
-          />
+          <label
+            className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center"
+            data-task-click-ignore
+          >
+            <input
+              className="accent-primary-content/25 size-5"
+              type="checkbox"
+              checked={isCompleted}
+              onChange={handleCompletionChange}
+              aria-label={`${isCompleted ? "Reopen" : "Complete"} ${title}`}
+              disabled={completionTransition?.status === "pending"}
+            />
+          </label>
           <input
             ref={titleInputRef}
             type="text"
@@ -367,8 +379,10 @@ const Task = ({
       onKeyDown={handleRowKeyDown}
       className={`task bg-base-100 focus-visible:outline-primary mr-3 flex flex-col gap-2 rounded-md border px-3 py-2 transition-[transform,opacity] duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none ${completionTransition?.status === "exiting" ? "translate-x-8 opacity-0" : ""} ${index === 0 ? "outline-primary outline" : ""} ${isSelected ? "border-primary" : "border-base-content/25"}`.trim()}
     >
-      <div className="flex items-center justify-between gap-1">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-1">
+        <div
+          className={`flex min-w-0 items-center gap-2 ${taskSurface === "drawer" ? "flex-wrap" : ""}`.trim()}
+        >
           <div
             ref={handleRef}
             className="cursor-grab"
@@ -392,31 +406,28 @@ const Task = ({
             </svg>
           </div>
 
-          <input
-            className="accent-primary-content/25"
-            type="checkbox"
-            checked={isCompleted}
-            onChange={handleCompletionChange}
-            aria-label={`${isCompleted ? "Reopen" : "Complete"} ${title}`}
-            disabled={completionTransition?.status === "pending"}
-          />
+          <label
+            className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center"
+            data-task-click-ignore
+          >
+            <input
+              className="accent-primary-content/25 size-5"
+              type="checkbox"
+              checked={isCompleted}
+              onChange={handleCompletionChange}
+              aria-label={`${isCompleted ? "Reopen" : "Complete"} ${title}`}
+              disabled={completionTransition?.status === "pending"}
+            />
+          </label>
 
           <p
-            className={`${taskSurface === "matrix" ? "min-w-0 truncate" : taskSurface === "archive" ? "min-w-0 break-words" : ""} ${isCompleted ? "text-base-content/50 line-through" : ""}`.trim()}
+            className={`min-w-0 break-words ${isCompleted ? "text-base-content/50 line-through" : ""}`.trim()}
           >
             {title}
           </p>
 
           {description && (
-            <p
-              className={
-                taskSurface === "matrix"
-                  ? "truncate text-sm opacity-70"
-                  : taskSurface === "archive"
-                    ? "min-w-0 text-sm break-words opacity-70"
-                    : "text-sm opacity-70"
-              }
-            >
+            <p className="min-w-0 text-sm break-words opacity-70">
               {description}
             </p>
           )}
@@ -450,8 +461,41 @@ const Task = ({
         </div>
       )}
 
-      {taskSurface !== "home" && (
-        <SubtaskChecklist taskId={id} taskTitle={title} />
+      {onOpenSubtasks && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          data-task-click-ignore
+        >
+          <Button
+            type="button"
+            size="xs"
+            color="ghost"
+            className="min-h-11"
+            aria-label={`Open subtasks for ${title}`}
+            onClick={onOpenSubtasks}
+          >
+            Open subtasks
+          </Button>
+          {taskSurface === "drawer" && !isCompleted && onMoveCategory && (
+            <label className="flex items-center gap-2 text-sm">
+              <span className="sr-only">Move {title} to category</span>
+              <select
+                className="select select-bordered select-xs min-h-11 max-w-full"
+                aria-label={`Move ${title} to category`}
+                value={category}
+                onChange={(event) =>
+                  onMoveCategory(id, event.target.value as TaskCategory)
+                }
+              >
+                {TASK_CATEGORY_ORDER.map((taskCategory) => (
+                  <option key={taskCategory} value={taskCategory}>
+                    {TASK_CATEGORY_LABELS[taskCategory]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
       )}
     </li>
   );

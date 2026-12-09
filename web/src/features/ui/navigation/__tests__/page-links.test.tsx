@@ -12,7 +12,6 @@ const expectedLinks = [
   ["Journal", "/my/journal"],
   ["Brain dump", "/my/brain-dump"],
   ["Calendar", "/my/calendar"],
-  ["Tasks", "/my/tasks"],
   ["Profile", "/my/profile"],
 ];
 

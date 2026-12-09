@@ -36,14 +36,7 @@ describe("Column.TaskList", () => {
       },
     ]);
 
-    render(
-      <TaskList
-        columnCategory="uncategorised"
-        inputShown={false}
-        setInputShown={vi.fn()}
-        placeholder="Placeholder task..."
-      />,
-    );
+    render(<TaskList columnCategory="uncategorised" />);
 
     expect(screen.getByRole("list")).toBeInTheDocument();
   });
@@ -51,14 +44,7 @@ describe("Column.TaskList", () => {
   it("should render even when there are no tasks", () => {
     (useTasks as Mock).mockReturnValue([]);
 
-    render(
-      <TaskList
-        columnCategory="uncategorised"
-        inputShown={false}
-        setInputShown={vi.fn()}
-        placeholder="Placeholder task..."
-      />,
-    );
+    render(<TaskList columnCategory="uncategorised" />);
 
     expect(screen.getByRole("list")).toBeInTheDocument();
   });
@@ -79,14 +65,7 @@ describe("Column.TaskList", () => {
       },
     ]);
 
-    render(
-      <TaskList
-        columnCategory="uncategorised"
-        inputShown={false}
-        setInputShown={vi.fn()}
-        placeholder="Placeholder task..."
-      />,
-    );
+    render(<TaskList columnCategory="uncategorised" />);
 
     expect(screen.getAllByRole("listitem").length).toBe(1);
   });
@@ -107,14 +86,7 @@ describe("Column.TaskList", () => {
       },
     ]);
 
-    render(
-      <TaskList
-        columnCategory="uncategorised"
-        inputShown={false}
-        setInputShown={vi.fn()}
-        placeholder=""
-      />,
-    );
+    render(<TaskList columnCategory="uncategorised" />);
 
     expect(screen.getByText("Active task")).toBeInTheDocument();
     expect(screen.queryByText("Completed task")).not.toBeInTheDocument();
@@ -141,9 +113,6 @@ describe("Column.TaskList", () => {
     render(
       <TaskList
         columnCategory="uncategorised"
-        inputShown={false}
-        setInputShown={vi.fn()}
-        placeholder=""
         onTaskExitStart={onTaskExitStart}
       />,
     );
@@ -170,13 +139,7 @@ describe("Column.TaskList", () => {
     const onTaskExitEnd = vi.fn();
 
     render(
-      <TaskList
-        columnCategory="uncategorised"
-        inputShown={false}
-        setInputShown={vi.fn()}
-        placeholder=""
-        onTaskExitEnd={onTaskExitEnd}
-      />,
+      <TaskList columnCategory="uncategorised" onTaskExitEnd={onTaskExitEnd} />,
     );
 
     fireEvent.click(
@@ -210,9 +173,6 @@ describe("Column.TaskList", () => {
     const onTaskExitEnd = vi.fn();
     const taskListProps = {
       columnCategory: "uncategorised" as const,
-      inputShown: false,
-      setInputShown: vi.fn(),
-      placeholder: "",
       onTaskExitEnd,
     };
     const { rerender } = render(<TaskList {...taskListProps} />);
@@ -235,23 +195,5 @@ describe("Column.TaskList", () => {
     expect(
       screen.getByText("Reopen during exit").closest("li"),
     ).not.toHaveClass("opacity-0");
-  });
-
-  it("should render ghost task when there are no tasks", () => {
-    (useTasks as Mock).mockReturnValue([]); // mocks an empty tasks array
-
-    render(
-      <TaskList
-        columnCategory="uncategorised"
-        inputShown={false}
-        setInputShown={vi.fn()}
-        placeholder=""
-      />,
-    );
-
-    const ghostTask = screen.getByRole("listitem");
-
-    expect(ghostTask).toBeInTheDocument();
-    expect(ghostTask).toHaveClass("ghost-task");
   });
 });

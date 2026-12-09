@@ -1,0 +1,19 @@
+.task-drawer[open] {
+  animation: task-drawer-enter 200ms ease-out;
+}
+
+@keyframes task-drawer-enter {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-drawer[open] {
+    animation: none;
+  }
+}

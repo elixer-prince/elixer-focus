@@ -2,19 +2,20 @@
 
 ## Overview
 
-The Tasks feature owns the Eisenhower task matrix, task editing, nested checklists, due dates, and the completed task archive. The Home page also reuses task cards, while Calendar scheduling remains a separate state managed by the Calendar coordinator.
+The Tasks feature owns the shared task drawer, task data and actions, nested checklists, due dates, and the completed task archive. The timer Home and Calendar pages host its entry points, while Calendar scheduling remains a separate state managed by the Calendar coordinator.
 
 ## Key files
 
-| File                                                         | Owns                                                                         |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `web/src/app/routes/my/Tasks.tsx`                            | Tasks page search, temporary sorting, drag ordering, and archive composition |
-| `stores/tasks-store.ts`                                      | Web task persistence adapter and task actions                                |
-| `stores/subtasks-store.ts`                                   | Separate subtask persistence adapter and subtask actions                     |
-| `components/Task/Index.tsx`                                  | Shared task card, editing, due date display, and completion behavior         |
-| `components/Task/SubtaskChecklist.tsx`                       | Nested checklist controls and subtask interaction                            |
-| `components/TaskArchive.tsx`                                 | Completed task archive and reopen behavior                                   |
-| `web/src/features/calendar/services/calendar-coordinator.ts` | Serialized task and subtask writes, persistence, and cross tab updates       |
+| File                                                           | Owns                                                                                |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `components/TaskDrawer/Index.tsx`                              | Shared drawer category navigation, search, sorting, archive, and Subtask navigation |
+| `context/TaskDrawerContext.ts`, `context/useOpenTaskDrawer.ts` | Shared task drawer open control for app layouts and page entry points               |
+| `stores/tasks-store.ts`                                        | Web task persistence adapter and task actions                                       |
+| `stores/subtasks-store.ts`                                     | Separate subtask persistence adapter and subtask actions                            |
+| `components/Task/Index.tsx`                                    | Shared task card, editing, due date display, and completion behavior                |
+| `components/Task/SubtaskChecklist.tsx`                         | Nested checklist controls and subtask interaction                                   |
+| `components/TaskArchive.tsx`                                   | Completed task archive and reopen behavior                                          |
+| `web/src/features/calendar/services/calendar-coordinator.ts`   | Serialized task and subtask writes, persistence, and cross tab updates              |
 
 ## Commands
 
@@ -30,12 +31,12 @@ npm --prefix web run test -- --run <test-file>
 - Route every Task and Subtask mutation through `dispatchCalendarCommand()` in the Calendar coordinator. Do not write task state directly from a component.
 - Keep Tasks in `tasks-storage` version 5 and Subtasks in the separate `subtasks-storage` version 1. Keep task store and coordinator versions aligned.
 - Keep `Task.category` as the only priority classification. A due date is an optional fixed instant in epoch milliseconds, shown in the browser's local time.
-- Treat due date sorting as temporary Tasks page state. It must not replace saved task order, and drag sorting is disabled while due date sorting is active.
+- Treat due date sorting as temporary Task Drawer state. It must not replace saved task order, and drag sorting is disabled while due date sorting is active.
 - Derive the archive from completed Tasks. Completing or reopening a Task must not change `archivedAt`, Calendar availability, recurrence, or Subtask completion.
 - Dismissing a completed Task moves it into the store's `taskHistory` instead of deleting it, so Profile stats and badges keep counting it. Incomplete Tasks are still deleted outright.
 - Keep Subtask completion independent from Task completion. Subtask creation and reordering stay within their parent tree and sibling group.
-- Tasks page search matches Task titles, descriptions, and Subtask titles. `filterTasksByQuery` accepts the Subtask list as an optional third argument.
-- Keep Task feature tests in `__tests__/` beside the feature code. Route tests for the Tasks page live beside its route.
+- Task Drawer search matches Task titles, descriptions, and Subtask titles across all categories. `filterTasksByQuery` accepts the Subtask list as an optional third argument.
+- Keep Task feature tests in `__tests__/` beside the feature code. Drawer tests live beside the component, and app route tests live in their route directories.
 
 ## Gotchas
 

@@ -68,6 +68,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 17  | Social features                    | Slice 5 (future)      | planned     |
 | 51  | Account management                 | Slice 5 (future)      | planned     |
 | 47  | Sleep schedule                     | Slice 5 (future)      | done        |
+| 58  | Tasks, timer, and Calendar redesign | Slice 5 (future)      | planned     |
 
 ## Foundations
 
@@ -603,15 +604,18 @@ code in `web/src/features/ui/navigation/Navbar/`
 
 Move personal pages such as Journal and Profile into the `/my/` route group, coordinated with the new `/my/brain-dump` path. Decide the full page list and behavior for existing URLs before changing them.
 
-**Done when:** the agreed personal pages use `/my/` paths and any behavior for their existing URLs is defined and verified.
+**Done when:** personal pages keep their canonical `/my/` paths, task management lives in a shared drawer on the timer and Calendar, and old task URLs open that drawer from the timer home.
 
 - [x] Design it (spec): `/architect personal URL structure`
       Spec: [0012](../../specs/web/0012-personal-url-structure.md)
 - [x] Build it: `/develop personal URL structure`
-  - [x] Add canonical personal routes and old path redirects, then test matching and route boundaries (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7, AC-8, AC-9)
-  - [x] Point shared desktop and mobile navigation to the canonical paths (AC-4)
+  - [x] Establish canonical personal routes and redirects for Profile, Journal, Brain dump, and Calendar (AC-14)
+  - [x] Keep the other desktop and mobile page links on their canonical paths (AC-15)
+  - [x] Add the shared responsive drawer and entry controls on the timer and Calendar (AC-1, AC-2, AC-3)
+  - [x] Move Task creation and management into category tabs, preserving search, due date sorting, archive, and category changes (AC-4 through AC-9)
+  - [x] Add nested Subtask navigation, retire old task routes and navigation, and preserve coordinator behavior (AC-10 through AC-16)
 
-code in `web/src/app/router.tsx`, `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`, `web/src/app/__tests__/router.test.ts`, and `web/src/features/ui/navigation/__tests__/page-links.test.tsx`
+code in `web/src/app/router.tsx`, `web/src/app/routes/(root)/Index.tsx`, `web/src/app/routes/my/Calendar.tsx`, `web/src/features/tasks/`, `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`, and the related route, drawer, and navigation tests
 
 ### 19. Subtasks (nested) · done
 
@@ -742,4 +746,12 @@ Spec: [0008](../../specs/web/0008-sleep-schedule/index.md); Calendar integration
   - [x] Derive idle awake totals and show them per date in time grid views (AC-3, AC-6)
 
 code in `web/src/features/sleep-schedule/`, `web/src/features/calendar/`, `web/src/features/settings/calendar/Index.tsx`, and `web/src/app/routes/my/Calendar.tsx`
+
+### 58. Tasks, timer, and Calendar redesign · planned · from spec 0012 · needs a decision
+
+After the shared task drawer prototype has been tried, define a unified visual direction for task management, the timer, and Calendar.
+
+**Done when:** the approved visual redesign is implemented across task management, the timer dashboard, and Calendar without changing the existing task, timer, or scheduling behavior.
+
+- [ ] Design it (spec): `/architect tasks timer and Calendar redesign` (from spec 0012)
 

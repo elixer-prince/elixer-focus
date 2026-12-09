@@ -27,6 +27,7 @@ import {
   isValidSleepScheduleSettings,
 } from "@/features/sleep-schedule/utils/sleep-schedule";
 import SleepCalendarPanel from "@/features/sleep-schedule/components/SleepCalendarPanel";
+import useOpenTaskDrawer from "@/features/tasks/context/useOpenTaskDrawer";
 import { useTimerRunning } from "@/features/countdown-timer/stores/countdown-store";
 import {
   useActualSleepRecords,
@@ -184,6 +185,7 @@ const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const CalendarRoute = () => {
   const { updatePageTitle } = usePageTitle();
+  const openTaskDrawer = useOpenTaskDrawer();
   const timerRunning = useTimerRunning();
   const tasks = useTasks();
   const scheduledOccurrences = useCalendarStore(
@@ -764,14 +766,24 @@ const CalendarRoute = () => {
             from task completion and due dates.
           </p>
         </div>
-        <Button
-          className="min-h-11 shrink-0 gap-2"
-          onClick={openScheduleDialog}
-          aria-label="Add a task to this day"
-        >
-          <MdAdd aria-hidden="true" size={20} />
-          Add to day
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            color="outline"
+            className="min-h-11 shrink-0"
+            onClick={openTaskDrawer}
+            aria-label="Open tasks"
+          >
+            Tasks
+          </Button>
+          <Button
+            className="min-h-11 shrink-0 gap-2"
+            onClick={openScheduleDialog}
+            aria-label="Add a task to this day"
+          >
+            <MdAdd aria-hidden="true" size={20} />
+            Add to day
+          </Button>
+        </div>
       </header>
 
       <section

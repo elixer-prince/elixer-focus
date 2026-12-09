@@ -1,182 +1,239 @@
 # 0012. Personal URL structure
 
-**Date**: 2026-11-26
+**Date**: 2026-12-09
 **Status**: Accepted
 
 ## Summary
 
-Give your personal productivity pages a stable `/my/` route group while keeping the timer dashboard at `/`. The new paths make room for future social pages without changing how the existing pages work. Old page paths redirect to their new destinations, while public pages for other users remain future work.
+Keep the timer dashboard at `/` and the personal pages under `/my/`, while moving task management into one shared drawer on the timer dashboard and Calendar. Retire the separate Tasks page, keep old task links useful by redirecting them to the timer with the drawer open, and preserve the existing Task and Subtask data and behavior.
 
 ## Context
 
-The web app uses React Router, its existing browser navigation library, under a shared default layout. Profile, Journal, Calendar, and Tasks currently use top level paths. Brain dump already lives at `/my/brain-dump`. Desktop and mobile navigation share one ordered list of page links.
+The web app uses React Router, the browser navigation library, under a shared default layout. The timer dashboard is `/`, and the personal pages use `/my/` paths. Tasks currently have a dedicated page at `/my/tasks`, while the Home page shows one active task category and Calendar reads the same Task data.
 
-The web scope calls for a consistent personal route group and requires existing URL behavior to be defined. The app is in alpha, and the timer is still the main home page. Future social sections such as Feed, Reels, and Discover are planned, but user identity and public page access are not part of this route change.
+The current Tasks page uses fixed category columns and inline nested checklists. Their fixed height makes Subtasks difficult to see, and the page is rarely used. The task data, due date behavior, completed archive, nested checklist, and coordinator writes already have separate accepted decisions. This is a prototype, and the broader visual redesign can happen later.
+
+The new layout must keep task management available where the timer and Calendar are used without duplicating data or changing scheduling and timer behavior. Retiring the page also changes one part of the accepted URL contract. Other personal routes, authentication, settings, and future public pages remain outside this decision.
 
 ## Requirements
 
 **User stories**:
 
-- As a user, I want my productivity pages under a predictable `/my/` route group so I can distinguish them from future social sections.
-- As a user, I want old page paths to continue taking me to the right page while the new paths become canonical.
-- As a user, I want the timer dashboard to remain the home page until social features are available.
+* As a user, I want to manage shared Tasks from the timer and Calendar so I can work with them where I already plan and focus.
+* As a user, I want to open a Task or Subtask's children in a focused drawer so nested work is visible without fixed height task cards.
+* As a user, I want old Tasks links to take me to task management rather than a missing page.
 
 **Acceptance criteria** (the contract, each criterion is IDed and independently checkable):
 
-- **AC-1**: The default app layout renders the existing Profile, Journal, Brain dump, Calendar, and Tasks pages at `/my/profile`, `/my/journal`, `/my/brain-dump`, `/my/calendar`, and `/my/tasks`, respectively. Page content and existing data behavior do not change.
-- **AC-2**: Visiting `/profile`, `/journal`, `/calendar`, or `/tasks` triggers a client side React Router redirect to the matching canonical `/my/` path and replaces the current history entry. `/my/brain-dump` remains unchanged.
-- **AC-3**: Visiting `/my` triggers a client side React Router redirect to `/my/profile` and replaces the current history entry. No new overview page is added.
-- **AC-4**: Desktop and mobile navigation keep their existing labels and order, Home, Journal, Brain dump, Calendar, Tasks, Profile, and link to `/`, `/my/journal`, `/my/brain-dump`, `/my/calendar`, `/my/tasks`, and `/my/profile`, respectively.
-- **AC-5**: The timer dashboard remains at `/`.
-- **AC-6**: Existing authentication and settings routes remain unchanged.
-- **AC-7**: An unknown child path under `/my/` uses the existing not found behavior.
-- **AC-8**: Directly opening or refreshing any canonical `/my/` page path renders the matching existing page.
-- **AC-9**: This change does not add `/:username/...` routes or expose any page to other users.
+* **AC-1**: `/` remains the timer dashboard. A task drawer toggle is available on `/` and `/my/calendar`. Both entry points open the same drawer and read and update the same Task and Subtask records. The drawer is closed by default on ordinary direct navigation, and the Home page no longer renders a permanent Task column.
+* **AC-2**: On desktop, the drawer slides in from the right over the current page. On narrow screens, it fills the screen. It has a labelled close button, closes on Escape and backdrop activation, keeps keyboard focus inside while open, and returns focus to the control that opened it when closed.
+* **AC-3**: The drawer shows one tab for each value in the existing `TASK_CATEGORY_ORDER`, including the four Eisenhower categories and `uncategorised`. Tabs use the existing `TASK_CATEGORY_LABELS`. Each opening starts on the category returned by `getHighestPriorityActiveCategory()` for current Tasks.
+* **AC-4**: The selected category shows its active Tasks in saved order. Creating a Task from a category tab assigns that tab's category. Task rows grow to fit their content, and Subtasks are not rendered inline inside a fixed height Task row.
+* **AC-5**: Search matches active Task titles, descriptions, and Subtask titles across all categories, regardless of the selected category tab. Results identify each Task's category. The archive is not filtered by search. Search state clears when the drawer closes.
+* **AC-6**: Manual order is the default. The existing due date sort remains available and sorts Tasks within their category using the rules in spec 0015. Sorting does not change saved order, and the sort resets to manual when the drawer closes.
+* **AC-7**: Each category tab has a collapsed completed Task archive below its active Tasks. It contains only completed Tasks in that category and preserves the ordering, reopen behavior, and Calendar independence in spec 0014. Search does not filter the archive.
+* **AC-8**: Existing Task actions remain available in the drawer, including completion and reopening, title and description editing, due date editing, deletion, and reordering within a category. Reordering is disabled while due date sort is active. The Task completion, archive, and due date rules remain unchanged.
+* **AC-9**: An active Task has an explicit Move to category action. It changes only the Task's existing `category` value, places the Task at the end of the destination category's saved order, and leaves its Subtasks, due date, completion state, timer behavior, and Calendar scheduling unchanged. Cross category drag is not used.
+* **AC-10**: Every Task and Subtask has an explicit Open subtasks control. It replaces the drawer's current list with only that node's direct children, ordered by their existing sibling positions. The drawer header identifies the current parent and has a Back control that returns one level. The same drawer is reused at every depth, with no application imposed nesting limit.
+* **AC-11**: At any open Subtask level, existing add, edit, completion, delete, and sibling reorder actions remain available. A node with no children shows an empty state and the existing child creation control. Parent completion stays independent from child completion, and parent progress counts only direct children, as defined in spec 0013.
+* **AC-12**: Task and Subtask mutations use the existing Calendar and Tasks coordinator. Successful changes appear in the timer drawer and Calendar drawer from the same shared state and continue to broadcast across tabs. Failed writes are not shown as saved and use the existing error feedback.
+* **AC-13**: `/my/tasks` redirects to `/` with history replacement and opens the task drawer. `/tasks` also redirects directly to `/` with history replacement and opens the drawer. The redirect does not carry an old `taskSearch` query into the drawer.
+* **AC-14**: `/my/profile`, `/my/journal`, `/my/brain-dump`, and `/my/calendar` continue to render their existing pages. `/profile`, `/journal`, and `/calendar` keep their existing redirects. `/my` continues to redirect to `/my/profile`; unknown `/my/` children keep the existing not found behavior.
+* **AC-15**: Desktop and mobile navigation remove the Tasks page link. Other links keep their current labels, order, and destinations. The timer and Calendar drawer toggles are available on their respective pages.
+* **AC-16**: Authentication and settings routes remain unchanged. No username routes, public data access, Task or Subtask schema changes, new persistence keys, or HTTP endpoints are added.
 
 ## Options considered
 
-### Option 1: Keep the current mixed paths
+### Option 1: Keep the matrix and improve it
 
-Leave Profile, Journal, Calendar, and Tasks at their current top level paths, with Brain dump as the only personal route.
-
-**Pros**:
-
-- No route or navigation changes are needed.
-- Existing links keep their current destinations.
-
-**Cons**:
-
-- Personal pages remain split between unrelated path shapes.
-- The route structure does not match the planned personal workspace or leave a clear boundary for future social sections.
-
-### Option 2: Keep both path forms as aliases
-
-Add the `/my/` paths but keep old paths rendering the same pages indefinitely.
+Keep `/my/tasks` and refine the current category columns and Task rows.
 
 **Pros**:
 
-- Both path forms work without redirect behavior.
-- The change can be introduced alongside current links.
+* Preserves the current route and the existing cross category drag interaction.
+* Requires the smallest change to navigation and page composition.
 
 **Cons**:
 
-- Each page has multiple working URLs, making it less clear which path is canonical.
-- Future links, tests, and route changes must account for both forms.
+* Keeps a separate page the user rarely opens.
+* Inline nested checklists and fixed height columns continue to compete for space.
 
-### Option 3: Use `/my/` as canonical and redirect old paths
+### Option 2: Keep the page beside the drawer
 
-Move the personal pages to `/my/` paths and redirect the former paths to their new destinations.
+Add the drawer to the timer and Calendar while retaining `/my/tasks` as a full management page during and after the change.
 
 **Pros**:
 
-- Each page has one canonical path while people who enter an old path still reach the page.
-- The app can make the change in one release without a data migration or new service.
+* Lets people try the drawer without losing the existing full page.
+* Keeps the matrix available for cross category drag and dense review.
 
 **Cons**:
 
-- Redirects add a small amount of route configuration and need coverage in route tests.
-- This establishes a personal route convention before the future user identity and public page rules are built.
+* Maintains two task interfaces and increases the chance that controls behave differently.
+* Does not remove the navigation and page surface the user does not find useful.
+
+### Option 3: Replace the page with a shared drawer
+
+Use one toggleable drawer from the timer and Calendar, then redirect both old Tasks paths to the timer with the drawer open.
+
+**Pros**:
+
+* Keeps tasks close to the timer and scheduling without taking permanent page space.
+* Reuses the existing Task and Subtask state, coordinator, and persistence.
+* Gives old bookmarks a useful destination while removing the dedicated route.
+
+**Cons**:
+
+* Task browsing uses an overlay rather than a persistent overview.
+* Category changes need an explicit action because tasks can no longer be dragged between matrix columns.
+* Search, sort, archive, and nested editing must fit within a smaller panel.
 
 ## Decision
 
-**Chosen option**: Option 3: Use `/my/` as canonical and redirect old paths
+**Chosen option**: Option 3: Replace the page with a shared drawer
 
-Use `/my/` for the current user's productivity workspace, including pages that will not have public user equivalents. Keep the existing page slugs beneath the prefix, use client side React Router redirects for old paths with history replacement, and leave `/` as the timer dashboard. Future user pages may use the same page slug after a username, such as `/:username/profile` and `/:username/calendar`; only Profile and Calendar are planned as possible other user views, and Calendar would be available only when its owner makes it public. Do not add those username routes or public access behavior in this feature.
-
-Keep future social sections such as Feed, Reels, and Discover as their own top level routes. The `/my/` prefix describes the current user's productivity workspace, not a permission rule.
+Mount one shared task drawer in the default application layout, with open controls on the timer dashboard and Calendar. Retire `/my/tasks` and its navigation link, redirect old task paths to `/` with the drawer open, and preserve task behavior through the existing stores and coordinator.
 
 ## Rationale
 
-This is a small route change in an existing React Router app, and the scope calls for a consistent personal URL structure. Redirects give old manually entered paths a useful outcome without maintaining duplicate page aliases. Since the app is in alpha and the routes do not change stored data, a direct route migration is simpler than a staged migration.
+The user rarely uses the fixed height matrix page and cannot comfortably see its nested Subtasks. A toggleable drawer puts the same Tasks beside the timer and Calendar without adding permanent layout weight or creating another data source. This is a prototype with no schema migration, so replacing the page in one change is lower risk than maintaining two full task interfaces.
 
-Keeping `/` as the timer dashboard preserves the current entry point while social sections are not yet available. Deferring username routes also avoids implying that local Profile or Calendar data is already safe or available for other users to view.
+The category tabs preserve the existing classification and make room for `uncategorised`. An explicit category action replaces cross column drag in a way that also works with touch and keyboard. Moving a Task to the end of its destination category keeps the remaining manual order stable without adding another order field.
 
 ## Feature design
 
 **Data model sketch**:
 
-None. This change only changes client side routes and navigation links. It adds no user record, persistence, or data migration.
+| Record | Fields used | Relationships and constraints |
+|---|---|---|
+| Existing `Task` | Existing `id`, `title`, optional `description`, `category`, `isCompleted`, `isSelected`, optional `completedAt`, optional `archivedAt`, `updatedAt`, optional `dueAt`, and saved array order. No fields are added. | Existing Task storage and update contract remain unchanged. A Task can own Subtasks through the existing `taskId` relationship. |
+| Existing `Subtask` | Existing `id`, `taskId`, `parentSubtaskId`, `title`, `isCompleted`, `position`, and timestamps. No fields are added. | Existing flat Subtask collection forms the nested tree. Sibling order and parent relationships remain unchanged. |
+| Drawer view state | Temporary `isOpen`, `selectedCategory`, `parentPath`, `searchQuery`, `sortMode`, and `archiveExpanded` values. | Held in the shared interface while open only. It is not written to Task or Subtask storage, URL query, or account sync. |
+
+**State transitions**:
+
+| Action | State change | Result |
+|---|---|---|
+| Open from timer or Calendar | `isOpen` becomes true, `parentPath` is empty, search is empty, sort is manual, and archive is collapsed. | Select the category from `getHighestPriorityActiveCategory()` and show its active Tasks. |
+| Open old task URL | Router redirects to `/` with a one time navigation state flag. | The shared drawer opens at its root category and the old path is replaced in browser history. |
+| Select category | Update temporary `selectedCategory`. | Show the selected category's active Tasks and its collapsed archive. |
+| Search | Update temporary `searchQuery`. | Show matching active Tasks from all categories with a category label. |
+| Open children | Append the selected Task or Subtask ID to `parentPath`. | Show only its direct children in the same drawer. |
+| Go back | Remove the last ID from `parentPath`. | Show the previous level. |
+| Close drawer | Clear the path and search, reset sorting to manual, and collapse the archive. | The next opening starts at the highest priority active category. |
+| Move Task | Update the selected active Task's existing `category` through the coordinator. | Remove it from the current category and append it to the destination category. |
 
 **API surface**:
 
-There are no HTTP endpoints. The existing React Router configuration resolves these client side paths within the default app layout.
+There are no HTTP endpoints or new coordinator commands. Read Task and Subtask data through the existing stores. Send all Task and Subtask mutations through `dispatchCalendarCommand()` and retain existing command results and error feedback.
 
 | Path | Result |
 |---|---|
-| `/my` | Client side React Router redirect to `/my/profile` with history replacement |
-| `/my/profile` | Render the existing Profile page |
-| `/my/journal` | Render the existing Journal page |
-| `/my/brain-dump` | Render the existing Brain dump page |
-| `/my/calendar` | Render the existing Calendar page |
-| `/my/tasks` | Render the existing Tasks page |
-| `/profile` | Client side React Router redirect to `/my/profile` with history replacement |
-| `/journal` | Client side React Router redirect to `/my/journal` with history replacement |
-| `/calendar` | Client side React Router redirect to `/my/calendar` with history replacement |
-| `/tasks` | Client side React Router redirect to `/my/tasks` with history replacement |
-| Unknown `/my/` child | Render the existing not found page |
+| `/` | Render the timer dashboard with a task drawer toggle. |
+| `/my/calendar` | Render Calendar with a task drawer toggle. |
+| `/my/tasks` and `/tasks` | Replace history with `/` and open the drawer using transient navigation state. |
+| `/my/profile`, `/my/journal`, `/my/brain-dump` | Render the existing personal pages. |
+| `/profile`, `/journal`, `/calendar` | Keep their existing redirects to the matching `/my/` paths. |
+| `/my` | Keep the existing redirect to `/my/profile`. |
+| Unknown `/my/` child | Render the existing not found page. |
+
+| Interface action | Inputs | Output | Auth | Key errors |
+|---|---|---|---|---|
+| Open drawer | Timer or Calendar toggle, or one time redirect state | Shared drawer open state and selected root category | Existing app access | No new error path |
+| Read category | Selected `TaskCategory` and current Task list | Active Tasks in saved order and completed Tasks for the collapsed archive | Existing app access | Existing store availability |
+| Search | Search text and existing Task and Subtask collections | Matching active Tasks with category labels | Existing app access | Empty results use the drawer empty state |
+| Move Task | Active Task ID and destination `TaskCategory` | Updated Task category and destination order | Existing app access | Existing coordinator failure feedback |
+| Read child level | Current Task or Subtask ID | Direct children ordered by sibling `position` | Existing app access | Missing parent returns to the root category view |
+| Mutate Task or Subtask | Existing store command inputs | Existing coordinator result and updated shared state | Existing app access | Existing validation, legacy coordinator, and persistence errors |
 
 **Value sourcing**:
 
 | Action | Value produced or displayed | Source |
 |---|---|---|
-| Render a personal page | Page component | Existing route component mapped to the canonical path in `web/src/app/router.tsx` |
-| Redirect an old path | Destination path | Fixed path mapping in the router, as listed above |
-| Resolve `/my` | Default destination `/my/profile` | This decision |
-| Render desktop and mobile links | Labels, order, and canonical destinations | Shared `defaultLinks` in `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx` |
-| Render an unknown personal path | Not found page | Existing router error handling and `web/src/app/routes/404.tsx` |
+| Render personal pages | Page component | Existing route component mapping in `web/src/app/router.tsx` |
+| Redirect task paths | Destination `/` and open drawer flag | Fixed route mapping for `/tasks` and `/my/tasks`; transient React Router navigation state opens the shared drawer |
+| Render desktop and mobile navigation | Labels, order, and destinations | Shared `defaultLinks` in `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`, with the Tasks link removed |
+| Render category tabs | Category values and labels | `TASK_CATEGORY_ORDER` and `TASK_CATEGORY_LABELS` |
+| Select initial category | Highest priority active category | Existing `getHighestPriorityActiveCategory()` helper and current Task collection |
+| Render active Tasks | Task details and order | Existing Task records filtered by `category` and `isCompleted`, preserving saved array order |
+| Create a Task | Title and category | The drawer input and currently selected category tab |
+| Search Tasks | Matching Tasks and category label | Existing Task title and description, Subtask titles, and each Task's `category` |
+| Sort Tasks | Manual or due date order | Temporary `sortMode`, existing `Task.dueAt`, and the existing due date sort rules in spec 0015 |
+| Render completed archive | Completed Task, category, completion date, and order | Existing Task completion fields and archive rules in spec 0014 |
+| Move a Task | Destination category and new relative order | Explicit category action, selected destination, and the end of that category's current saved order |
+| Render Subtasks | Direct children and sibling order | Existing Subtask records matching the selected parent's `taskId` and `parentSubtaskId`, ordered by `position` |
+| Render progress | Completed child count and total direct child count | Direct children and their existing `isCompleted` values, per spec 0013 |
+| Return to parent | Previous parent ID | The temporary `parentPath` stack |
+| Report a failed change | Error feedback and unchanged saved data | Existing coordinator result and error toast behavior |
 
 **Key invariants**:
 
-- `/my/` identifies the current user's productivity workspace. It does not make its pages public or enforce access control.
-- The five named personal pages use the canonical paths in the route table. Brain dump keeps its existing path.
-- Old paths redirect rather than remain as page aliases. Redirects replace the current history entry.
-- `/my` redirects to `/my/profile`; it is not a new overview page.
-- `/` remains the timer dashboard. Authentication and settings routes are outside this change.
-- Username routes are a future convention only. Profile and Calendar are the selected candidates for other user views; a Calendar view is public only when its owner has made it public. No username route or public data access is implemented here.
-- Navigation keeps the same labels and order on desktop and mobile, using the shared link list.
+* `/` remains the timer dashboard. `/my/calendar` remains the Calendar page. The drawer overlays either page and does not replace its timer or calendar behavior.
+* Both drawer entry points use the same Task and Subtask stores and coordinator. There is no copied Task state.
+* `Task` and `Subtask` schemas, storage keys, versions, server sync, and coordinator contracts do not change.
+* Category values and order come from the shared Task model. The tabs include all four Eisenhower categories and `uncategorised`.
+* Search is global across active Tasks and Subtask titles, even when a category tab is selected. It never filters the completed archive and clears on close.
+* Manual task order remains saved state. Due date sorting is temporary and never writes task order. A category move changes only the Task category and places it after existing Tasks in the destination category.
+* A Task category move does not change its Subtasks, completion, deadline, timer behavior, or Calendar scheduling. Archived Tasks remain in the category where they were completed until reopened.
+* At each nested level, only direct children are shown. Parent and child completion remain independent and progress counts direct children only.
+* A stale parent path after a coordinated delete or cross tab update returns the drawer to its root category instead of showing an invalid child level.
+* A failed coordinator write is not treated as successful. Existing Task and Subtask error behavior remains in force.
+* `/my/` remains an organizational route prefix, not an access rule. No username route or public data access is added.
 
 **Security model**:
 
-No authentication or authorization behavior changes. The route prefix is organizational and does not protect data. The current pages keep their existing access behavior. Public Profile or Calendar routes require a separate identity and privacy design before they are implemented; this feature does not expose local data to other users.
+No authentication or authorization behavior changes. The drawer uses the same Task and Subtask visibility and persistence as the existing pages. It adds no endpoint, external provider, or new data exposure.
+
+**Configuration required**:
+
+None.
 
 **Critical test scenarios** (each maps to an acceptance criterion in Requirements):
 
-- Open each canonical `/my/` path and confirm it renders the existing page under the default layout; verify **AC-1** and **AC-8**.
-- Open each old path and confirm it redirects to the corresponding canonical path, replacing the current history entry; verify **AC-2**.
-- Open `/my` and confirm it redirects to `/my/profile` without rendering an overview page; verify **AC-3**.
-- Compare desktop and mobile navigation labels, order, and destinations; verify **AC-4**.
-- Confirm `/` still renders the timer dashboard; verify **AC-5**.
-- Confirm authentication and settings routes still resolve; verify **AC-6**.
-- Visit an unknown `/my/` child and confirm the existing not found page appears; verify **AC-7**.
-- Directly open and refresh each canonical path and confirm its page renders; verify **AC-8**.
-- Confirm no username route or public data access was added; verify **AC-9**.
+* Open the drawer from `/` and `/my/calendar`; verify both show the same current Tasks, the Home page has no permanent Task column, and the timer and Calendar remain usable, verifies **AC-1**, **AC-2**, and **AC-12**.
+* Verify desktop slide in, phone full screen, close button, Escape, backdrop close, focus containment, and focus return, verifies **AC-2**.
+* Verify all five category tabs, initial highest priority category, saved order, category aware creation, and empty category behavior, verifies **AC-3** and **AC-4**.
+* Search for a Task title, description, and nested Subtask title from different selected tabs. Verify global matches include category labels, archive results are unaffected, and search clears after close, verifies **AC-5** and **AC-7**.
+* Sort by due date within a category and verify the existing due date ordering, unchanged saved order, disabled drag, and manual sort after close, verifies **AC-6** and **AC-8**.
+* Expand the archive for a category, verify only its completed Tasks appear in the existing order, reopen one, and verify Calendar state remains unchanged, verifies **AC-7** and **AC-8**.
+* Move an active Task to each destination category. Verify it appears at the end of that category and its Task fields, Subtasks, and Calendar scheduling remain unchanged, verifies **AC-9**.
+* Navigate a multi level Task tree with Open subtasks and Back. Verify only direct children appear at each level, empty parents can add children, progress counts direct children, and deleting a parent returns safely to the root, verifies **AC-10** and **AC-11**.
+* Complete, edit, delete, reorder, and reopen Tasks and Subtasks. Verify existing validation, independent completion, confirmation, and sibling order rules remain in force, verifies **AC-8**, **AC-11**, and **AC-12**.
+* Fail a coordinator persistence write and update from another tab. Verify errors are visible, failed data is not shown as saved, and successful updates appear in both drawer entry points, verifies **AC-12**.
+* Visit `/my/tasks` and `/tasks`. Verify each replaces history with `/`, opens the drawer with an empty search, and does not leave a Tasks navigation link, verifies **AC-13** and **AC-15**.
+* Open each remaining canonical personal route and old redirect, `/my`, an unknown `/my/` child, an authentication route, and a settings route. Verify their existing destinations and behavior, verifies **AC-14** and **AC-16**.
 
 ## Build plan
 
-Follow the Skateboard approach by first making the complete personal route set usable with compatibility redirects, then point the shared navigation at the canonical paths.
+Follow the Skateboard approach by making one usable shared drawer first, then moving the full task workflow into it while keeping existing data and actions.
 
-1. [x] Add the `/my/` route group, map the existing page components to the canonical paths, add the `/my` and old path redirects, and cover route resolution, history replacement, root behavior, existing route groups, direct access, and not found behavior. Satisfies **AC-1**, **AC-2**, **AC-3**, **AC-5**, **AC-6**, **AC-7**, **AC-8**, and **AC-9**.
-2. [x] Update the shared desktop and mobile navigation destinations while preserving labels and order, then update the focused navigation tests. Satisfies **AC-4**.
+1. Add the shared drawer shell, accessible open and close behavior, responsive presentation, category tabs, and entry controls on the timer and Calendar. Read existing Task state and show the selected category without changing the route contract yet, satisfies **AC-1**, **AC-2**, and **AC-3**.
+2. Move active Task listing and creation into the drawer. Add category aware creation, global search, due date sorting, archive, editing, completion, deletion, reordering, and the explicit category move action, satisfies **AC-4** through **AC-9**.
+3. Add direct child views with Open subtasks and Back controls in the same drawer. Preserve Subtask creation, editing, completion, deletion, sibling ordering, and direct child progress, satisfies **AC-10** and **AC-11**.
+4. Remove the permanent Home Task column, retire the Tasks page route and navigation link, and redirect `/my/tasks` and `/tasks` to `/` with the drawer open. Keep all other personal routes unchanged and add route and navigation regression coverage, satisfies **AC-1**, **AC-12** through **AC-16**.
 
 ## Consequences
 
 **Positive**:
 
-- Personal productivity pages have a consistent URL group.
-- Old manually entered paths continue to reach the right page.
-- The URL structure leaves room for future social routes without adding public access prematurely.
+* Tasks are available beside the timer and Calendar without occupying permanent space.
+* Nested Subtasks are readable one level at a time instead of being clipped inside fixed height cards.
+* Existing Task and Subtask persistence, timer behavior, and Calendar scheduling remain intact.
+* Old task links continue to reach task management.
 
 **Negative / tradeoffs**:
 
-- The `/my/` prefix applies to private pages as well as pages that may later have public counterparts, so the prefix alone cannot communicate visibility.
-- Future username routes need separate identity, privacy, and authorization decisions.
+* The drawer cannot show the whole category matrix at once, and cross category drag is replaced by a separate action.
+* Search results across categories need category labels, and the archive remains a separate collapsed section inside each category.
+* A deep Subtask tree requires repeated navigation and Back actions.
 
 **Neutral**:
 
-- No stored data, API, third party service, or environment configuration changes.
-- The existing route tests and shared navigation tests need updated expectations.
+* No data migration, API, new store, external asset, or environment setting is required.
+* The existing route, navigation, task, subtask, timer, and Calendar tests need updated expectations or coverage.
 
 ## Follow-up
 
-- [ ] Design identity, access rules, and public visibility before adding `/:username/profile` or `/:username/calendar` routes.
-- [ ] Revisit the `/` home route after Feed, Discover, or other social sections are available.
+* [ ] Revisit the wider visual redesign of Tasks, the timer, and Calendar after the prototype has been tried.
+* [ ] Design identity, access rules, and public visibility before adding `/:username/profile` or `/:username/calendar` routes.
+* [ ] Revisit the `/` home route after Feed, Discover, or other social sections are available.

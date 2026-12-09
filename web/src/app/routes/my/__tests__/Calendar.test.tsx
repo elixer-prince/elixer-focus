@@ -27,6 +27,12 @@ import {
   useTasksStore,
 } from "@/stores";
 
+const mockOpenTaskDrawer = vi.hoisted(() => vi.fn());
+
+vi.mock("@/features/tasks/context/useOpenTaskDrawer", () => ({
+  default: () => mockOpenTaskDrawer,
+}));
+
 const calendarStyles = readFileSync("src/app/routes/my/calendar.css", "utf8");
 
 type CalendarMockEvent = {
@@ -251,6 +257,7 @@ const setupStores = (tasks: Task[] = []) => {
 
 beforeEach(() => {
   let id = 0;
+  mockOpenTaskDrawer.mockClear();
   vi.stubGlobal("crypto", { randomUUID: () => `calendar-id-${++id}` });
 });
 
@@ -260,6 +267,15 @@ afterEach(() => {
 });
 
 describe("Calendar route", () => {
+  it("opens the shared Task drawer from Calendar", () => {
+    setupStores();
+    render(<CalendarRoute />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open tasks" }));
+
+    expect(mockOpenTaskDrawer).toHaveBeenCalledOnce();
+  });
+
   it("fills today's timeline through the current local time", () => {
     setupStores();
     render(<CalendarRoute />);

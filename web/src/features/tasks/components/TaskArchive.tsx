@@ -24,6 +24,9 @@ interface TaskArchiveProps {
   hiddenTaskIds?: ReadonlySet<string>;
   buttonRef?: Ref<HTMLButtonElement>;
   onTaskReopened?: (id: string, wasFocused: boolean) => void;
+  category?: TaskCategory;
+  showWhenEmpty?: boolean;
+  onOpenSubtasks?: (taskId: string) => void;
 }
 
 const TaskArchive = ({
@@ -31,6 +34,9 @@ const TaskArchive = ({
   hiddenTaskIds = new Set(),
   buttonRef,
   onTaskReopened,
+  category,
+  showWhenEmpty = false,
+  onOpenSubtasks,
 }: TaskArchiveProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [pendingReopens, setPendingReopens] = useState<
@@ -97,7 +103,7 @@ const TaskArchive = ({
         !groups.some((group) => group.tasks.some((task) => task.id === id)),
     ).length;
 
-  if (completedCount === 0) return null;
+  if (completedCount === 0 && !showWhenEmpty) return null;
 
   return (
     <section
@@ -118,6 +124,7 @@ const TaskArchive = ({
         >
           <span>Completed Tasks</span>
           <span className="text-base-content/70 flex items-center gap-2 text-sm font-normal">
+            {category && <span>{TASK_CATEGORY_LABELS[category]}</span>}
             <span>{completedCount}</span>
             <svg
               aria-hidden="true"
@@ -138,6 +145,11 @@ const TaskArchive = ({
       </h2>
 
       <div id="completed-task-archive" hidden={!isExpanded}>
+        {isExpanded && completedCount === 0 && (
+          <p className="text-base-content/70 py-4 text-center">
+            No completed tasks.
+          </p>
+        )}
         {isExpanded &&
           taskGroups.map(({ category, tasks }) => (
             <section key={category} className="mt-6">
@@ -171,6 +183,11 @@ const TaskArchive = ({
                       isSortingDisabled
                       taskSurface="archive"
                       completionTransition={completionTransition}
+                      onOpenSubtasks={
+                        onOpenSubtasks
+                          ? () => onOpenSubtasks(task.id)
+                          : undefined
+                      }
                     />
                   );
                 })}
