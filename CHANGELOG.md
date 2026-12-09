@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Music player: fix the volume slider disappearing in Safari when opened
 - Navigation: reset scroll position to the top on page changes instead of carrying it over, and restore the saved position on back and forward navigation
 - Timer settings: block navigation away from the page while draft values are unsaved, asking to stay or leave, and warn on tab close or reload
+- Countdown timer: replace browser confirm dialogs with styled confirmation modals for session switching while running, skipping the countdown, resetting the countdown or session count, and stopping or resetting the stopwatch
 
 ### Security
 
