@@ -72,7 +72,9 @@ test("can add a task to the selected category", async ({ page }) => {
     page.getByRole("tab", { name: "Urgent and Important" }),
   ).toHaveAttribute("aria-selected", "true");
   await expect(
-    activeTaskList(page).getByText("Task in the urgent category"),
+    activeTaskList(page).getByText("Task in the urgent category", {
+      exact: true,
+    }),
   ).toBeVisible();
 });
 
@@ -208,9 +210,9 @@ test("AC-1, AC-3, AC-5, AC-8: completes and reopens a task from the archive", as
   await archiveButton.click();
   await expect(archiveButton).toHaveAttribute("aria-expanded", "true");
 
-  const reopenCheckbox = page.getByRole("checkbox", {
-    name: `Reopen ${taskTitle}`,
-  });
+  const reopenCheckbox = page
+    .getByRole("list", { name: "Uncategorised completed tasks" })
+    .getByRole("checkbox", { name: `Reopen ${taskTitle}` });
   await expect(reopenCheckbox).toBeVisible();
   await reopenCheckbox.click();
   await expect(reopenCheckbox).toBeHidden();
