@@ -8,7 +8,7 @@ import {
 import Sidebar from "@/features/ui/navigation/Sidebar/Settings/components/Index";
 import { useEffect } from "react";
 import { Toaster } from "react-hot-toast";
-import { Outlet } from "react-router";
+import { Outlet, ScrollRestoration } from "react-router";
 
 const SettingsLayout = () => {
   useEffect(() => {
@@ -25,6 +25,7 @@ const SettingsLayout = () => {
 
   return (
     <>
+      <ScrollRestoration />
       <Sidebar />
 
       <Toaster />

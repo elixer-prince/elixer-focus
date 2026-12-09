@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import SettingsLayout from "@/app/layout/Settings";
 import CalendarSettings from "@/features/settings/calendar/Index";
 import { initialCalendarData } from "@/features/calendar/types/calendar";
@@ -72,15 +72,18 @@ describe("Calendar settings", () => {
 
   it("starts Calendar coordination in the Settings layout", () => {
     vi.mocked(startCalendarCoordinator).mockClear();
-    render(
-      <MemoryRouter initialEntries={["/calendar"]}>
-        <Routes>
-          <Route path="/calendar" element={<SettingsLayout />}>
-            <Route index element={<CalendarSettings />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
+    window.scrollTo = vi.fn();
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/calendar",
+          element: <SettingsLayout />,
+          children: [{ index: true, element: <CalendarSettings /> }],
+        },
+      ],
+      { initialEntries: ["/calendar"] },
     );
+    render(<RouterProvider router={router} />);
 
     expect(startCalendarCoordinator).toHaveBeenCalledOnce();
   });

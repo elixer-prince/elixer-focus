@@ -10,7 +10,7 @@ import AuthStorageNotice from "@/features/auth/components/AuthStorageNotice";
 import Sidebar from "@/features/ui/navigation/Sidebar/Default/components/Index";
 import { useEffect } from "react";
 import { Toaster } from "react-hot-toast";
-import { Outlet } from "react-router";
+import { Outlet, ScrollRestoration } from "react-router";
 
 const DefaultLayout = () => {
   useEffect(() => {
@@ -27,6 +27,7 @@ const DefaultLayout = () => {
 
   return (
     <>
+      <ScrollRestoration />
       <Navbar />
 
       <Sidebar />
