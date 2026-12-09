@@ -1,3 +1,4 @@
+import { getUnionDurationMilliseconds } from "@/features/countdown-timer/utils/tracked-intervals";
 import type { TrackedInterval } from "@/features/countdown-timer/types/tracked-interval";
 import {
   createLocalDateTime,
@@ -353,24 +354,20 @@ export const getAwakeIdleTotals = (
   });
 
   return dates.map((item) => {
-    const totalMilliseconds = intervals
+    const spans = intervals
       .filter((interval) => interval.kind === "idle")
-      .reduce((total, interval) => {
+      .flatMap((interval) => {
         const intervalEnd = interval.endedAt ?? now;
-        const overlap = (segmentsByDate.get(item) ?? []).reduce(
-          (seconds, segment) => {
-            const start = Math.max(interval.startedAt, segment.startAt);
-            const end = Math.min(intervalEnd, segment.endAt);
-            return seconds + Math.max(0, end - start);
-          },
-          0,
-        );
-        return total + overlap;
-      }, 0);
+        return (segmentsByDate.get(item) ?? []).flatMap((segment) => {
+          const start = Math.max(interval.startedAt, segment.startAt);
+          const end = Math.min(intervalEnd, segment.endAt);
+          return end > start ? [{ start, end }] : [];
+        });
+      });
 
     return {
       date: item,
-      idleSeconds: Math.floor(totalMilliseconds / 1000),
+      idleSeconds: Math.floor(getUnionDurationMilliseconds(spans) / 1000),
     };
   });
 };
