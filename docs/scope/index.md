@@ -2,8 +2,8 @@
 
 A focus and productivity platform (web app, mobile app, backend API). Each workspace has its own scope; this index maps them.
 
-- [web](web/scope.md) — React 19 + Vite web app (primary). 55 features: 7 existing, 41 done, 2 in progress, 4 planned, 1 cancelled.
+- [web](web/scope.md) — React 19 + Vite web app (primary). 57 features: 7 existing, 42 done, 2 in progress, 5 planned, 1 cancelled.
 - [app](app/scope.md) — Expo mobile companion. 4 features, all planned.
-- [backend](backend/scope.md) — Laravel API. 4 features: 3 done, 1 planned.
+- [backend](backend/scope.md) — Laravel API. 4 features: 4 done.
 - [_root](_root/scope.md) — repo wide infrastructure. 8 features: 7 done, 1 in progress (account data sync).
 

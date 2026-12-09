@@ -39,6 +39,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 9   | Theme settings                     | Slice 2 (settings)    | done        |
 | 53  | Time format settings               | Slice 2 (settings)    | done        |
 | 55  | Adaptive timer mode                | Slice 2 (settings)    | done        |
+| 56  | Stopwatch mode                     | Slice 2 (settings)    | in-progress |
+| 57  | Timer settings restyle             | Slice 2 (settings)    | planned     |
 | 50  | Settings page redesign             | Slice 2 (settings)    | done        |
 | 35  | Music player custom playlist       | Slice 2 (settings)    | done        |
 | 36  | Music player progress display      | Slice 2 (settings)    | done        |
@@ -369,6 +371,32 @@ A separate timer mode called Adaptive (alongside Pomodoro) where the user sets a
 - [x] Tests green (325 tests), lint clean (0 errors), typecheck clean
 
 code in `web/src/features/countdown-timer/`, `web/src/features/settings/timer/`
+
+### 56. Stopwatch mode · in-progress · from spec 0018
+
+A standalone Stopwatch mode alongside Pomodoro and Adaptive: counts up only after Start, has no automatic end, creates no session history, and keeps its state separate from the countdown while the existing timer coordinator owns mode transitions and cross tab coordination.
+
+**Done when:** users can start, pause, resume, stop, and reset a stopwatch, switch between modes without losing either timer's progress or manual pause intent, and the live state survives reloads, tabs, and signed in devices through the existing sync contract.
+
+- [x] Design it (spec): `/architect stopwatch mode`
+      Spec: [0018](../../specs/web/0018-stopwatch-mode/index.md)
+- [x] Build it: `/develop stopwatch mode`
+  - [x] Shared Stopwatch mode and persisted runtime state, migration, coordinator commands, and transition handling (AC-2, AC-3, AC-4, AC-5)
+  - [x] Account sync singleton with nullable nested Stopwatch state and legacy compatibility (AC-6)
+  - [x] Stopwatch option in the settings draft and save flow (AC-1)
+  - [x] Stopwatch controls and mode specific display behavior (AC-2, AC-3, AC-5, AC-7, AC-8)
+- [ ] Verify it: `/check verify stopwatch mode`
+- [ ] Test it: `/test stopwatch mode`
+
+code in `web/src/features/countdown-timer/`, `web/src/features/settings/timer/`, `web/src/features/sync/`, `packages/shared/src/timer.ts`, and `backend/app/Services/SyncService.php`
+
+### 57. Timer settings restyle · planned · from spec 0017 follow-up
+
+Restyle the timer settings layout in FigCraft while keeping the mode, ratio, duration, session count, and overrun controls inside the existing settings draft and coordinator flow, so the restyle changes appearance only.
+
+**Done when:** the timer settings cards match the approved FigCraft design and every existing settings behavior, validation rule, and test still passes unchanged.
+
+- [ ] Build it: `/develop timer settings restyle`
 
 ### 50. Settings page redesign · done · from spec 0011
 

@@ -48,6 +48,9 @@ npm run test
 - [auth-and-secure-storage](../.agents/skills/auth-and-secure-storage/): `zakariaf/ReactNative-Skills`, tokens in expo-secure-store and auth session patterns
 - [add-expo-secure-store](../.agents/skills/add-expo-secure-store/): `khadinakbarlabs/expo-mobile-app-builder`, expo-secure-store usage for tokens and secrets
 - [rn-state-and-storage](../.agents/skills/rn-state-and-storage/): `AratKruglik/claude-sdlc`, RN storage choice (AsyncStorage, MMKV, SecureStore) and Zustand persistence
+- [mobile-local-storage](../.agents/skills/mobile-local-storage/): `TMHSDigital/Mobile-App-Developer-Tools`, AsyncStorage, expo-sqlite, SecureStore, and MMKV for on device data
+- [mobile-offline-sync](../.agents/skills/mobile-offline-sync/): `TMHSDigital/Mobile-App-Developer-Tools`, offline first data, sync queues, and conflict resolution
+- [persistence-and-migrations](../.agents/skills/persistence-and-migrations/): `zakariaf/ReactNative-Skills`, expo-sqlite tables, repositories, and forward only migrations
 
 Declined: expo-crypto
 
