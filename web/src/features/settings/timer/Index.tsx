@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui";
+import { Button, Modal } from "@/components/ui";
 import { dispatchTimerCommand } from "@/features/countdown-timer/services/timer-coordinator";
 import { useAttributeSessionOverrun } from "@/features/countdown-timer/stores/session-store";
 import FocusContainer from "@/features/settings/timer/FocusContainer";
@@ -12,6 +12,8 @@ import LongBreakContainer from "@/features/settings/timer/LongBreakContainer";
 import SessionCountContainer from "@/features/settings/timer/SessionCountContainer";
 import ShortBreakContainer from "@/features/settings/timer/ShortBreakContainer";
 import TimerSettingsProvider from "@/features/settings/timer/stores/Provider";
+import { useEffect } from "react";
+import { useBlocker } from "react-router";
 
 const TimerSettingsContent = () => {
   const { hasUnsavedChanges } = useValidation();
@@ -19,6 +21,18 @@ const TimerSettingsContent = () => {
   const { handleReset } = useHandleReset();
   const attributeSessionOverrun = useAttributeSessionOverrun();
   useTimerSettings();
+
+  const blocker = useBlocker(hasUnsavedChanges);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   return (
     <section className={"size-full max-w-6xl"}>
@@ -151,6 +165,42 @@ const TimerSettingsContent = () => {
           <p className={"text-warning text-sm"}>You have unsaved changes</p>
         )}
       </div>
+
+      <Modal
+        isOpen={blocker.state === "blocked"}
+        onClose={() => {
+          if (blocker.state === "blocked") blocker.reset();
+        }}
+        title="Unsaved changes"
+        showCloseButton={false}
+        size="sm"
+      >
+        <p className={"text-base-content/70 text-sm"}>
+          You have unsaved timer settings. Leave this page without saving?
+        </p>
+        <div className={"modal-action"}>
+          <Button
+            type="button"
+            color="ghost"
+            className="min-h-11"
+            onClick={() => {
+              if (blocker.state === "blocked") blocker.reset();
+            }}
+          >
+            Stay
+          </Button>
+          <Button
+            type="button"
+            color="primary"
+            className="min-h-11"
+            onClick={() => {
+              if (blocker.state === "blocked") blocker.proceed();
+            }}
+          >
+            Leave anyway
+          </Button>
+        </div>
+      </Modal>
     </section>
   );
 };

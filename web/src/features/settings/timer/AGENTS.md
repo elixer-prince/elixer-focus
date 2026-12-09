@@ -30,5 +30,6 @@ Settings page for the countdown timer. Six cards (Mode, Focus, Short Break, Long
 - Duration changes only auto apply to the timer when it is idle (not running, or paused). A running timer keeps its current duration until the next session starts. An idle Adaptive Short Break keeps its computed `adaptiveBreakOverride` length instead of the saved Short Break duration.
 - The focus session count must go through the coordinator, not a direct store set, or other tabs will not stay in sync.
 - Save is disabled until `hasUnsavedChanges` is true, and Reset only shows while there are unsaved changes.
+- `Index.tsx` calls `useBlocker(hasUnsavedChanges)` and shows a confirm `Modal` (Stay calls `blocker.reset()`, Leave anyway calls `blocker.proceed()`), plus a `beforeunload` listener, so drafts cannot be lost by navigation or tab close.
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

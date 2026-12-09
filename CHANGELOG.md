@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Countdown timer: smoothly return the focus ring end dot to the arc start on reset and timer restoration
 - Music player: fix the volume slider disappearing in Safari when opened
 - Navigation: reset scroll position to the top on page changes instead of carrying it over, and restore the saved position on back and forward navigation
+- Timer settings: block navigation away from the page while draft values are unsaved, asking to stay or leave, and warn on tab close or reload
 
 ### Security
 

@@ -76,6 +76,18 @@ vi.mock("react-hot-toast", () => ({
   },
 }));
 
+vi.mock("react-router", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router")>();
+  return {
+    ...actual,
+    useBlocker: () => ({
+      state: "unblocked",
+      proceed: vi.fn(),
+      reset: vi.fn(),
+    }),
+  };
+});
+
 vi.mock("@/features/settings/timer/FocusContainer", () => ({
   default: () => <div data-testid="focus-container">Focus Input</div>,
 }));
