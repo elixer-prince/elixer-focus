@@ -636,11 +636,11 @@ Tasks can contain subtasks, and subtasks can contain their own subtasks, forming
   - [x] Add inline editing and confirmed subtree deletion, including Task deletion cleanup (AC-3, AC-5, AC-7)
   - [x] Add keyboard and pointer sibling reordering with concurrent move handling (AC-6, AC-8)
 
-code in `web/src/features/tasks/components/Task/SubtaskChecklist.tsx`, `web/src/features/tasks/stores/subtasks-store.ts`, `web/src/features/tasks/utils/subtask-tree.ts`, `web/src/features/calendar/services/calendar-coordinator.ts`, and `web/src/app/routes/my/Tasks.tsx`
+code in `web/src/features/tasks/components/Task/SubtaskChecklist.tsx`, `web/src/features/tasks/stores/subtasks-store.ts`, `web/src/features/tasks/utils/subtask-tree.ts`, `web/src/features/calendar/services/calendar-coordinator.ts`, and `web/src/features/tasks/components/TaskDrawer/Index.tsx`
 
 ### 37. Task search and filtering · done
 
-Add a search input in the TaskPageHeader that filters tasks by title or description across all quadrants. Helps users find specific tasks as the matrix grows.
+The task drawer search field filters tasks by title or description across all categories. Helps users find specific tasks as the task list grows.
 
 **Done when:** user can type a search query and see only matching tasks across all columns.
 
@@ -659,7 +659,7 @@ Add a slide out animation when a task is completed. Move completed tasks to a co
   - [x] Add reduced motion animation, keyboard disclosure, and focus handoff (AC-8)
   - [x] Add regression coverage for Calendar independence, coordinator errors, and updates across tabs (AC-6, AC-9)
 
-code in `web/src/features/tasks/utils/task-archive.ts`, `web/src/features/tasks/components/TaskArchive.tsx`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, `web/src/app/routes/my/Tasks.tsx`, `web/src/app/routes/(root)/Index.tsx`, and `web/e2e/tasks.spec.ts`
+code in `web/src/features/tasks/utils/task-archive.ts`, `web/src/features/tasks/components/TaskArchive.tsx`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, `web/src/features/tasks/components/TaskDrawer/Index.tsx`, `web/src/app/routes/(root)/Index.tsx`, and `web/e2e/tasks.spec.ts`
 
 ### 39. Task due dates and priority · done
 
@@ -674,7 +674,7 @@ Add an optional due date field to the Task type with visual indicators (e.g., re
   - [x] Add local deadline editing and active card indicators (AC-2, AC-4, AC-5, AC-6)
   - [x] Add temporary due date sorting and preserve manual order (AC-7, AC-8)
 
-code in `web/src/features/tasks/types/task.ts`, `web/src/features/tasks/utils/task-due-date.ts`, `web/src/features/tasks/stores/tasks-store.ts`, `web/src/features/calendar/services/calendar-coordinator.ts`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, `web/src/features/tasks/components/TaskPageHeader.tsx`, and `web/src/app/routes/my/Tasks.tsx`
+code in `web/src/features/tasks/types/task.ts`, `web/src/features/tasks/utils/task-due-date.ts`, `web/src/features/tasks/stores/tasks-store.ts`, `web/src/features/calendar/services/calendar-coordinator.ts`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, and `web/src/features/tasks/components/TaskDrawer/Index.tsx`
 
 ### 34. Adaptive duration logic · planned
 
