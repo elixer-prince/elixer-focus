@@ -71,7 +71,9 @@ git rev-parse --abbrev-ref HEAD
 git log --oneline "BASE..HEAD"
 git diff --name-only "BASE...HEAD"
 
-# release-note: needs tags. List them; if there are none, fall back gracefully (treat as NO_TAGS).
+# release-note: fetch remote tags first (replace origin if the repository uses another remote)
+git fetch --tags origin
+# list the now-current local tags
 git tag --sort=-creatordate
 ```
 
@@ -82,7 +84,7 @@ git tag --sort=-creatordate
   - Does a PR already exist? Run `gh pr view --json number -q .number`. If it prints a PR number, treat that as PR_EXISTS; if it errors/prints nothing, no PR exists.
 
 **Per type edge handling the main thread resolves before writing:**
-- **`release-note` range**: if tags exist, the range is `<previous-tag>..<latest-tag>` (or a range the engineer named). **If `NO_TAGS`**, don't guess, ask: "No version tags found. Give me a version name and range (e.g. `v1.0.0`, covering `<commit>..HEAD`), or I'll cover all commits since the first one." Pass the resolved range/version to the subagent.
+- **`release-note` range**: fetch tags from the configured remote before listing them. If no remote is configured or fetching fails, don't treat an empty local tag list as `NO_TAGS`; verify with `git ls-remote --tags <remote>` when possible, or tell the engineer remote tags could not be checked and ask for the version and range. If tags exist, use `<previous-tag>..<latest-tag>` (or a range the engineer named). **If no tags are confirmed**, don't guess, ask: "No version tags found. Give me a version name and range (e.g. `v1.0.0`, covering `<commit>..HEAD`), or I'll cover all commits since the first one." Pass the resolved range/version to the subagent.
 - **pr + gh**: only offer to create/update the PR via `gh` when **`GH_INSTALLED` and `HAS_REMOTE`**. If `PR_EXISTS`, the action is `gh pr edit` (update the body), **not** `gh pr create`. If gh isn't usable or no remote, the PR text is chat only, don't attempt `gh`. **Always confirm before running `gh` and before any push** (opening/updating a PR is an outward action): show the body, then ask. This holds regardless of the `AGENTS.md` `## Git` setting; the setting decides whether the workflow drives PRs at all (`integration: off` → produce the text, never push or open a PR unless the engineer asks here).
 - **postmortem**: git won't contain the incident narrative. Ask the engineer for the essentials if not already provided: what broke, when (with timezone), user impact, how it was detected, and the root cause/fix (point them to any `/debug` output if it exists). Pass their account as the incident facts. The subagent must not invent timeline entries or causes beyond what they give.
 
