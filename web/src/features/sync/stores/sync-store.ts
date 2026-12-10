@@ -1,7 +1,11 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
-import { createPersistOptions, persist } from "@/stores/persist-config";
+import {
+  createPersistOptions,
+  persist,
+  simpleMigrate,
+} from "@/stores/persist-config";
 
 export type SyncFeatureStatus = "pending" | "synced" | "error";
 
@@ -127,6 +131,7 @@ export const useSyncStore = create<SyncStore>()(
     createPersistOptions<SyncStore>({
       name: "sync-storage",
       version: 1,
+      migrate: simpleMigrate<SyncStore>,
       partialize: (state) => ({
         outbox: state.outbox,
         lastSyncVersion: state.lastSyncVersion,

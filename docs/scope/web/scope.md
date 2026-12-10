@@ -110,6 +110,8 @@ code in `web/src/stores/`, `web/src/features/*/stores/`
 
 - [x] Build it: `/develop store persist versioning`
 - [x] Test it: `/test store persist versioning`
+- [x] Review it: `/check review store persist versioning`
+- [x] Verify it: `/check verify store persist versioning`
 
 ### 30. Countdown volatile state cleanup · done
 

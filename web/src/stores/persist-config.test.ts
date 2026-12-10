@@ -13,6 +13,7 @@ describe("persist config", () => {
     const options = createPersistOptions<ExampleState>({
       name: "example-storage",
       version: 3,
+      migrate: simpleMigrate<ExampleState>,
     });
     const storage = options.storage;
     const value = { state: { count: 4 }, version: 3 };
@@ -27,6 +28,7 @@ describe("persist config", () => {
     const options = createPersistOptions<ExampleState>({
       name: "example-storage",
       version: 1,
+      migrate: simpleMigrate<ExampleState>,
     });
     options.storage.setItem("example-storage", {
       state: { count: 4 },

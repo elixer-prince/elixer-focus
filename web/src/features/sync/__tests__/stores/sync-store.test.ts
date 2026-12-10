@@ -43,6 +43,18 @@ describe("sync store persistence", () => {
     expect(persisted.state).not.toHaveProperty("isSyncing");
   });
 
+  it("rehydrates queued mutations from an older stored version", async () => {
+    const item = createOutboxItem();
+    localStorage.setItem(
+      "sync-storage",
+      JSON.stringify({ state: { outbox: [item] }, version: 0 }),
+    );
+
+    await useSyncStore.persist.rehydrate();
+
+    expect(useSyncStore.getState().outbox).toEqual([item]);
+  });
+
   it("marks completed features synced while keeping queued features pending (AC-8)", () => {
     useSyncStore.getState().enqueue([createOutboxItem()]);
 

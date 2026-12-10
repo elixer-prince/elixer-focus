@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import dayjs from "dayjs";
-import { createPersistOptions } from "./persist-config";
+import { createPersistOptions, simpleMigrate } from "./persist-config";
 
 export type TimeFormat = "12h" | "24h";
 
@@ -43,6 +43,7 @@ const useDateStore = create<DateState & DateActions>()(
       name: "date-store",
       version: 1,
       partialize: (state) => ({ timeFormat: state.timeFormat }),
+      migrate: simpleMigrate<DateState & DateActions>,
     }),
   ),
 );

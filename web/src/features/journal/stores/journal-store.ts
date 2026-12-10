@@ -2,7 +2,11 @@ import type { DailyEntry, JournalNote } from "@/features/journal/types/journal";
 import { getSessionsByDateRange } from "@/features/countdown-timer/stores/session-history-store";
 import { getCurrentTimestamp } from "@/utils/date";
 import { calculateFocusSessionStreak } from "@/utils/streak";
-import { createPersistOptions, persist } from "@/stores/persist-config";
+import {
+  createPersistOptions,
+  persist,
+  simpleMigrate,
+} from "@/stores/persist-config";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
@@ -154,6 +158,7 @@ export const useJournalStore = create<JournalStore>()(
     createPersistOptions<JournalStore>({
       name: "journal-storage",
       version: 1,
+      migrate: simpleMigrate<JournalStore>,
     }),
   ),
 );
