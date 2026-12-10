@@ -8,6 +8,7 @@ let mockDraftFocus = "25";
 let mockDraftSessionCountLimit = "4";
 let mockDraftShortBreak = "5";
 let mockDraftLongBreak = "15";
+let mockDraftIdleReminderDelay = "15";
 const mockDraftTimerMode = "pomodoro";
 const mockDraftAdaptiveBreakRatio = "0.3333333333333333";
 const mockSetDraftFocus = vi.fn();
@@ -16,6 +17,7 @@ const mockSetDraftShortBreak = vi.fn();
 const mockSetDraftLongBreak = vi.fn();
 const mockSetDraftTimerMode = vi.fn();
 const mockSetDraftAdaptiveBreakRatio = vi.fn();
+const mockSetDraftIdleReminderDelay = vi.fn();
 
 vi.mock("@/features/settings/timer/hooks/useTimerSettingsContext", () => ({
   useTimerSettingsContext: () => ({
@@ -25,12 +27,14 @@ vi.mock("@/features/settings/timer/hooks/useTimerSettingsContext", () => ({
     draftLongBreak: mockDraftLongBreak,
     draftTimerMode: mockDraftTimerMode,
     draftAdaptiveBreakRatio: mockDraftAdaptiveBreakRatio,
+    draftIdleReminderDelay: mockDraftIdleReminderDelay,
     setDraftFocus: mockSetDraftFocus,
     setDraftSessionCountLimit: mockSetDraftSessionCountLimit,
     setDraftShortBreak: mockSetDraftShortBreak,
     setDraftLongBreak: mockSetDraftLongBreak,
     setDraftTimerMode: mockSetDraftTimerMode,
     setDraftAdaptiveBreakRatio: mockSetDraftAdaptiveBreakRatio,
+    setDraftIdleReminderDelay: mockSetDraftIdleReminderDelay,
   }),
 }));
 
@@ -38,21 +42,33 @@ let mockFocusDuration = 25;
 let mockShortBreakDuration = 5;
 let mockLongBreakDuration = 15;
 
-vi.mock("@/features/countdown-timer/stores/session-store", () => ({
-  useAttributeSessionOverrun: () => true,
-  useFocusDuration: () => mockFocusDuration,
-  useShortBreakDuration: () => mockShortBreakDuration,
-  useLongBreakDuration: () => mockLongBreakDuration,
-  useSessionCountLimit: () => 4,
-  useCurrentSessionType: () => "Focus",
-  useSetFocusDuration: () => vi.fn(),
-  useSetShortBreakDuration: () => vi.fn(),
-  useSetLongBreakDuration: () => vi.fn(),
-  useTimerMode: () => "pomodoro",
-  useAdaptiveBreakRatio: () => 1 / 3,
-  useSetTimerMode: () => vi.fn(),
-  useSetAdaptiveBreakRatio: () => vi.fn(),
-}));
+vi.mock(
+  "@/features/countdown-timer/stores/session-store",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/features/countdown-timer/stores/session-store")
+      >();
+    return {
+      ...actual,
+      useAttributeSessionOverrun: () => true,
+      useFocusDuration: () => mockFocusDuration,
+      useShortBreakDuration: () => mockShortBreakDuration,
+      useLongBreakDuration: () => mockLongBreakDuration,
+      useSessionCountLimit: () => 4,
+      useCurrentSessionType: () => "Focus",
+      useSetFocusDuration: () => vi.fn(),
+      useSetShortBreakDuration: () => vi.fn(),
+      useSetLongBreakDuration: () => vi.fn(),
+      useTimerMode: () => "pomodoro",
+      useAdaptiveBreakRatio: () => 1 / 3,
+      useIdleReminderDelay: () => 15,
+      useSetTimerMode: () => vi.fn(),
+      useSetAdaptiveBreakRatio: () => vi.fn(),
+      useSetIdleReminderDelay: () => vi.fn(),
+    };
+  },
+);
 
 vi.mock("@/features/countdown-timer/services/timer-coordinator", () => ({
   dispatchTimerCommand: vi.fn(),
@@ -98,6 +114,7 @@ describe("TimerSettings unsaved changes navigation guard", () => {
     mockDraftSessionCountLimit = "4";
     mockDraftShortBreak = "5";
     mockDraftLongBreak = "15";
+    mockDraftIdleReminderDelay = "15";
     mockFocusDuration = 25;
     mockShortBreakDuration = 5;
     mockLongBreakDuration = 15;

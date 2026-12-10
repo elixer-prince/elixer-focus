@@ -23,7 +23,7 @@ Syncs signed in user data across devices through one `POST /api/sync` endpoint. 
 - Preserve a theme choice made after initial reconciliation starts. Apply the response, restore and queue the latest local choice, and keep it pending until its regular update is acknowledged.
 - Apply remote themes only when their names are in `validThemeNames`, preserve their wire timestamps, and do not enqueue remote application as a local change.
 - `completedSessions` and `trackedIntervals` carry an `idempotencyKey`; deletes travel as outbox items with `deletedAt`.
-- Estimate `clockOffsetMs` as server time minus local response receipt time. Outgoing `updatedAt` and `deletedAt` shift by this offset before send; skew over 30 seconds logs a warning.
+- Estimate `clockOffsetMs` as server time minus local time at request send. Outgoing `updatedAt` and `deletedAt` shift by this offset before send; skew over 30 seconds logs a warning.
 - `applyMergedState` sets `coordinator.applying` so store subscriptions do not re-enqueue while applying.
 - `FeatureAdapter.apply` may be asynchronous. Await every apply before advancing `lastSyncVersion`; active timer restores go through the timer coordinator and must not requeue remote state.
 - Register a new synced feature by adding an adapter in `sync-registry.ts`, a matching entry in the backend `SyncService` FEATURES map, and contract fixture coverage.

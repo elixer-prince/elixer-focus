@@ -118,7 +118,6 @@ describe("Mobile Link Container", () => {
       "Journal",
       "Brain dump",
       "Calendar",
-      "Tasks",
       "Profile",
       "Login",
     ]);
@@ -127,7 +126,6 @@ describe("Mobile Link Container", () => {
       "/my/journal",
       "/my/brain-dump",
       "/my/calendar",
-      "/my/tasks",
       "/my/profile",
       "/auth/login",
     ]);

@@ -14,7 +14,7 @@ describe("SyncStatusIndicator", () => {
     useSyncStore.getState().applySyncResult({
       version: 1,
       serverTime: "2026-12-06T00:00:00.000Z",
-      sentAt: 0,
+      clockOffsetMs: 0,
       features: ["tasks"],
     });
 

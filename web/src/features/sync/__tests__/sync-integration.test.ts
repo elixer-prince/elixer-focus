@@ -190,7 +190,7 @@ describe("full sync cycle", () => {
     expect(mockAxiosPost).toHaveBeenCalled();
   });
 
-  it("preserves and sends a newer theme selection made during initial reconciliation", async () => {
+  it("AC-40: preserves and sends a newer theme selection made during initial reconciliation", async () => {
     const serverTime = new Date(Date.now() + 1_000).toISOString();
     const accountUpdatedAt = new Date(Date.now() + 500).toISOString();
     useSyncStore.setState({ lastSyncVersion: 5 });
@@ -271,7 +271,7 @@ describe("full sync cycle", () => {
     useSyncStore.getState().applySyncResult({
       version: 5,
       serverTime: "2026-12-06T00:00:00.000Z",
-      sentAt: 0,
+      clockOffsetMs: 0,
       features: ["tasks"],
     });
     useTasksStore.setState({ tasks: [baseTask], taskHistory: [] });
@@ -301,7 +301,7 @@ describe("offline queue flush", () => {
     useSyncStore.getState().applySyncResult({
       version: 5,
       serverTime: "2026-12-06T00:00:00.000Z",
-      sentAt: 0,
+      clockOffsetMs: 0,
       features: ["tasks"],
     });
     useTasksStore.setState({ tasks: [baseTask], taskHistory: [] });
@@ -336,7 +336,7 @@ describe("singleton upsert", () => {
     useSyncStore.getState().applySyncResult({
       version: 8,
       serverTime: "2026-12-06T00:00:00.000Z",
-      sentAt: 0,
+      clockOffsetMs: 0,
       features: ["timerSettings"],
     });
 
@@ -381,7 +381,7 @@ describe("clock skew", () => {
     useSyncStore.getState().applySyncResult({
       version: 9,
       serverTime: "2026-12-06T00:00:00.000Z",
-      sentAt: 0,
+      clockOffsetMs: 0,
       features: ["tasks"],
     });
     useTasksStore.setState({ tasks: [baseTask], taskHistory: [] });
@@ -408,7 +408,7 @@ describe("clock skew", () => {
     useSyncStore.getState().applySyncResult({
       version: 5,
       serverTime: "2026-12-06T00:01:00.000Z",
-      sentAt: Date.parse("2026-12-06T00:00:00.000Z"),
+      clockOffsetMs: 60_000,
       features: ["tasks"],
     });
     useTasksStore.setState({ tasks: [baseTask], taskHistory: [] });

@@ -33,6 +33,7 @@ type SyncCoordinatorMessage =
       state: SyncResponse;
       version: number;
       serverTime: string;
+      clockOffsetMs: number;
     }
   | { type: "SYNC_ERROR"; subtype: SyncErrorSubtype; message: string };
 
@@ -326,16 +327,16 @@ const runSync = async () => {
     useThemeStore.setState({ themeSyncRequestInFlight: true });
 
     const payload = buildPayload(itemsToSend);
+    const localTimeAtSend = Date.now();
     const response = await postSync({ lastSyncVersion, ...payload });
-    const responseReceivedAt = Date.now();
-    const clockOffsetMs = Date.parse(response.serverTime) - responseReceivedAt;
+    const clockOffsetMs = Date.parse(response.serverTime) - localTimeAtSend;
 
     await applyMergedState(response, clockOffsetMs);
     getSyncState().removeByClientIds(sentIds);
     getSyncState().applySyncResult({
       version: response.serverVersion,
       serverTime: response.serverTime,
-      sentAt: responseReceivedAt,
+      clockOffsetMs,
       features: getAdapterKeys(),
     });
 
@@ -344,6 +345,7 @@ const runSync = async () => {
       state: response,
       version: response.serverVersion,
       serverTime: response.serverTime,
+      clockOffsetMs,
     });
 
     if (getSyncState().outbox.length > 0) scheduleFlush();
@@ -395,15 +397,15 @@ const runMigration = async (retryCount = 0) => {
     }
     useThemeStore.setState({ themeSyncRequestInFlight: true });
 
+    const localTimeAtSend = Date.now();
     const response = await postSync({ lastSyncVersion: 0, ...payload });
-    const responseReceivedAt = Date.now();
-    const clockOffsetMs = Date.parse(response.serverTime) - responseReceivedAt;
+    const clockOffsetMs = Date.parse(response.serverTime) - localTimeAtSend;
     await applyMergedState(response, clockOffsetMs);
     useThemeStore.setState({ themeSyncRequestInFlight: false });
     getSyncState().applySyncResult({
       version: response.serverVersion,
       serverTime: response.serverTime,
-      sentAt: responseReceivedAt,
+      clockOffsetMs,
       features: getAdapterKeys(),
     });
     seedCaches();
@@ -412,6 +414,7 @@ const runMigration = async (retryCount = 0) => {
       state: response,
       version: response.serverVersion,
       serverTime: response.serverTime,
+      clockOffsetMs,
     });
     scheduleFlush();
     coordinator.syncing = false;
@@ -559,12 +562,12 @@ const startLeaderWork = () => {
 
 const handleFollowerMessage = (message: SyncCoordinatorMessage) => {
   if (message.type === "SYNC_COMPLETE") {
-    void applyMergedState(message.state)
+    void applyMergedState(message.state, message.clockOffsetMs)
       .then(() => {
         useSyncStore.getState().applySyncResult({
           version: message.version,
           serverTime: message.serverTime,
-          sentAt: Date.now(),
+          clockOffsetMs: message.clockOffsetMs,
           features: getAdapterKeys(),
         });
       })

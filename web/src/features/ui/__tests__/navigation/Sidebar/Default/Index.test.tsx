@@ -5,9 +5,10 @@ import { MemoryRouter } from "react-router";
 describe("Default Sidebar", () => {
   const links = [
     { path: "/", label: "Home" },
-    { path: "/my/tasks", label: "Tasks" },
+    { path: "/my/journal", label: "Journal" },
+    { path: "/my/brain-dump", label: "Brain dump" },
+    { path: "/my/calendar", label: "Calendar" },
     { path: "/my/profile", label: "Profile" },
-    // { path: "/journal", label: "Journal" },
   ];
 
   it("should render a sidebar element", () => {

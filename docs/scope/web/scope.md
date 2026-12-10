@@ -3,7 +3,7 @@
 A focus and productivity web app: an adaptive pomodoro timer, an Eisenhower task matrix, and a music player, built to entice the user to complete tasks. Solo dev learning project, free, no deadline; the gamified and social vision is deferred to later slices.
 
 **Build approach:** Skateboard (MVP first; ship the thinnest usable whole, then grow).
-**Workflow:** Prototype (just /develop, no separate verify or test steps). Fastest path for infrastructure work. Project default level of rigor.
+**Workflow:** GA (/check verify, /test, a fresh model /check review, and /document after /develop). Project default level of rigor.
 
 _These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use /develop and skip /architect. You decide when a feature is done._
 
@@ -77,12 +77,15 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 React 19 + Vite scaffold with react-router, providers, and layouts; boots locally.
 
 code in `web/`
+- [x] Review it: `/check review web:stack and architecture`
+- [x] Test it: `/test web:stack and architecture`
 
 ### 2. Coding standards & tooling · existing
 
 ESLint, Prettier, Husky, commitlint, and Vitest wired up for the web app. Improved with lint-staged for pre-commit formatting, stricter ESLint rules (no-console warnings, no-duplicate-imports, unused-vars with underscore ignore), type-aware parsing for e2e files, root-level scripts covering web and app linting, Prettier config for app/, and a CI workflow for lint and type-check on push and PR.
 
 code in `web/`, `.husky/`, `.github/workflows/`
+- [x] Review it: `/check review web:Coding standards & tooling`
 
 ### 3. Design system & UI foundation · existing
 

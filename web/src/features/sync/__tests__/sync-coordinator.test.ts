@@ -6,11 +6,17 @@ vi.mock("@/config/axios", () => ({
 }));
 
 const mockPostMessage = vi.fn();
+const mockBroadcastChannels: MockBroadcastChannel[] = [];
 class MockBroadcastChannel {
+  onmessage: ((event: MessageEvent) => void) | null = null;
   postMessage = mockPostMessage;
   addEventListener = vi.fn();
   removeEventListener = vi.fn();
   close = vi.fn();
+
+  constructor() {
+    mockBroadcastChannels.push(this);
+  }
 }
 Object.defineProperty(globalThis, "BroadcastChannel", {
   value: MockBroadcastChannel,
@@ -41,6 +47,7 @@ beforeEach(() => {
   localStorage.clear();
   useSyncStore.getState().reset();
   vi.clearAllMocks();
+  mockBroadcastChannels.length = 0;
   mockLockRequest.mockImplementation((_name: string, callback: () => void) => {
     callback();
     return Promise.resolve();
@@ -61,22 +68,22 @@ afterEach(() => {
 });
 
 describe("sync coordinator clock offset", () => {
-  it("uses response receipt time as sentAt, not the request midpoint", async () => {
+  it("AC-21: calculates the offset from request send time", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-12-06T00:00:00.000Z"));
+    const localTimeAtSend = new Date("2026-12-06T00:00:00.000Z").getTime();
+    vi.setSystemTime(localTimeAtSend);
 
     useSyncStore.setState({ lastSyncVersion: 5 });
 
     stopCoordinator = startSyncCoordinator();
     requestSyncNow();
     // Fire the due immediate flush timer without advancing the fake clock,
-    // so runSync reads sentAt while Date.now() is still the start time.
+    // so runSync reads localTimeAtSend while Date.now() is still the start time.
     vi.runOnlyPendingTimers();
     expect(mockAxiosPost).toHaveBeenCalledTimes(1);
 
     // runSync is now suspended waiting on postSync. Move the clock forward
-    // 100 ms, then resolve the response with a serverTime 5000 ms after the
-    // start time.
+    // 100 ms, then resolve the response with a serverTime 5000 ms after send.
     vi.advanceTimersByTime(100);
     postSyncResolve({
       data: {
@@ -96,9 +103,70 @@ describe("sync coordinator clock offset", () => {
     }
 
     const store = useSyncStore.getState();
-    // Fix: offset = serverTime - responseReceiptTime = 5000 - 100 = 4900.
-    // Buggy midpoint: offset = 5000 - 50 = 4950.
-    expect(store.clockOffsetMs).toBe(4900);
+    expect(store.clockOffsetMs).toBe(5000);
+    expect(store.lastSyncedAt).toBe(Date.parse("2026-12-06T00:00:05.000Z"));
+  });
+
+  it("AC-21: calculates the migration offset from request send time", async () => {
+    vi.useFakeTimers();
+    const localTimeAtSend = new Date("2026-12-06T00:00:00.000Z").getTime();
+    vi.setSystemTime(localTimeAtSend);
+
+    stopCoordinator = startSyncCoordinator();
+    expect(mockAxiosPost).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(100);
+    postSyncResolve({
+      data: {
+        success: true,
+        data: {
+          serverVersion: 1,
+          serverTime: "2026-12-06T00:00:05.000Z",
+          conflicts: [],
+        },
+      },
+    });
+
+    for (let i = 0; i < 8; i += 1) {
+      await Promise.resolve();
+    }
+
+    expect(useSyncStore.getState().clockOffsetMs).toBe(5000);
+  });
+
+  it("AC-21: applies the leader clock offset in follower tabs", async () => {
+    const clockOffsetMs = 15_000;
+    useSyncStore.setState({ lastSyncVersion: 5 });
+    mockLockRequest.mockImplementation(() => new Promise(() => {}));
+
+    stopCoordinator = startSyncCoordinator();
+
+    const channel = mockBroadcastChannels[0];
+    if (!channel) throw new Error("The follower broadcast channel is missing.");
+    const tasksAdapter = syncAdapters.find(
+      (adapter) => adapter.key === "tasks",
+    );
+    if (!tasksAdapter) throw new Error("The tasks adapter is missing.");
+    const applySpy = vi.spyOn(tasksAdapter, "apply");
+
+    channel.onmessage?.(
+      new MessageEvent("message", {
+        data: {
+          type: "SYNC_COMPLETE",
+          state: { tasks: [] },
+          version: 6,
+          serverTime: "2026-12-06T00:00:15.000Z",
+          clockOffsetMs,
+        },
+      }),
+    );
+
+    for (let i = 0; i < 8; i += 1) {
+      await Promise.resolve();
+    }
+
+    expect(applySpy).toHaveBeenCalledWith([], { clockOffsetMs });
+    expect(useSyncStore.getState().clockOffsetMs).toBe(clockOffsetMs);
   });
 });
 

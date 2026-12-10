@@ -32,6 +32,8 @@ describe("CountdownEndTime", () => {
   });
 
   it("shows the end time from the running timer snapshot", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 8, 12, 0));
     const endTime = new Date(2026, 11, 8, 13, 30);
     const expectedTime = dayjs(endTime).format("hh:mm A");
     mocks.activeTimerSnapshot = {
