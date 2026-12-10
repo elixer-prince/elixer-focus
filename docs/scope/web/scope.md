@@ -98,6 +98,7 @@ code in `web/src/features/ui/`, `web/src/app/themes/`
 Zustand stores with persist middleware for tasks, countdown state, settings, and theme.
 
 code in `web/src/stores/`, `web/src/features/*/stores/`
+- [x] Review it: `/check review web:Data model & local persistence`
 
 ### 29. Store persist versioning · done
 
