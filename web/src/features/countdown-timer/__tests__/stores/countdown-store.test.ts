@@ -132,8 +132,9 @@ describe("Countdown Timer Store", () => {
       expect(parsed.version).toBe(6);
     });
 
-    it("should persist settings but exclude volatile countdown state", async () => {
+    it("should persist recovery state but exclude volatile countdown state", async () => {
       const {
+        useCountdownTimerStore,
         useSetStartTimeInMinutes,
         useSetTimerRunning,
         useSetTimerPaused,
@@ -152,6 +153,22 @@ describe("Countdown Timer Store", () => {
       const setSessionProgressInSeconds = renderHook(() =>
         useSetSessionProgressInSeconds(),
       ).result;
+      const activeTimerSnapshot = {
+        status: "running" as const,
+        currentSessionType: "Focus" as const,
+        currentSessionCount: 2,
+        sessionDurationSeconds: 1500,
+        sessionProgressSeconds: 8,
+        segmentStartedAt: "2026-12-10T12:00:00.000Z",
+        endsAt: "2026-12-10T12:24:52.000Z",
+        pausedRemainingSeconds: null,
+        timerRunId: "countdown-run-1",
+        activeRunDurationSeconds: 1500,
+        adaptiveBreakOverrideSeconds: null,
+        transitionId: "transition-1",
+        createdAt: "2026-12-10T12:00:00.000Z",
+        updatedAt: "2026-12-10T12:00:08.000Z",
+      };
 
       act(() => {
         setStartTimeInMinutes.current(20);
@@ -159,13 +176,14 @@ describe("Countdown Timer Store", () => {
         setTimerPaused.current(false);
         setRemainingTimeInSeconds.current(120);
         setSessionProgressInSeconds.current(8);
+        useCountdownTimerStore.setState({ activeTimerSnapshot });
       });
 
       const stored = localStorage.getItem("countdown-timer-storage");
       expect(stored).not.toBeNull();
       const parsed = JSON.parse(stored!);
       expect(parsed.state).toHaveProperty("startTimeInMinutes", 20);
-      expect(parsed.state).toHaveProperty("activeTimerSnapshot", null);
+      expect(parsed.state.activeTimerSnapshot).toEqual(activeTimerSnapshot);
       expect(parsed.state.stopwatchState).toMatchObject({
         status: "idle",
         elapsedMilliseconds: 0,
@@ -174,6 +192,15 @@ describe("Countdown Timer Store", () => {
       expect(parsed.state).not.toHaveProperty("timerPaused");
       expect(parsed.state).not.toHaveProperty("remainingTimeInSeconds");
       expect(parsed.state).not.toHaveProperty("sessionProgressInSeconds");
+
+      vi.resetModules();
+      const reloadedStore = await import(
+        "@/features/countdown-timer/stores/countdown-store"
+      );
+
+      expect(
+        renderHook(() => reloadedStore.useActiveTimerSnapshot()).result.current,
+      ).toEqual(activeTimerSnapshot);
     });
 
     it("should persist live Stopwatch state across reloads", async () => {

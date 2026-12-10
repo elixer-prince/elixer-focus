@@ -122,6 +122,8 @@ The countdown store persisted volatile runtime values such as timerRunning, time
 code in `web/src/features/countdown-timer/stores/countdown-store.ts`
 
 - [x] Build it: `/develop countdown volatile state cleanup`
+- [x] Test it: `/test countdown volatile state cleanup`
+- [x] Review it: `/check review countdown volatile state cleanup`
 
 ### 31. Task updatedAt tracking · done
 
