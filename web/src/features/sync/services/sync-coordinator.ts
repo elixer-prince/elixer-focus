@@ -33,7 +33,7 @@ type SyncCoordinatorMessage =
       state: SyncResponse;
       version: number;
       serverTime: string;
-      clockOffsetMs: number;
+      clockOffsetMs?: number;
     }
   | { type: "SYNC_ERROR"; subtype: SyncErrorSubtype; message: string };
 
@@ -562,12 +562,21 @@ const startLeaderWork = () => {
 
 const handleFollowerMessage = (message: SyncCoordinatorMessage) => {
   if (message.type === "SYNC_COMPLETE") {
-    void applyMergedState(message.state, message.clockOffsetMs)
+    const serverTime = Date.parse(message.serverTime);
+    const clockOffsetMs =
+      typeof message.clockOffsetMs === "number" &&
+      Number.isFinite(message.clockOffsetMs)
+        ? message.clockOffsetMs
+        : Number.isFinite(serverTime)
+          ? serverTime - Date.now()
+          : 0;
+
+    void applyMergedState(message.state, clockOffsetMs)
       .then(() => {
         useSyncStore.getState().applySyncResult({
           version: message.version,
           serverTime: message.serverTime,
-          clockOffsetMs: message.clockOffsetMs,
+          clockOffsetMs,
           features: getAdapterKeys(),
         });
       })

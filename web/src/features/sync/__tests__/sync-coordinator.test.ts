@@ -33,6 +33,7 @@ Object.defineProperty(navigator, "locks", {
 
 import { useSyncStore } from "@/features/sync/stores/sync-store";
 import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
+import { useThemeStore } from "@/stores/theme";
 import { syncAdapters } from "@/features/sync/services/sync-registry";
 import {
   startSyncCoordinator,
@@ -42,6 +43,7 @@ import {
 let stopCoordinator: (() => void) | undefined;
 let postSyncResolve: (value: unknown) => void;
 let postSyncPromise: Promise<unknown>;
+let previousThemeSyncInitialized: boolean | undefined;
 
 beforeEach(() => {
   localStorage.clear();
@@ -62,6 +64,12 @@ afterEach(() => {
   if (stopCoordinator) {
     stopCoordinator();
     stopCoordinator = undefined;
+  }
+  if (previousThemeSyncInitialized !== undefined) {
+    useThemeStore.setState({
+      themeSyncInitialized: previousThemeSyncInitialized,
+    });
+    previousThemeSyncInitialized = undefined;
   }
   vi.restoreAllMocks();
   vi.useRealTimers();
@@ -167,6 +175,73 @@ describe("sync coordinator clock offset", () => {
 
     expect(applySpy).toHaveBeenCalledWith([], { clockOffsetMs });
     expect(useSyncStore.getState().clockOffsetMs).toBe(clockOffsetMs);
+  });
+
+  it("uses server time when a legacy follower completion omits the offset", async () => {
+    vi.useFakeTimers();
+    const localReceiptTime = Date.parse("2026-12-06T00:00:10.000Z");
+    vi.setSystemTime(localReceiptTime);
+    previousThemeSyncInitialized =
+      useThemeStore.getState().themeSyncInitialized;
+    useThemeStore.setState({ themeSyncInitialized: true });
+    useSyncStore.setState({ lastSyncVersion: 5 });
+
+    let acquireLock: (() => void) | undefined;
+    mockLockRequest.mockImplementation(
+      (_name: string, callback: () => void) => {
+        acquireLock = callback;
+        return new Promise(() => {});
+      },
+    );
+
+    stopCoordinator = startSyncCoordinator();
+    const channel = mockBroadcastChannels[0];
+    if (!channel) throw new Error("The follower broadcast channel is missing.");
+
+    channel.onmessage?.(
+      new MessageEvent("message", {
+        data: {
+          type: "SYNC_COMPLETE",
+          state: { tasks: [] },
+          version: 6,
+          serverTime: "2026-12-06T00:00:15.000Z",
+        },
+      }),
+    );
+
+    for (let i = 0; i < 8; i += 1) {
+      await Promise.resolve();
+    }
+
+    useSyncStore.getState().enqueue([
+      {
+        clientId: "queued-task",
+        feature: "tasks",
+        op: "upsert",
+        entity: {
+          id: "queued-task",
+          updatedAt: "2026-12-06T00:00:00.000Z",
+        },
+        queuedAt: localReceiptTime,
+      },
+    ]);
+
+    if (!acquireLock) throw new Error("The follower lock request is missing.");
+    acquireLock();
+    requestSyncNow();
+    vi.runOnlyPendingTimers();
+
+    expect(mockAxiosPost).toHaveBeenCalledTimes(1);
+    const requestBody = mockAxiosPost.mock.calls[0][1] as Record<
+      string,
+      Array<Record<string, unknown>>
+    >;
+    expect(requestBody.tasks).toEqual([
+      {
+        id: "queued-task",
+        updatedAt: "2026-12-06T00:00:05.000Z",
+      },
+    ]);
   });
 });
 
