@@ -1,5 +1,11 @@
 import TaskDrawer from "@/features/tasks/components/TaskDrawer/Index";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 
@@ -16,6 +22,10 @@ const storeMocks = vi.hoisted(() => ({
   updateSubtask: vi.fn(),
   toggleSubtaskCompletion: vi.fn(),
   removeSubtask: vi.fn(),
+}));
+
+const dragDropProviderMocks = vi.hoisted(() => ({
+  onDragEnd: undefined as unknown,
 }));
 
 const mockUseSortable = vi.hoisted(() =>
@@ -46,7 +56,16 @@ vi.mock("@/stores", () => ({
 }));
 
 vi.mock("@dnd-kit/react", () => ({
-  DragDropProvider: ({ children }: { children: unknown }) => children,
+  DragDropProvider: ({
+    children,
+    onDragEnd,
+  }: {
+    children: unknown;
+    onDragEnd: unknown;
+  }) => {
+    dragDropProviderMocks.onDragEnd = onDragEnd;
+    return children;
+  },
   PointerSensor: { configure: vi.fn(() => ({})) },
 }));
 
@@ -106,7 +125,45 @@ const renderDrawer = (onClose = vi.fn()) => {
   return { ...view, onClose };
 };
 
+const prepareDirectSubtaskSiblings = () => {
+  storeMocks.subtasks = [
+    makeSubtask("child", "urgent", null, "First child", 0),
+    makeSubtask("second-child", "urgent", null, "Second child", 1),
+    makeSubtask("grandchild", "urgent", "child", "Grandchild", 0),
+  ];
+};
+
+const getDirectSubtaskTitles = () => {
+  const list = screen
+    .getByRole("region", { name: "Subtasks for Urgent Task" })
+    .querySelector("ul");
+
+  return Array.from(
+    list?.querySelectorAll<HTMLButtonElement>(
+      ':scope > li button[title="Edit subtask"]',
+    ) ?? [],
+  ).map((button) => button.textContent?.trim() ?? "");
+};
+
+const dispatchSubtaskDragEnd = (canceled: boolean) => {
+  const onDragEnd = dragDropProviderMocks.onDragEnd as
+    | ((event: unknown) => void)
+    | undefined;
+  if (!onDragEnd) throw new Error("DragDropProvider did not capture onDragEnd");
+
+  act(() =>
+    onDragEnd({
+      operation: {
+        source: { id: "subtask-second-child", type: "subtask", index: 1 },
+        target: { id: "subtask-child", type: "subtask", index: 0 },
+      },
+      canceled,
+    }),
+  );
+};
+
 beforeEach(() => {
+  dragDropProviderMocks.onDragEnd = undefined;
   storeMocks.tasks = [
     makeTask("urgent", "Urgent Task", "urgent-important", {
       description: "Urgent notes",
@@ -420,6 +477,42 @@ describe("TaskDrawer", () => {
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByText("First child")).toBeInTheDocument();
     expect(screen.queryByText("Grandchild")).not.toBeInTheDocument();
+  });
+
+  it("dispatches a direct sibling Subtask reorder with converted IDs and direction", async () => {
+    const user = userEvent.setup();
+    prepareDirectSubtaskSiblings();
+    renderDrawer();
+
+    await user.click(
+      screen.getByRole("button", { name: "Open subtasks for Urgent Task" }),
+    );
+
+    expect(getDirectSubtaskTitles()).toEqual(["First child", "Second child"]);
+    dispatchSubtaskDragEnd(false);
+
+    expect(storeMocks.reorderSubtasks).toHaveBeenCalledWith(
+      "second-child",
+      "child",
+      true,
+    );
+  });
+
+  it("keeps direct sibling Subtasks in place when a drag is canceled", async () => {
+    const user = userEvent.setup();
+    prepareDirectSubtaskSiblings();
+    renderDrawer();
+
+    await user.click(
+      screen.getByRole("button", { name: "Open subtasks for Urgent Task" }),
+    );
+
+    const orderBeforeDrag = getDirectSubtaskTitles();
+    expect(orderBeforeDrag).toEqual(["First child", "Second child"]);
+    dispatchSubtaskDragEnd(true);
+
+    expect(storeMocks.reorderSubtasks).not.toHaveBeenCalled();
+    expect(getDirectSubtaskTitles()).toEqual(orderBeforeDrag);
   });
 
   it("clears search and sorting when closed, then opens at the current priority category", async () => {
