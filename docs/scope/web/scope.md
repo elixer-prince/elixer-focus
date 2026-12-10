@@ -134,6 +134,8 @@ The Task type has createdAt but no updatedAt. With inline editing (feature 18) a
 code in `web/src/features/tasks/types/task.ts`, `web/src/features/tasks/stores/tasks-store.ts`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/utils/date.ts`
 
 - [x] Build it: `/develop task updatedAt tracking`
+- [x] Test it: `/test task updatedAt tracking`
+- [x] Review it: `/check review task updatedAt tracking`
 
 ### 33. Session history and statistics · done
 

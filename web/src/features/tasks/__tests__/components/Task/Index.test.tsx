@@ -3,6 +3,7 @@ import {
   formatDueAt,
   formatDueAtForInput,
 } from "@/features/tasks/utils/task-due-date";
+import { formatRelativeTime } from "@/utils/date";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { useCallback, useState } from "react";
 
@@ -86,6 +87,30 @@ describe("Task", () => {
     const task = screen.getByRole("listitem");
 
     expect(task).toBeInTheDocument();
+  });
+
+  it("shows the relative and full timestamp for the task updatedAt", () => {
+    const updatedAt = new Date("2024-01-02T03:04:05.000Z").getTime();
+
+    render(
+      <Task
+        index={0}
+        id="task-updated"
+        title="Recently changed"
+        category="uncategorised"
+        isCompleted={false}
+        isSelected={false}
+        updatedAt={updatedAt}
+      />,
+    );
+
+    const relativeTimestamp = screen.getByText("just now");
+
+    expect(relativeTimestamp).toHaveAttribute(
+      "title",
+      new Date(updatedAt).toLocaleString(),
+    );
+    expect(formatRelativeTime).toHaveBeenCalledWith(updatedAt);
   });
 
   it("registers the task and drag handle with the sortable", () => {
