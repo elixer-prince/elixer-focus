@@ -1,6 +1,6 @@
 export function formatTimeInMinutesAndSeconds(seconds: number): string {
   const sign = seconds < 0 ? "-" : ""; // Check if negative sign is needed
-  const absSeconds = Math.abs(seconds); // Always positive
+  const absSeconds = Math.round(Math.abs(seconds)); // Always positive
 
   const minutes = Math.floor(absSeconds / 60);
   const secondsRemainder = absSeconds % 60;

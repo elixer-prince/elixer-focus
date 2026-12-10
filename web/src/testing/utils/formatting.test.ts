@@ -25,6 +25,10 @@ describe("formatTimeInMinutesAndSeconds", () => {
     expect(formatTimeInMinutesAndSeconds(165)).toBe("02:45");
   });
 
+  it("rounds floating point residue to the nearest second", () => {
+    expect(formatTimeInMinutesAndSeconds((1018 / 60) * 60)).toBe("16:58");
+  });
+
   it("should handle large values correctly", () => {
     expect(formatTimeInMinutesAndSeconds(3661)).toBe("61:01");
   });
