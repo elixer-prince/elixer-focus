@@ -1,0 +1,46 @@
+import { createPersistOptions, simpleMigrate } from "./persist-config";
+
+type ExampleState = {
+  count: number;
+};
+
+describe("persist config", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("round trips serialized state through local storage", () => {
+    const options = createPersistOptions<ExampleState>({
+      name: "example-storage",
+      version: 3,
+    });
+    const storage = options.storage;
+    const value = { state: { count: 4 }, version: 3 };
+
+    storage.setItem("example-storage", value);
+
+    expect(localStorage.getItem("example-storage")).toBe(JSON.stringify(value));
+    expect(storage.getItem("example-storage")).toEqual(value);
+  });
+
+  it("removes a serialized value from local storage", () => {
+    const options = createPersistOptions<ExampleState>({
+      name: "example-storage",
+      version: 1,
+    });
+    options.storage.setItem("example-storage", {
+      state: { count: 4 },
+      version: 1,
+    });
+
+    options.storage.removeItem("example-storage");
+
+    expect(localStorage.getItem("example-storage")).toBeNull();
+  });
+
+  it("keeps simple migration state unchanged", () => {
+    const state = { count: 4 };
+
+    expect(simpleMigrate<ExampleState>(state, 2)).toBe(state);
+  });
+});
