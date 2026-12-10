@@ -2,17 +2,17 @@
 
 ## Context
 
-The Tasks matrix currently stores reusable `Task` records and has no child hierarchy. The planned feature needs arbitrary nesting, but Calendar and Profile already treat a `Task` as a standalone record. Subtasks must not change task completion, Calendar behavior, or Profile counts and activity.
+At the time this feature was designed, the Tasks matrix stored reusable `Task` records and had no child hierarchy. The feature needed arbitrary nesting, but Calendar and Profile treated a `Task` as a standalone record. Subtasks therefore had to leave Task completion, Calendar behavior, and Profile counts and activity unchanged. Spec [0012](../0012-personal-url-structure.md) later moved task management into a shared drawer with one level of Subtasks visible at a time.
 
-Task state is persisted in the version 5 `tasks-storage` key. The migration from version 4 is defined by spec [0015](../0015-task-due-dates-priority/index.md). The Calendar and Tasks coordinator serializes writes across tabs, persists before broadcasting, and can be active in an older open tab after a new version is loaded. A task only storage format cannot safely accept new fields from an older writer, and an older coordinator does not know Subtask commands.
+Task state is persisted in the version 5 `tasks-storage` key. The migration from version 4 is defined by spec [0015](../0015-task-due-dates-priority/index.md). The Calendar coordinator serializes writes across tabs, persists before broadcasting, and can be active in an older open tab after a new version is loaded. A task only storage format cannot safely accept new fields from an older writer, and an older coordinator does not know Subtask commands.
 
-The matrix columns have a height limit and scroll their task lists. The existing Task component edits on double click, saves with Enter or a Save action, and cancels with Cancel, Escape, or an outside click. The accepted inline editing spec describes blur saving, which differs from the current component.
+Subtasks were first rendered inside matrix cards. The current drawer shows one parent level at a time. Subtask title editing uses explicit Save and Cancel actions and cancels on an outside click; spec [0001](../0001-inline-task-editing.md) confirms that moving focus alone does not save.
 
 ## Options considered
 
 ### Option 1: Extend the existing coordinator with separate Subtask storage
 
-Keep `Task` unchanged, add a versioned Subtask collection under its own storage key, and include that state in the existing Calendar and Tasks command boundary.
+Keep `Task` unchanged, add a versioned Subtask collection under its own storage key, and include that state in the Calendar coordinator command boundary.
 
 **Pros**:
 
@@ -27,7 +27,7 @@ Keep `Task` unchanged, add a versioned Subtask collection under its own storage 
 
 ### Option 2: Add a separate Subtask coordinator
 
-Keep a separate Subtask store and introduce another lock, command queue, and broadcast channel alongside the Calendar and Tasks coordinator.
+Keep a separate Subtask store and introduce another lock, command queue, and broadcast channel alongside the Calendar coordinator.
 
 **Pros**:
 
@@ -41,7 +41,7 @@ Keep a separate Subtask store and introduce another lock, command queue, and bro
 
 ### Option 3: Replace Task records with one recursive Task model
 
-Represent both matrix tasks and checklist items as Task records with parent links.
+Represent both existing Tasks and checklist items as Task records with parent links.
 
 **Pros**:
 
@@ -51,7 +51,7 @@ Represent both matrix tasks and checklist items as Task records with parent link
 **Cons**:
 
 * Calendar and Profile currently treat every Task as a standalone reusable task, so consumers would need new filtering and counting rules.
-* Replacing the current Task model broadens migration risk beyond the requested matrix checklist.
+* Replacing the current Task model broadens migration risk beyond the Subtask feature.
 
 ## Rationale
 

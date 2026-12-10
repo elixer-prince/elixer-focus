@@ -1,36 +1,36 @@
 # 0013. Nested subtasks
 
-**Date**: 2026-11-26
+**Date**: 2026-12-10
 **Status**: Accepted
 
 ## Summary
 
-Add nested checklists to the Tasks matrix without turning checklist items into full `Task` records. Store Subtasks in their own versioned browser key, and keep their writes under the existing Calendar and Tasks coordinator (the shared write owner across tabs). Each parent shows progress for its direct children, and each level supports adding, editing, deleting, and keyboard accessible sibling reordering.
+Subtasks let a Task contain nested steps without turning those steps into full `Task` records. The shared drawer on the timer dashboard and Calendar shows one level at a time, with direct child progress and Back navigation. Subtask data stays in its own versioned browser key, and all changes go through the Calendar coordinator.
 
 ## Requirements
 
 **User stories**:
 
-* As a person using the Tasks matrix, I want to break a task into nested steps so that I can track progress without creating separate matrix tasks.
-* As a person using the Tasks matrix, I want to see progress for each parent checklist so that I can understand what remains at every level.
-* As a person using the Tasks matrix, I want to organize and maintain checklist items in place so that the task tree remains useful as my work changes.
+* As a person using the shared Task drawer, I want to break a Task into nested steps so that I can track progress without creating separate Tasks.
+* As a person using the shared Task drawer, I want to see progress for each open parent so that I can understand what remains at that level.
+* As a person using the shared Task drawer, I want to organize and maintain Subtasks so that the task tree remains useful as my work changes.
 
 **Acceptance criteria** (the contract, each criterion is IDed and independently checkable):
 
-* **AC-1**: On the Tasks matrix only, a person can expand and collapse a task's nested checklist. Every node with children starts collapsed and shows the completed count and total count for its direct children, including nested Subtask nodes. A tree can be nested to any depth without an application imposed depth limit. The current matrix column height and scrolling behavior remain in place. Home, Calendar, and Profile do not gain Subtask controls or changed Subtask behavior.
-* **AC-2**: Each expanded Task or Subtask has an inline title field at the end of its child list. Enter adds a new child with its title trimmed, `isCompleted` false, and a position after its siblings. Empty or whitespace only input adds nothing. Duplicate sibling titles are allowed, there is no added title length limit, and successful submission clears the field. Escape clears only the draft and leaves the field available.
-* **AC-3**: A person can enter inline title editing by double clicking a Subtask title or focusing its title and pressing Enter. Enter or Save commits a trimmed nonblank title. Cancel, Escape, or clicking outside cancels the edit. An empty title is rejected and leaves the editor open. Only the edited Subtask's `updatedAt` changes.
+* **AC-1**: From the shared Task drawer, a person can open the direct children of any Task or Subtask and return one level with Back. Each open parent level shows only its direct children in sibling order and their completed count and total count. Nesting has no application imposed depth limit. The shared drawer is available from the timer dashboard and Calendar, as specified in [0012](../0012-personal-url-structure.md).
+* **AC-2**: Each open Task or Subtask level has an inline title field after its direct children. Enter adds a new child with its title trimmed, `isCompleted` false, and a position after its siblings. Empty or whitespace only input adds nothing. Duplicate sibling titles are allowed, there is no added title length limit, and successful submission clears the field. Escape clears only the draft and leaves the field available.
+* **AC-3**: A person can enter inline title editing by activating a Subtask title with a pointer or keyboard. Enter or Save commits a trimmed nonblank title. Cancel, Escape, or clicking outside cancels the edit. An empty title is rejected and leaves the editor open. Only the edited Subtask's `updatedAt` changes.
 * **AC-4**: Toggling a Task or Subtask completion checkbox changes only that record. Parent and child completion states are independent, and completing a parent does not complete its descendants. Progress is derived from completed direct children only. Subtask completion does not change Profile task totals, the First Task badge, or the recent activity feed.
 * **AC-5**: Deleting a leaf Subtask removes it immediately. Deleting a Task or Subtask with descendants first asks for confirmation. Cancel preserves the full tree. Confirm removes that node and all its descendants, then closes the position gaps among its former siblings. Deleting a Task also removes every Subtask in its tree.
 * **AC-6**: A person can reorder siblings by pointer drag or keyboard drag. A move cannot change the parent of a Subtask. Each sibling group has unique dense integer positions starting at zero. Concurrent moves are applied in coordinator order against the latest sibling list. A move whose source or target is no longer in the same sibling group fails without dropping any record.
 * **AC-7**: Subtasks persist under the separate versioned `subtasks-storage` key and remain available after reload. The Subtask feature leaves existing `Task` records and the version 5 `tasks-storage` contract unchanged; migration from version 4 is defined by spec [0015](../0015-task-due-dates-priority/index.md). The new key initializes to an empty Subtask list for existing users. A legacy Task writer cannot erase the Subtask key, and legacy Task deletion is reconciled as subtree deletion when the updated coordinator next owns the state.
-* **AC-8**: All Subtask mutations use the Calendar and Tasks coordinator. The coordinator state handshake advertises Subtask command support; a response without that capability is treated as a legacy owner. While a legacy coordinator owns the lock, Subtask controls are disabled with a clear request to refresh the older tab, and no command is reported as successful. A local storage write failure uses the existing error toast, does not apply or broadcast the change as saved, and leaves an unsaved add or edit draft available for retry. If Web Locks or `BroadcastChannel` is unavailable, the feature remains usable in one tab.
+* **AC-8**: All Subtask mutations use the Calendar coordinator. The coordinator state handshake advertises Subtask command support; a response without that capability is treated as a legacy owner. While a legacy coordinator owns the lock, Subtask controls are disabled with a clear request to refresh the older tab, and no command is reported as successful. A local storage write failure uses the existing error toast, does not apply or broadcast the change as saved, and leaves an unsaved add or edit draft available for retry. If Web Locks or `BroadcastChannel` is unavailable, the feature remains usable in one tab.
 
 ## Decision
 
 **Chosen option**: Option 1, extend the existing coordinator with separate Subtask storage.
 
-Keep `Task` records in `tasks-storage`. Add a separate version 1 `subtasks-storage` key and a flat collection of Subtask records. Extend the existing Calendar and Tasks coordinator snapshot and commands to handle that collection. When an older coordinator owns the lock, block Subtask mutations and ask the person to refresh that tab rather than sending a command that the older code could silently ignore.
+Keep `Task` records in `tasks-storage`. Add a separate version 1 `subtasks-storage` key and a flat collection of Subtask records. Extend the Calendar coordinator snapshot and commands to handle that collection. When an older coordinator owns the lock, block Subtask mutations and ask the person to refresh that tab rather than sending a command that the older code could silently ignore.
 
 **Implementation skills**: `vercel-react-best-practices` (`vercel-labs/agent-skills`, `.agents/skills/vercel-react-best-practices/`) · `vercel-composition-patterns` (`vercel-labs/agent-skills`, `.agents/skills/vercel-composition-patterns/`) · `web-design-guidelines` (`vercel-labs/agent-skills`, `.agents/skills/web-design-guidelines/`)
 
@@ -48,7 +48,7 @@ Keep `Task` records in `tasks-storage`. Add a separate version 1 `subtasks-stora
 | `Subtask` | `isCompleted: boolean`, required and initially false. No `completedAt` field. |
 | `Subtask` | `position: integer`, required. Positions are unique and dense from zero within each sibling group. |
 | `Subtask` | `createdAt: number` and `updatedAt: number`, required, using the existing Task timestamp format. |
-| Persisted Subtask state | Separate `subtasks-storage` key, version 1, containing the flat Subtask collection. It is owned by the Calendar and Tasks coordinator. |
+| Persisted Subtask state | Separate `subtasks-storage` key, version 1, containing the flat Subtask collection. It is owned by the Calendar coordinator. |
 
 **Relationships**:
 
@@ -63,7 +63,7 @@ Keep `Task` records in `tasks-storage`. Add a separate version 1 `subtasks-stora
 * Toggling completion changes only the selected record's `isCompleted` value and `updatedAt`. Reopening it sets `isCompleted` to false. No completion timestamp is stored.
 * Renaming changes only the selected Subtask's title and `updatedAt`.
 * Deleting a node removes its full descendant tree and reindexes the remaining siblings. Deleting a Task removes all Subtasks with its `taskId`.
-* Expansion state is interface state, not persisted data. Nodes with children start collapsed after a reload.
+* The drawer's parent path is temporary interface state. It shows one parent level at a time and resets when the drawer closes.
 
 **API surface**:
 
@@ -71,7 +71,7 @@ Subtask actions are local store commands, not HTTP endpoints. Authentication is 
 
 | Local action | Method | Key inputs | Key outputs | Auth | Key errors |
 | --- | --- | --- | --- | --- | --- |
-| Read a Task tree | Read | Task ID and parent Subtask IDs | Children ordered by `position` and each parent's direct child count | None, browser profile only | Unknown Task, unavailable local storage |
+| Read a parent level | Read | Task ID and nullable parent Subtask ID | Direct children ordered by `position` and the parent's direct child count | None, browser profile only | Unknown Task or parent, unavailable local storage |
 | Add a child | Write | Task ID, nullable parent Subtask ID, title | New Subtask ID, timestamps, incomplete state, position at end | None, browser profile only | Blank title, missing Task or parent, legacy coordinator, local storage failure |
 | Rename a Subtask | Write | Subtask ID and title | Updated title and `updatedAt` | None, browser profile only | Blank title, unknown Subtask, legacy coordinator, local storage failure |
 | Toggle completion | Write | Subtask ID and completion boolean | Updated completion state and `updatedAt` | None, browser profile only | Unknown Subtask, legacy coordinator, local storage failure |
@@ -82,14 +82,15 @@ Subtask actions are local store commands, not HTTP endpoints. Authentication is 
 
 | Action | Value produced or displayed | Source |
 | --- | --- | --- |
-| Read a Task tree | Root and nested children | `subtasks-storage` records matching the selected Task ID and each `parentSubtaskId` |
+| Read a parent level | Direct children | `subtasks-storage` records matching the selected Task ID and `parentSubtaskId` |
+| Show the current level and Back destination | Parent title and previous level | Selected Task or Subtask title and the drawer's temporary parent path |
 | Render a progress count | Completed count and total count for each parent | Its direct children, counting `isCompleted` values; no stored aggregate |
 | Add a Subtask | Task ID, nullable parent ID, title | Selected Task or parent row, plus the inline title field after trimming |
 | Create a Subtask | ID, default completion, timestamps, and position | `crypto.randomUUID()`, false, `getCurrentTimestamp()`, and the end of the current sibling group |
 | Rename or complete a Subtask | New title or completion value and `updatedAt` | Inline editor or checkbox, plus `getCurrentTimestamp()` |
 | Delete a subtree | Descendant IDs and confirmation count | Parent links in the current Subtask collection |
 | Reorder siblings | Moved ID, target ID, and resulting positions | Drag or keyboard event, applied to the latest shared sibling list by the coordinator |
-| Restore or synchronize state | Task and Subtask collections | Their respective persisted keys and the Calendar and Tasks coordinator snapshot |
+| Restore or synchronize state | Task and Subtask collections | Their respective persisted keys and the Calendar coordinator snapshot |
 | Check coordinator compatibility | Whether Subtask controls are enabled | The active owner's state handshake capability; a missing capability means legacy owner |
 
 **Key invariants**:
@@ -101,7 +102,7 @@ Subtask actions are local store commands, not HTTP endpoints. Authentication is 
 * A parent Task's completion state is independent from every Subtask state. Subtask changes do not update a Task's `updatedAt` or affect Profile task totals, badges, or activity.
 * Deleting a Task or Subtask with descendants requires confirmation and removes the entire tree. A missing Task detected after a legacy Task deletion is cleaned up when the updated coordinator next owns state.
 * Deep tree traversal is iterative so unlimited nesting does not depend on the JavaScript call stack. Browser storage capacity remains the practical limit on total records.
-* All writes are serialized through the Calendar and Tasks coordinator. A move applies to the latest sibling group in queue order. If its source or target no longer exists in that group, it fails without changing state.
+* All writes are serialized through the Calendar coordinator. A move applies to the latest sibling group in queue order. If its source or target no longer exists in that group, it fails without changing state.
 * The new Subtask storage key is not written by legacy Task code. The coordinator state handshake advertises Subtask command support; a missing capability means the owner is legacy. Subtask controls stay unavailable until that tab refreshes or closes.
 * Coordinator persistence completes before state is applied or broadcast. On a write error, the existing error toast is shown and the update is not reported as saved.
 
@@ -111,23 +112,23 @@ Subtasks are private data in the current browser profile, like existing Tasks. T
 
 **Critical test scenarios** (each maps to an acceptance criterion in `## Requirements`):
 
-* Build a three level tree, verify every node starts collapsed, expand it, and verify each parent shows only its direct completed and total counts. Verify Home, Calendar, and Profile remain unchanged. Verifies **AC-1**, **AC-4**.
+* Open the Task drawer from the timer and Calendar, navigate a three level tree with Open subtasks and Back, and verify each parent level shows only its direct children, sibling order, and direct completed count. Verify Profile remains unchanged. Verifies **AC-1**, **AC-4**.
 * Add a child at the Task and Subtask levels. Verify trimming, default incomplete state, end position, duplicate titles, blank rejection, Enter clearing, and Escape clearing only the draft. Verifies **AC-2**.
-* Edit by double click and keyboard. Verify Enter and Save commit, Cancel, Escape, and outside click discard, and an empty title keeps the editor open. Verifies **AC-3**.
+* Edit by click and keyboard. Verify Enter and Save commit, Cancel, Escape, and outside click discard, and an empty title keeps the editor open. Verifies **AC-3**.
 * Complete and reopen a parent and a child in different orders. Verify no completion cascades, direct counts update, and Profile totals and feed do not change. Verifies **AC-4**.
 * Delete a leaf, cancel a descendant confirmation, confirm a nested subtree deletion, and delete a Task with children. Verify cancelled trees remain intact, confirmed trees disappear, and sibling positions are dense. Verifies **AC-5**, **AC-6**.
 * Reorder with pointer and keyboard inside a sibling group. Verify a move cannot change parent, queued moves apply in sequence, and a missing source or target fails without losing another child. Verifies **AC-6**, **AC-8**.
 * Load a version 5 `tasks-storage` value with no Subtask key. Verify Tasks remain unchanged, version 1 `subtasks-storage` starts empty, and Subtasks persist after reload. Verify a legacy Task writer cannot erase the separate key. Verifies **AC-7**.
 * Keep an older coordinator as lock owner. Verify Subtask controls show a refresh message and no command is reported successful. Close or refresh the old tab and verify Subtask commands work under the updated owner. Verify a legacy Task deletion is reconciled without leaving orphan Subtasks. Verifies **AC-7**, **AC-8**.
 * Fail a local storage write while adding, editing, deleting, and reordering. Verify the prior data remains in effect, no unsaved change is broadcast as saved, the existing error toast appears, and an add or edit draft remains available for retry. Verifies **AC-8**.
-* Disable Web Locks or `BroadcastChannel`. Verify the Task matrix remains usable in one tab. Verifies **AC-8**.
+* Disable Web Locks or `BroadcastChannel`. Verify the Task drawer remains usable in one tab. Verifies **AC-8**.
 
 ## Build plan
 
 The project uses the Skateboard approach, so build a thin but usable nested checklist first, then add the remaining editing and organization paths without replacing the Task system.
 
 - [x] 1. Add the Subtask type and a version 1 `subtasks-storage` store, then extend the Calendar and Tasks coordinator snapshot, command handling, persistence rollback, and state handshake capability marker. Initialize existing users with an empty collection and cover the storage and coordinator contract. Satisfies **AC-7**, **AC-8**.
-- [x] 2. Build the expandable recursive checklist in the existing Task card. Add inline child creation, independent completion, direct child counts, collapsed initial state, keyboard accessible expand and edit entry, and existing column scrolling. This delivers the first usable end to end checklist. Satisfies **AC-1**, **AC-2**, **AC-4**.
+- [x] 2. Build the nested Subtask list in the shared Task drawer. Add direct child navigation, Back, inline child creation, independent completion, direct child counts, and keyboard accessible controls. This delivers the first usable end to end checklist. Satisfies **AC-1**, **AC-2**, **AC-4**.
 - [x] 3. Add validated inline rename and confirmed subtree deletion. Update Task deletion to remove its Subtask tree, reconcile legacy Task deletion, and test that Profile activity remains based on Task records. Satisfies **AC-3**, **AC-5**, **AC-7**.
 - [x] 4. Add keyboard and pointer sibling reordering with dense positions and coordinator ordered move commands. Test concurrent updates, stale targets, and sibling boundaries. Satisfies **AC-6**, **AC-8**.
 
@@ -137,7 +138,7 @@ The project uses the Skateboard approach, so build a thin but usable nested chec
 
 **Phases**:
 
-1. Add the version 1 `subtasks-storage` key with an empty collection default. Leave version 5 `tasks-storage` and existing Task records unchanged. Extend the coordinator to include Subtasks in state snapshots and to restore prior values if any key in the write fails.
+1. Add the version 1 `subtasks-storage` key with an empty collection default. Leave version 5 `tasks-storage` and existing Task records unchanged. Extend the Calendar coordinator to include Subtasks in state snapshots and to restore prior values if any key in the write fails.
 2. Add coordinator capability detection. If the state handshake lacks Subtask support, preserve the Subtask key and block Subtask commands with a refresh message until the updated coordinator owns state.
 3. When the updated coordinator receives Task state without a Task that owns Subtasks, remove those now orphaned Subtasks as part of the next coordinated persistence.
 
@@ -149,7 +150,7 @@ The project uses the Skateboard approach, so build a thin but usable nested chec
 
 **Positive**:
 
-* People can track detailed work without filling the Eisenhower matrix with checklist steps.
+* People can track detailed work without creating separate Task records for checklist steps.
 * Existing Calendar and Profile behavior stays based on the unchanged Task model.
 * Subtask writes reuse the existing cross tab command boundary, and a separate key protects the new collection from legacy Task writers.
 
@@ -157,7 +158,7 @@ The project uses the Skateboard approach, so build a thin but usable nested chec
 
 * The coordinator now manages another persisted collection and must roll back a multi key write if one part fails.
 * An older open tab can temporarily prevent Subtask edits until it is refreshed or closed.
-* Deep expanded trees can occupy substantial space inside a capped column. The existing list scroll remains the way to reach hidden rows.
+* A deep Subtask tree requires repeated Open subtasks and Back navigation instead of showing every level at once.
 * Browser local storage has finite capacity and is not encrypted or synchronized to another device.
 
 **Neutral**:
@@ -165,6 +166,10 @@ The project uses the Skateboard approach, so build a thin but usable nested chec
 * No existing Task record migration or backend schema change is needed.
 * Progress counts are derived when read, not stored as duplicate values.
 
+## Rationale
+
+Reasoning and options: see [rationale.md](rationale.md).
+
 ## Follow-up
 
-* [ ] Reconcile the blur save rule in `docs/specs/web/0001-inline-task-editing.md` with the current Task component, which uses Save and Cancel actions and cancels on an outside click.
+None.
