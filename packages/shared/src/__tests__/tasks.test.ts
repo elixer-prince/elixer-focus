@@ -74,6 +74,33 @@ describe("shared task stores", () => {
     expect(store.getState().tasks[0].updatedAt).toBe(300);
   });
 
+  it("updates a Task timestamp when its category changes during reorder", () => {
+    const timestamp = 200;
+    const task = createTask("task-1", { updatedAt: 100 });
+    const unchangedTask = createTask("task-2", {
+      category: "urgent-important",
+      updatedAt: 150,
+    });
+    const store = createTaskStore({
+      idGenerator: () => "unused",
+      initialTasks: [task, unchangedTask],
+      getCurrentTimestamp: () => timestamp,
+    });
+
+    store
+      .getState()
+      .reorderTasks([unchangedTask, { ...task, category: "urgent-important" }]);
+
+    expect(store.getState().tasks).toMatchObject([
+      { id: "task-2", updatedAt: 150 },
+      {
+        id: "task-1",
+        category: "urgent-important",
+        updatedAt: timestamp,
+      },
+    ]);
+  });
+
   it("moves dismissed completed tasks into history and deletes incomplete tasks", () => {
     let id = 0;
     const store = createTaskStore({

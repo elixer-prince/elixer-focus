@@ -154,7 +154,15 @@ const createTaskStoreState = (
           const currentTask = currentTasks.get(task.id);
           if (!currentTask) return [];
           orderedIds.add(task.id);
-          return [{ ...currentTask, category: task.category }];
+          return [
+            {
+              ...currentTask,
+              category: task.category,
+              ...(currentTask.category !== task.category && {
+                updatedAt: timestamp(),
+              }),
+            },
+          ];
         });
 
         state.tasks = [

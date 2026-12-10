@@ -153,7 +153,7 @@ Provide signed in sync for the supported data across web and mobile, including m
   - [ ] Integration: full web and mobile sync cycle, web theme convergence and in flight selection race, and remaining spec 0006 verification gaps (AC-1 to AC-7, AC-10, AC-11, AC-37 to AC-40)
 
 code in `backend/app/Http/Controllers/Api/SyncController.php`, `backend/app/Services/SyncService.php`, `backend/database/migrations/`, `web/src/stores/theme.ts`, `web/src/config/themes.ts`, `web/src/features/countdown-timer/services/timer-coordinator.ts`, `web/src/features/countdown-timer/stores/session-history-store.ts`, `web/src/features/sync/`, and `app/services/sync/`.
-- [ ] Verify it: `/check verify account data sync`
+- [x] Verify it: `/check verify account data sync`
 - [x] Test it: `/test account data sync`
 - [x] Review it (fresh model): `/check review account data sync`
 - [x] Document it: `/document account data sync`

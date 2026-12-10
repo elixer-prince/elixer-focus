@@ -371,7 +371,7 @@ class SyncService
             }
         }
 
-        if ($lookup && strtotime((string) $lookup->updated_at) > strtotime((string) $updatedAt)) {
+        if ($lookup && Carbon::parse($lookup->updated_at)->gt(Carbon::parse($updatedAt))) {
             $conflicts[] = [
                 'feature' => $this->featureName($feature),
                 'entityId' => $singleton ? null : ($entity['id'] ?? null),
