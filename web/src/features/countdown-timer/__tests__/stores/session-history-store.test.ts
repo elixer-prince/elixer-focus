@@ -83,10 +83,12 @@ vi.mock(
 );
 
 import {
+  getSessionsByDateRange,
   getRunningTimerProgress,
   getTotalFocusTime,
   useGetTotalFocusTime,
   useGetTotalFocusTimeForRanges,
+  useSessionHistoryStore,
 } from "@/features/countdown-timer/stores/session-history-store";
 
 describe("session-history-store", () => {
@@ -103,6 +105,64 @@ describe("session-history-store", () => {
       const now = Date.now();
       const result = getTotalFocusTime(now - 86400000, now);
       expect(result).toBe(0);
+    });
+  });
+
+  describe("getSessionsByDateRange", () => {
+    it("includes sessions at both range boundaries and excludes outside sessions", () => {
+      const storeStateBefore = useSessionHistoryStore.getState();
+      const persistedStateBefore = localStorage.getItem(
+        "session-history-storage",
+      );
+      const from = 1_000;
+      const to = 2_000;
+      try {
+        useSessionHistoryStore.setState({
+          sessions: [
+            {
+              id: "before",
+              sessionType: "Focus",
+              durationInSeconds: 100,
+              completedAt: from - 1,
+            },
+            {
+              id: "at-start",
+              sessionType: "Focus",
+              durationInSeconds: 200,
+              completedAt: from,
+            },
+            {
+              id: "at-end",
+              sessionType: "Short Break",
+              durationInSeconds: 300,
+              completedAt: to,
+            },
+            {
+              id: "after",
+              sessionType: "Long Break",
+              durationInSeconds: 400,
+              completedAt: to + 1,
+            },
+          ],
+        });
+
+        expect(getSessionsByDateRange(from, to).map(({ id }) => id)).toEqual([
+          "at-start",
+          "at-end",
+        ]);
+      } finally {
+        useSessionHistoryStore.setState(storeStateBefore);
+        if (persistedStateBefore === null) {
+          localStorage.removeItem("session-history-storage");
+        } else {
+          localStorage.setItem("session-history-storage", persistedStateBefore);
+        }
+      }
+
+      expect(useSessionHistoryStore.getState()).toEqual(storeStateBefore);
+      expect(localStorage.getItem("session-history-storage")).toBe(
+        persistedStateBefore,
+      );
     });
   });
 

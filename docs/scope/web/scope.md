@@ -146,6 +146,8 @@ Store completed sessions with timestamp, type, and duration in the session store
 code in `web/src/features/countdown-timer/types/completed-session.ts`, `web/src/features/countdown-timer/stores/session-history-store.ts`, `web/src/features/countdown-timer/hooks/useCountdownInterval.ts`
 
 - [x] Build it: `/develop session history and statistics`
+- [x] Test it: `/test session history and statistics`
+- [x] Review it: `/check review session history and statistics`
 
 ### 20. Zustand store improvements · done
 
