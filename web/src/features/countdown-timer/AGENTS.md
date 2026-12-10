@@ -19,6 +19,7 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 
 ## Conventions
 
+- Round `remainingTimeInSeconds` only when rendering the seconds label; retain fractional values in timer state and calculations.
 - Route every timer and reflection command through `dispatchTimerCommand()`. The coordinator acquires a Web Lock, persists state, then broadcasts through BroadcastChannel, and falls back to a single tab when either API is unavailable.
 - Signed in active timer snapshots sync through the account `activeTimer` singleton. Update snapshots and client timestamps on commands and transitions, not display ticks; restore remote snapshots through the coordinator so stores update atomically and other tabs receive them. Guest timers stay local.
 - Durations and `sessionCountLimit` live in `session-store.ts`, built on the shared timer slice from `@elixer-focus/shared/timer`. Validate the cycle count with `isValidSessionCountLimit` and the break ratio with `isValidAdaptiveBreakRatio`.
