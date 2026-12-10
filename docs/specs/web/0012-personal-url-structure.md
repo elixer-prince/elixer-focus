@@ -33,7 +33,7 @@ The new layout must keep task management available where the timer and Calendar 
 * **AC-6**: Manual order is the default. The existing due date sort remains available and sorts Tasks within their category using the rules in spec 0015. Sorting does not change saved order, and the sort resets to manual when the drawer closes.
 * **AC-7**: Each category tab has a collapsed completed Task archive below its active Tasks. It contains only completed Tasks in that category and preserves the ordering, reopen behavior, and Calendar independence in spec 0014. Search does not filter the archive.
 * **AC-8**: Existing Task actions remain available in the drawer, including completion and reopening, title and description editing, due date editing, deletion, and reordering within a category. Reordering is disabled while due date sort is active. The Task completion, archive, and due date rules remain unchanged.
-* **AC-9**: An active Task has an explicit Move to category action. It changes only the Task's existing `category` value, places the Task at the end of the destination category's saved order, and leaves its Subtasks, due date, completion state, timer behavior, and Calendar scheduling unchanged. Cross category drag is not used.
+* **AC-9**: An active Task has an explicit Move to category action. When its category changes, it updates the existing `category` and refreshes the existing `updatedAt` from the Task timestamp provider, then places the Task at the end of the destination category's saved order. No other Task fields change: its Subtasks, due date, completion state, timer behavior, and Calendar scheduling remain unchanged. The timestamp follows the existing account sync last write wins rule (the edit with the newer timestamp wins) in [spec 0006, AC-2 and AC-7](../../_root/0006-account-data-sync/index.md); a newer remote edit in the same second must not be overwritten. Cross category drag is not used.
 * **AC-10**: Every Task and Subtask has an explicit Open subtasks control. It replaces the drawer's current list with only that node's direct children, ordered by their existing sibling positions. The drawer header identifies the current parent and has a Back control that returns one level. The same drawer is reused at every depth, with no application imposed nesting limit.
 * **AC-11**: At any open Subtask level, existing add, edit, completion, delete, and sibling reorder actions remain available. A node with no children shows an empty state and the existing child creation control. Parent completion stays independent from child completion, and parent progress counts only direct children, as defined in spec 0013.
 * **AC-12**: Task and Subtask mutations use the existing Calendar and Tasks coordinator. Successful changes appear in the timer drawer and Calendar drawer from the same shared state and continue to broadcast across tabs. Failed writes are not shown as saved and use the existing error feedback.
@@ -98,7 +98,7 @@ Mount one shared task drawer in the default application layout, with open contro
 
 The user rarely uses the fixed height matrix page and cannot comfortably see its nested Subtasks. A toggleable drawer puts the same Tasks beside the timer and Calendar without adding permanent layout weight or creating another data source. This is a prototype with no schema migration, so replacing the page in one change is lower risk than maintaining two full task interfaces.
 
-The category tabs preserve the existing classification and make room for `uncategorised`. An explicit category action replaces cross column drag in a way that also works with touch and keyboard. Moving a Task to the end of its destination category keeps the remaining manual order stable without adding another order field.
+The category tabs preserve the existing classification and make room for `uncategorised`. An explicit category action replaces cross column drag in a way that also works with touch and keyboard. Moving a Task to the end of its destination category keeps the remaining manual order stable without adding another order field. Refreshing the existing `updatedAt` makes the category change visible to account sync without adding Task fields or changing the sync wire format.
 
 ## Feature design
 
@@ -121,7 +121,7 @@ The category tabs preserve the existing classification and make room for `uncate
 | Open children | Append the selected Task or Subtask ID to `parentPath`. | Show only its direct children in the same drawer. |
 | Go back | Remove the last ID from `parentPath`. | Show the previous level. |
 | Close drawer | Clear the path and search, reset sorting to manual, and collapse the archive. | The next opening starts at the highest priority active category. |
-| Move Task | Update the selected active Task's existing `category` through the coordinator. | Remove it from the current category and append it to the destination category. |
+| Move Task | Update the selected active Task's existing `category` through the coordinator and refresh `updatedAt` from the Task timestamp provider when the category changes. | Remove it from the current category and append it to the destination category. |
 
 **API surface**:
 
@@ -142,7 +142,7 @@ There are no HTTP endpoints or new coordinator commands. Read Task and Subtask d
 | Open drawer | Timer or Calendar toggle, or one time redirect state | Shared drawer open state and selected root category | Existing app access | No new error path |
 | Read category | Selected `TaskCategory` and current Task list | Active Tasks in saved order and completed Tasks for the collapsed archive | Existing app access | Existing store availability |
 | Search | Search text and existing Task and Subtask collections | Matching active Tasks with category labels | Existing app access | Empty results use the drawer empty state |
-| Move Task | Active Task ID and destination `TaskCategory` | Updated Task category and destination order | Existing app access | Existing coordinator failure feedback |
+| Move Task | Active Task ID and destination `TaskCategory` | Updated Task category, `updatedAt`, and destination order | Existing app access | Existing coordinator failure feedback |
 | Read child level | Current Task or Subtask ID | Direct children ordered by sibling `position` | Existing app access | Missing parent returns to the root category view |
 | Mutate Task or Subtask | Existing store command inputs | Existing coordinator result and updated shared state | Existing app access | Existing validation, legacy coordinator, and persistence errors |
 
@@ -160,7 +160,7 @@ There are no HTTP endpoints or new coordinator commands. Read Task and Subtask d
 | Search Tasks | Matching Tasks and category label | Existing Task title and description, Subtask titles, and each Task's `category` |
 | Sort Tasks | Manual or due date order | Temporary `sortMode`, existing `Task.dueAt`, and the existing due date sort rules in spec 0015 |
 | Render completed archive | Completed Task, category, completion date, and order | Existing Task completion fields and archive rules in spec 0014 |
-| Move a Task | Destination category and new relative order | Explicit category action, selected destination, and the end of that category's current saved order |
+| Move a Task | Destination category, new relative order, and `updatedAt` | Explicit category action and selected destination; the existing Task timestamp provider supplies `updatedAt` when the category changes; destination category's current saved order |
 | Render Subtasks | Direct children and sibling order | Existing Subtask records matching the selected parent's `taskId` and `parentSubtaskId`, ordered by `position` |
 | Render progress | Completed child count and total direct child count | Direct children and their existing `isCompleted` values, per spec 0013 |
 | Return to parent | Previous parent ID | The temporary `parentPath` stack |
@@ -170,10 +170,10 @@ There are no HTTP endpoints or new coordinator commands. Read Task and Subtask d
 
 * `/` remains the timer dashboard. `/my/calendar` remains the Calendar page. The drawer overlays either page and does not replace its timer or calendar behavior.
 * Both drawer entry points use the same Task and Subtask stores and coordinator. There is no copied Task state.
-* `Task` and `Subtask` schemas, storage keys, versions, server sync, and coordinator contracts do not change.
+* `Task` and `Subtask` schemas, storage keys, versions, sync wire format, and coordinator command contracts do not change. A category move uses the existing `Task.updatedAt` field and account sync last write wins rule in spec 0006.
 * Category values and order come from the shared Task model. The tabs include all four Eisenhower categories and `uncategorised`.
 * Search is global across active Tasks and Subtask titles, even when a category tab is selected. It never filters the completed archive and clears on close.
-* Manual task order remains saved state. Due date sorting is temporary and never writes task order. A category move changes only the Task category and places it after existing Tasks in the destination category.
+* Manual task order remains saved state. Due date sorting is temporary and never writes task order. A category move changes the Task category and `updatedAt`, then places it after existing Tasks in the destination category; it leaves the Task's other fields unchanged.
 * A Task category move does not change its Subtasks, completion, deadline, timer behavior, or Calendar scheduling. Archived Tasks remain in the category where they were completed until reopened.
 * At each nested level, only direct children are shown. Parent and child completion remain independent and progress counts direct children only.
 * A stale parent path after a coordinated delete or cross tab update returns the drawer to its root category instead of showing an invalid child level.
@@ -196,7 +196,7 @@ None.
 * Search for a Task title, description, and nested Subtask title from different selected tabs. Verify global matches include category labels, archive results are unaffected, and search clears after close, verifies **AC-5** and **AC-7**.
 * Sort by due date within a category and verify the existing due date ordering, unchanged saved order, disabled drag, and manual sort after close, verifies **AC-6** and **AC-8**.
 * Expand the archive for a category, verify only its completed Tasks appear in the existing order, reopen one, and verify Calendar state remains unchanged, verifies **AC-7** and **AC-8**.
-* Move an active Task to each destination category. Verify it appears at the end of that category and its Task fields, Subtasks, and Calendar scheduling remain unchanged, verifies **AC-9**.
+* Move an active Task to each destination category. Verify its category and destination position change, its `updatedAt` comes from the existing Task timestamp provider, and its other Task fields, Subtasks, and Calendar scheduling remain unchanged. Sync an older category move after a newer remote edit made in the same second and verify the remote edit wins, verifies **AC-9** and spec 0006 **AC-7**.
 * Navigate a multi level Task tree with Open subtasks and Back. Verify only direct children appear at each level, empty parents can add children, progress counts direct children, and deleting a parent returns safely to the root, verifies **AC-10** and **AC-11**.
 * Complete, edit, delete, reorder, and reopen Tasks and Subtasks. Verify existing validation, independent completion, confirmation, and sibling order rules remain in force, verifies **AC-8**, **AC-11**, and **AC-12**.
 * Fail a coordinator persistence write and update from another tab. Verify errors are visible, failed data is not shown as saved, and successful updates appear in both drawer entry points, verifies **AC-12**.
@@ -208,7 +208,7 @@ None.
 Follow the Skateboard approach by making one usable shared drawer first, then moving the full task workflow into it while keeping existing data and actions.
 
 1. Add the shared drawer shell, accessible open and close behavior, responsive presentation, category tabs, and entry controls on the timer and Calendar. Read existing Task state and show the selected category without changing the route contract yet, satisfies **AC-1**, **AC-2**, and **AC-3**.
-2. Move active Task listing and creation into the drawer. Add category aware creation, global search, due date sorting, archive, editing, completion, deletion, reordering, and the explicit category move action, satisfies **AC-4** through **AC-9**.
+2. Move active Task listing and creation into the drawer. Add category aware creation, global search, due date sorting, archive, editing, completion, deletion, reordering, and the explicit category move action that refreshes the existing `updatedAt`, satisfies **AC-4** through **AC-9**.
 3. Add direct child views with Open subtasks and Back controls in the same drawer. Preserve Subtask creation, editing, completion, deletion, sibling ordering, and direct child progress, satisfies **AC-10** and **AC-11**.
 4. Remove the permanent Home Task column, retire the Tasks page route and navigation link, and redirect `/my/tasks` and `/tasks` to `/` with the drawer open. Keep all other personal routes unchanged and add route and navigation regression coverage, satisfies **AC-1**, **AC-12** through **AC-16**.
 
