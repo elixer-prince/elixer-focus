@@ -132,26 +132,48 @@ describe("Countdown Timer Store", () => {
       expect(parsed.version).toBe(6);
     });
 
-    it("should include the countdown state in the persisted data", async () => {
-      const { useSetStartTimeInMinutes } = await loadStore();
+    it("should persist settings but exclude volatile countdown state", async () => {
+      const {
+        useSetStartTimeInMinutes,
+        useSetTimerRunning,
+        useSetTimerPaused,
+        useSetRemainingTimeInSeconds,
+        useSetSessionProgressInSeconds,
+      } = await loadStore();
 
       const setStartTimeInMinutes = renderHook(() =>
         useSetStartTimeInMinutes(),
       ).result;
+      const setTimerRunning = renderHook(() => useSetTimerRunning()).result;
+      const setTimerPaused = renderHook(() => useSetTimerPaused()).result;
+      const setRemainingTimeInSeconds = renderHook(() =>
+        useSetRemainingTimeInSeconds(),
+      ).result;
+      const setSessionProgressInSeconds = renderHook(() =>
+        useSetSessionProgressInSeconds(),
+      ).result;
 
       act(() => {
         setStartTimeInMinutes.current(20);
+        setTimerRunning.current(true);
+        setTimerPaused.current(false);
+        setRemainingTimeInSeconds.current(120);
+        setSessionProgressInSeconds.current(8);
       });
 
       const stored = localStorage.getItem("countdown-timer-storage");
       expect(stored).not.toBeNull();
       const parsed = JSON.parse(stored!);
-      expect(parsed.state).toHaveProperty("startTimeInMinutes");
+      expect(parsed.state).toHaveProperty("startTimeInMinutes", 20);
       expect(parsed.state).toHaveProperty("activeTimerSnapshot", null);
       expect(parsed.state.stopwatchState).toMatchObject({
         status: "idle",
         elapsedMilliseconds: 0,
       });
+      expect(parsed.state).not.toHaveProperty("timerRunning");
+      expect(parsed.state).not.toHaveProperty("timerPaused");
+      expect(parsed.state).not.toHaveProperty("remainingTimeInSeconds");
+      expect(parsed.state).not.toHaveProperty("sessionProgressInSeconds");
     });
 
     it("should persist live Stopwatch state across reloads", async () => {

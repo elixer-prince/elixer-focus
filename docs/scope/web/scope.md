@@ -115,9 +115,9 @@ code in `web/src/stores/`, `web/src/features/*/stores/`
 
 ### 30. Countdown volatile state cleanup · done
 
-The countdown store persists timerRunning, timerPaused, remainingTimeInSeconds, and elapsedTimeInSeconds. These are volatile runtime values that can produce an inconsistent state on page reload (e.g., timerRunning is true but the interval is not actually running). The Countdown provider already saves timerEndTime to localStorage separately for tab throttle resilience.
+The countdown store persisted volatile runtime values such as timerRunning, timerPaused, remainingTimeInSeconds, and sessionProgressInSeconds. These can produce an inconsistent countdown after page reload (e.g., timerRunning is true but the interval is not actually running). The Countdown provider separately saves timerEndTime to localStorage for tab throttle resilience. Later timer features intentionally persist specific recovery state, including Adaptive break overrides and live Stopwatch state, as defined in [spec 0017](../../specs/web/0017-adaptive-timer-mode.md) and [spec 0018](../../specs/web/0018-stopwatch-mode/index.md).
 
-**Done when:** the countdown store excludes volatile runtime fields from persistence using partialize, so only stable configuration data is persisted.
+**Done when:** the countdown store uses partialize to exclude volatile countdown ticks and execution flags (timerRunning, timerPaused, remainingTimeInSeconds, and sessionProgressInSeconds) while preserving stable settings and recovery state explicitly required by later timer features. This does not prohibit reload safe Adaptive or Stopwatch state.
 
 code in `web/src/features/countdown-timer/stores/countdown-store.ts`
 
