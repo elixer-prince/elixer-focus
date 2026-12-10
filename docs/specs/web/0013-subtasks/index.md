@@ -40,7 +40,7 @@ Keep `Task` records in `tasks-storage`. Add a separate version 1 `subtasks-stora
 
 | Entity | Fields and constraints |
 | --- | --- |
-| Existing `Task` | Unchanged. `id: string` remains the root Task reference. |
+| Existing `Task` | Unchanged by the Subtask feature. `id: string` remains the root Task reference. |
 | `Subtask` | `id: string` UUID, required. |
 | `Subtask` | `taskId: string`, required reference to the owning Task. |
 | `Subtask` | `parentSubtaskId: string | null`, null for a top level Subtask and otherwise the ID of its immediate parent. |
