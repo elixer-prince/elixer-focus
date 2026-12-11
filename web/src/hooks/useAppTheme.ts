@@ -27,7 +27,7 @@ const useAppTheme = (): UseAppThemeResult => {
     const themeToApply = storeTheme || "dark";
 
     // Validate theme before applying
-    if (storeTheme && !validThemeNames.has(storeTheme)) {
+    if (!validThemeNames.has(storeTheme)) {
       setStoreTheme("dark");
       return;
     }

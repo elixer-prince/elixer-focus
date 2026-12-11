@@ -198,6 +198,7 @@ The `useAppTheme` hook validates themes against a hardcoded `VALID_THEMES` set t
 code in `web/src/config/themes.ts`, `web/src/hooks/useAppTheme.ts`, `web/src/features/settings/theme/components/Index.tsx`
 
 - [x] Build it: `/develop theme validation fix`
+- [x] Review it: `/check review web:Theme validation fix`
 
 ### 28. Console log cleanup · done
 
