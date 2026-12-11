@@ -100,6 +100,87 @@ describe("session-history-store", () => {
     mocks.currentSessionType = "Focus";
   });
 
+  describe("Immer state updates", () => {
+    let stateBefore: ReturnType<typeof useSessionHistoryStore.getState>;
+    let persistedStateBefore: string | null;
+
+    beforeEach(() => {
+      stateBefore = useSessionHistoryStore.getState();
+      persistedStateBefore = localStorage.getItem("session-history-storage");
+      useSessionHistoryStore.setState({
+        sessions: [],
+        lastCompletedSession: null,
+        trackedIntervals: [],
+        reflectionDraft: "stale draft",
+        idleReminderProgress: {},
+      });
+    });
+
+    afterEach(() => {
+      useSessionHistoryStore.setState(stateBefore);
+      if (persistedStateBefore === null) {
+        localStorage.removeItem("session-history-storage");
+      } else {
+        localStorage.setItem("session-history-storage", persistedStateBefore);
+      }
+    });
+
+    it("appends a completed session and updates the pending reflection", () => {
+      const previousSession: CompletedSession = {
+        id: "previous-session",
+        sessionType: "Focus",
+        durationInSeconds: 90,
+        completedAt: 1_000,
+      };
+      useSessionHistoryStore.setState({ sessions: [previousSession] });
+
+      useSessionHistoryStore
+        .getState()
+        .completeSession(
+          "Focus",
+          120,
+          2_000,
+          "new-session",
+          false,
+          "transition",
+        );
+
+      const state = useSessionHistoryStore.getState();
+      expect(state.sessions.map((session) => session.id)).toEqual([
+        "previous-session",
+        "new-session",
+      ]);
+      expect(state.lastCompletedSession).toMatchObject({
+        id: "new-session",
+        durationInSeconds: 120,
+        completedAt: 2_000,
+      });
+      expect(state.reflectionDraft).toBe("");
+    });
+
+    it("sets and clears nested idle reminder progress", () => {
+      const progress = {
+        accumulatedAwakeMilliseconds: 60_000,
+        accountedThrough: 2_000,
+        reminded: false,
+      };
+
+      useSessionHistoryStore
+        .getState()
+        .setIdleReminderProgress("interval-1", progress);
+
+      expect(useSessionHistoryStore.getState().idleReminderProgress).toEqual({
+        "interval-1": progress,
+      });
+
+      useSessionHistoryStore.getState().clearIdleReminderProgress("interval-1");
+
+      expect(useSessionHistoryStore.getState().idleReminderProgress).toEqual(
+        {},
+      );
+    });
+  });
+
   describe("getTotalFocusTime", () => {
     it("should return 0 when there are no sessions", () => {
       const now = Date.now();

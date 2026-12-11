@@ -158,6 +158,7 @@ Organize the Zustand stores which are split between web/src/stores/ (theme, date
 code in `web/src/stores/`, `web/src/features/*/stores/`
 
 - [x] Build it: `/develop zustand store improvements`
+- [x] Review it: `/check review zustand store improvements`
 
 ### 25. Reusable Modal component · done
 

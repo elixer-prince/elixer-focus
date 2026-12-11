@@ -40,6 +40,32 @@ describe("persist config", () => {
     expect(localStorage.getItem("example-storage")).toBeNull();
   });
 
+  it("preserves the configured name, version, and migration", () => {
+    const migrate = (state: unknown): ExampleState => state as ExampleState;
+    const options = createPersistOptions<ExampleState>({
+      name: "configured-storage",
+      version: 4,
+      migrate,
+    });
+
+    expect(options.name).toBe("configured-storage");
+    expect(options.version).toBe(4);
+    expect(options.migrate).toBe(migrate);
+    expect(options).not.toHaveProperty("partialize");
+  });
+
+  it("passes through a supplied partialize function", () => {
+    const partialize = (state: ExampleState) => ({ count: state.count });
+    const options = createPersistOptions<ExampleState>({
+      name: "partial-storage",
+      version: 1,
+      migrate: simpleMigrate<ExampleState>,
+      partialize,
+    });
+
+    expect(options.partialize).toBe(partialize);
+  });
+
   it("keeps simple migration state unchanged", () => {
     const state = { count: 4 };
 
