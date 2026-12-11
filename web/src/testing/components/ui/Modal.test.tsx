@@ -34,6 +34,35 @@ describe("Modal", () => {
     expect(screen.queryByText("My Modal Title")).not.toBeInTheDocument();
   });
 
+  it("should expose ariaLabel as the dialog accessible name when no title is provided", () => {
+    render(
+      <Modal isOpen={true} onClose={() => {}} ariaLabel="Important dialog">
+        <p>Content</p>
+      </Modal>,
+    );
+
+    expect(
+      screen.getByRole("dialog", { name: "Important dialog" }),
+    ).toBeInTheDocument();
+  });
+
+  it("should use the visible title as the dialog accessible name when both names are provided", () => {
+    render(
+      <Modal
+        isOpen={true}
+        onClose={() => {}}
+        title="My Modal Title"
+        ariaLabel="Fallback dialog name"
+      >
+        <p>Content</p>
+      </Modal>,
+    );
+
+    expect(
+      screen.getByRole("dialog", { name: "My Modal Title" }),
+    ).toBeInTheDocument();
+  });
+
   it("should render children content", () => {
     render(
       <Modal isOpen={true} onClose={() => {}}>

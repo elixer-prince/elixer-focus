@@ -11,6 +11,9 @@ const TimerModal = () => {
   const { modalRef } = useCountdownContext();
   const previousSessionType = usePreviousSessionType();
   const timerMode = useTimerMode();
+  const sessionLabel = previousSessionType
+    ? getSessionTypeLabel(previousSessionType, timerMode)
+    : "";
 
   const [isOpen, setIsOpen] = useState(false);
 
@@ -35,17 +38,13 @@ const TimerModal = () => {
     <Modal
       isOpen={isOpen}
       onClose={() => modalRef.current?.close()}
+      ariaLabel={`Your ${sessionLabel} Session has ended!`}
       ref={modalRef}
     >
       <div className="text-center">
         <h2 className="text-2xl font-bold">
-          Your{" "}
-          <span className="text-primary">
-            {previousSessionType
-              ? getSessionTypeLabel(previousSessionType, timerMode)
-              : previousSessionType}
-          </span>{" "}
-          Session has ended!
+          Your <span className="text-primary">{sessionLabel}</span> Session has
+          ended!
         </h2>
 
         <p className="text-base-content/60 mt-2 mb-3">

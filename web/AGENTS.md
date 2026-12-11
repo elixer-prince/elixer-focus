@@ -2,6 +2,7 @@
 
 Follow the repository root `AGENTS.md` for shared project conventions. Read the matching skill guidance before changing React components.
 Import shared task, Subtask, timer, and utility logic from `@elixer-focus/shared`; keep browser persistence and coordinator behavior in the web adapters. See [spec 0002](../docs/specs/_root/0002-shared-code-package.md).
+Every shared `Modal` needs an accessible name. Use `title` for its built in visible title, or `ariaLabel` when the visible heading is in the children; `title` takes precedence if both are set.
 Persisted Zustand stores that use `createPersistOptions()` must provide a migration handler. Use `simpleMigrate` only when the stored data shape remains compatible.
 Personal pages use `/my/profile`, `/my/journal`, `/my/brain-dump`, and `/my/calendar`. The old top level profile, journal, and calendar paths redirect to their canonical paths, `/my` redirects to `/my/profile`, and the legacy `/my/tasks` and `/tasks` paths redirect to `/` with the shared task drawer open.
 

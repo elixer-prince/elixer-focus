@@ -169,6 +169,8 @@ The current `Modal.tsx` imports from the countdown timer stores and displays tim
 code in `web/src/components/ui/Modal.tsx`, `web/src/features/countdown-timer/components/TimerModal.tsx`
 
 - [x] Build it: `/develop reusable modal component`
+- [x] Test it: `/test reusable modal component`
+- [x] Review it: `/check review reusable modal component`
 
 ### 26. Shared UI primitives · done
 

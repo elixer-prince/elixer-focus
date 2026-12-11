@@ -11,6 +11,7 @@ export interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
+  ariaLabel?: string;
   showCloseButton?: boolean;
   size?: "sm" | "md" | "lg";
   externalRef?: RefObject<HTMLDialogElement | null>;
@@ -22,6 +23,7 @@ const Modal = forwardRef<HTMLDialogElement, PropsWithChildren<ModalProps>>(
       isOpen,
       onClose,
       title,
+      ariaLabel,
       showCloseButton = true,
       size = "md",
       externalRef,
@@ -74,6 +76,7 @@ const Modal = forwardRef<HTMLDialogElement, PropsWithChildren<ModalProps>>(
         ref={resolvedRef}
         className="modal backdrop-blur-sm"
         aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : ariaLabel}
         onClick={handleBackdropClick}
         onKeyDown={handleKeyDown}
       >
