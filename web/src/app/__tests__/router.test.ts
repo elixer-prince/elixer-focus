@@ -7,7 +7,7 @@ vi.mock("@atomic-editor/editor", () => ({
   AtomicCodeMirrorEditor: () => null,
 }));
 
-import { router } from "@/app/router";
+import { createAppRoutes, router } from "@/app/router";
 
 const getMatchedRoute = (pathname: string) => {
   const matches = matchRoutes(router.routes, pathname);
@@ -15,6 +15,17 @@ const getMatchedRoute = (pathname: string) => {
 };
 
 describe("application routes", () => {
+  it("registers the design preview only in development", () => {
+    expect(
+      matchRoutes(createAppRoutes(false), "/dev/design-preview"),
+    ).toBeNull();
+    expect(
+      matchRoutes(createAppRoutes(true), "/dev/design-preview")?.some(
+        ({ route }) => route.id === "design-preview",
+      ),
+    ).toBe(true);
+  });
+
   it("registers all personal pages under the default app layout", () => {
     const personalPaths = [
       "/my/profile",

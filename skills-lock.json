@@ -77,6 +77,20 @@
       "source": "expo/skills",
       "sourceType": "github"
     },
+    "figcraft": {
+      "commit": "c0fc8d9e5babb784764485d5acd4a19a95789112",
+      "computedHash": "b5af715e33f95e27abc95dbf2068e9e5cc0a89d1592af44e9667d2b17b863881",
+      "skillPath": "figcraft/SKILL.md",
+      "source": "midasmatterhorn/artcraft-skills",
+      "sourceType": "github"
+    },
+    "figcraft-implement-design": {
+      "commit": "94d0ab90b58d7e9efd3e2b42e93d7d604b290c8d",
+      "computedHash": "c07d225b4d4847c5e735fe91bb36d3acc93ecc172492e16d2c45b9adecae216a",
+      "skillPath": "skills/figcraft-implement-design/SKILL.md",
+      "source": "divikwu/figcraft",
+      "sourceType": "github"
+    },
     "javascript-testing-patterns": {
       "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
       "computedHash": "df9a91c014dd91ee65d7008cd23929cbe4b9e2087d67cdb31ebd0ab3831134af",

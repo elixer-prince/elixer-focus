@@ -7,13 +7,14 @@ const PauseButton = () => {
   return (
     // Pause Button
     <button
-      className="flex aspect-square cursor-pointer items-center justify-center rounded-full p-2"
+      aria-label="Pause music button"
+      className="border-base-content/50 hover:bg-base-content/10 flex size-8 cursor-pointer items-center justify-center rounded-full border transition-colors"
       onClick={() => {
         setMusicPaused(true);
       }}
     >
       {/* Pause Icon */}
-      <MdPause role="img" aria-label="Pause music button" size={28} />
+      <MdPause role="img" aria-label="Pause music button" size={24} />
     </button>
   );
 };

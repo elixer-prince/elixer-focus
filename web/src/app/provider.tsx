@@ -1,7 +1,6 @@
 import CountdownProvider from "@/app/providers/Countdown";
 import ConfirmProvider from "@/components/confirm/ConfirmProvider";
 import TimerCoordinatorWarning from "@/features/countdown-timer/components/TimerCoordinatorWarning";
-import MusicPlayer from "@/features/music-player/components/Index";
 import MusicProvider from "@/app/providers/Music";
 import useAutoSyncTimer from "@/features/countdown-timer/hooks/useAutoSyncTimer";
 import useCountdownTimer from "@/features/countdown-timer/hooks/useCountdownTimer";
@@ -39,7 +38,6 @@ const Provider = ({ children }: PropsWithChildren) => {
             <GlobalHooks />
             {children}
             <TimerCoordinatorWarning />
-            <MusicPlayer />
           </MusicProvider>
         </ConfirmProvider>
       </CountdownProvider>

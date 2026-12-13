@@ -159,6 +159,8 @@ Tooling and platform skills:
 - [vercel-react-best-practices](.agents/skills/vercel-react-best-practices/): vercel-labs/agent-skills, React performance and implementation guidance
 - [vercel-composition-patterns](.agents/skills/vercel-composition-patterns/): vercel-labs/agent-skills, reusable React composition patterns
 - [ui-forager](.agents/skills/ui-forager/): helix98/ui-forager-skill, component discovery and adaptation for interface work
+- [figcraft](.agents/skills/figcraft/): `midasmatterhorn/artcraft-skills`, FigCraft automation and MCP guidance (Snyk reported high risk; review before use)
+- [figcraft-implement-design](.agents/skills/figcraft-implement-design/): `divikwu/figcraft`, Figma design to UI implementation guidance (Socket flagged a critical anomaly; review before use)
 - [web-design-guidelines](.agents/skills/web-design-guidelines/): vercel-labs/agent-skills, web interface and accessibility review guidance
 - [vercel-react-native-skills](.agents/skills/vercel-react-native-skills/): boostbrothers/agent-skills-fe, React Native and Expo implementation guidance
 - [neon-postgres](.agents/skills/neon-postgres/): neondatabase/agent-skills, Neon PostgreSQL connections, branches, and recovery
@@ -173,6 +175,7 @@ Tooling and platform skills:
 MCP servers: Expo MCP (recommended)
 MCP servers: Neon MCP (recommended)
 MCP servers: Laravel Boost (recommended)
+MCP servers: FigCraft MCP (connected)
 
 Installing skills: always name one skill per command, `npx skills add <owner>/<repo> --skill <name> -y`. A bare `npx skills add <owner>/<repo>` installs every skill in that repo, which once flooded `.agents/skills/` with hundreds of unrelated skills and removed curated ones. Verify with `npx skills list` afterwards; `skills-lock.json` should gain exactly one entry per install.
 
@@ -195,6 +198,7 @@ Installing skills: always name one skill per command, `npx skills add <owner>/<r
 - [web/src/features/auth/AGENTS.md](web/src/features/auth/AGENTS.md): Web auth state, API, and token storage boundaries.
 - [web/src/features/profile/AGENTS.md](web/src/features/profile/AGENTS.md): Profile store, calculation, component, and test conventions.
 - [web/src/features/sync/AGENTS.md](web/src/features/sync/AGENTS.md): Account data sync adapters, coordinator, outbox, and status conventions.
+- [web/src/app/routes/dev/AGENTS.md](web/src/app/routes/dev/AGENTS.md): Development only shell preview route, shared component modes, and theme isolation.
 - [app/services/sync/AGENTS.md](app/services/sync/AGENTS.md): Mobile account data sync services, token refresh, and wipe conventions.
 - [app/AGENTS.md](app/AGENTS.md): Expo app routing, platform settings, and workspace conventions.
 - [packages/shared/AGENTS.md](packages/shared/AGENTS.md): Shared package exports, commands, and platform boundaries.

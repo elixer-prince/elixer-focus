@@ -3,7 +3,7 @@ import OptionsContainer from "@/features/music-player/components/MusicSwitcher/O
 
 const MusicSwitcher = () => {
   return (
-    <div className="music-switcher dropdown dropdown-top dropdown-center">
+    <div className="music-switcher dropdown dropdown-top dropdown-end">
       <DropdownToggle />
       <OptionsContainer />
     </div>

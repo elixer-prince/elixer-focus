@@ -6,6 +6,7 @@ import MobileLinkContainer from "@/features/ui/navigation/Navbar/components/Mobi
 import { defaultLinks } from "@/features/ui/navigation/Sidebar/Default/constants/links";
 import { useNavbarStore } from "@/features/ui/navigation/Navbar/stores/navbar-store";
 import { AuthProvider } from "@/features/auth/context/AuthContext";
+import SidebarLayoutProvider from "@/app/layout/SidebarLayoutProvider";
 
 const expectedLinks = [
   ["Home", "/"],
@@ -18,7 +19,11 @@ const expectedLinks = [
 const renderedLinks = () =>
   screen
     .getAllByRole("link")
-    .filter((link) => link.getAttribute("href") !== "/auth/login")
+    .filter(
+      (link) =>
+        link.getAttribute("href") !== "/auth/login" &&
+        link.getAttribute("aria-label") !== "Elixer Focus logo",
+    )
     .map((link) => [link.textContent?.trim(), link.getAttribute("href")]);
 
 describe("default page navigation", () => {
@@ -31,9 +36,22 @@ describe("default page navigation", () => {
   it("uses the same ordered destinations on desktop and mobile", async () => {
     const desktop = render(
       <MemoryRouter>
-        <Sidebar />
+        <SidebarLayoutProvider>
+          <Sidebar />
+        </SidebarLayoutProvider>
       </MemoryRouter>,
     );
+    expect(
+      screen.getByRole("navigation", { name: "Main navigation" }),
+    ).toHaveClass(
+      "default-sidebar",
+      "fixed",
+      "top-0",
+      "bottom-0",
+      "left-0",
+      "w-(--default-sidebar-width)",
+    );
+    expect(screen.getByRole("list")).toHaveClass("overflow-y-auto");
     expect(renderedLinks()).toEqual(expectedLinks);
     desktop.unmount();
 
@@ -59,6 +77,21 @@ describe("default page navigation", () => {
     expect(screen.getByRole("link", { name: "Brain dump" })).toHaveAttribute(
       "href",
       "/my/brain-dump",
+    );
+  });
+
+  it("places the brand link in the desktop sidebar", () => {
+    render(
+      <MemoryRouter>
+        <SidebarLayoutProvider>
+          <Sidebar />
+        </SidebarLayoutProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByLabelText("Elixer Focus logo")).toHaveAttribute(
+      "href",
+      "/",
     );
   });
 });

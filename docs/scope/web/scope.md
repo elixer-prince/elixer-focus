@@ -28,6 +28,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 23  | Performance audit                  | Foundation            | done        |
 | 27  | Design documentation               | Foundation            | done        |
 | 21  | API response types                 | Foundation            | done        |
+| 59  | App shell layout redesign           | Foundation            | in-progress |
 | 5   | Countdown timer (adaptive pomodoro) | Slice 1 (core loop)   | existing    |
 | 45  | Idle and session overrun tracking  | Slice 1 (core loop)   | done        |
 | 6   | Music player                       | Slice 1 (core loop)   | existing    |
@@ -42,6 +43,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 56  | Stopwatch mode                     | Slice 2 (settings)    | done        |
 | 57  | Timer settings restyle             | Slice 2 (settings)    | planned     |
 | 50  | Settings page redesign             | Slice 2 (settings)    | done        |
+| 61  | Settings route modal presentation  | Slice 2 (settings)    | planned     |
 | 35  | Music player custom playlist       | Slice 2 (settings)    | done        |
 | 36  | Music player progress display      | Slice 2 (settings)    | done        |
 | 40  | Music player song validation       | Slice 2 (settings)    | done        |
@@ -56,6 +58,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 13  | Brain dump (Bin)                   | Slice 3 (pages)       | done        |
 | 52 | Brain dump edited timestamps | Slice 3 (pages) | done |
 | 48  | Mobile navigation redesign         | Slice 3 (pages)       | done        |
+| 60  | Mobile sidebar layout redesign     | Slice 3 (pages)       | planned     |
 | 49  | Personal URL structure             | Slice 3 (pages)       | done        |
 | 19  | Subtasks (nested)                  | Slice 3 (pages)       | done        |
 | 37  | Task search and filtering          | Slice 3 (pages)       | done        |
@@ -251,6 +254,28 @@ code in `backend/app/Http/Controllers/ApiResponse.php`, `packages/shared/src/typ
 
       Spec [0001](../../specs/_root/0001-api-response-envelope.md)
 
+### 59. App shell layout redesign · in-progress · from spec 0019
+
+Refine the desktop app shell with a full height 320px sidebar that can switch to a 72px icon only rail. Keep the existing navigation and routes, dock the single music player in the expanded rail, and hide its card without pausing playback when collapsed. Use named layout properties across themes and keep the development only preview built from shared components. Leave mobile navigation unchanged.
+
+**Done when:** the desktop sidebar switches accessibly between 320px expanded and 72px icon only states, with the navbar and main content aligned to its active width; navigation and player audio remain intact, the player card hides only while collapsed, the development preview is absent from production, and mobile navigation remains unchanged.
+
+- [x] Design it (spec): `/architect app shell layout redesign`
+      Spec [0019](../../specs/web/0019-app-shell-layout-redesign/index.md)
+- [x] Build it: `/develop app shell layout redesign`
+  - [x] Add the development preview and route aware player placement (AC-4, AC-6, AC-7)
+  - [x] Redesign full height desktop sidebar geometry, links, scrolling, brand, and player docking (AC-1, AC-2, AC-3, AC-4, AC-5, AC-7)
+  - [x] Apply the separate navbar spacing pass without changing controls or behavior (AC-5)
+  - [x] Add focused tests for the existing shell, player placement, preview, production route, and mobile behavior (existing AC-1 through AC-7)
+  - [x] Add the temporary icon only state, accessible toggle, shared width alignment, and hidden player card without pausing playback (AC-1, AC-3, AC-4, AC-6, AC-7)
+
+code in `web/src/app/router.tsx`, `web/src/app/layout/AppShell.tsx`, `web/src/app/layout/SidebarLayoutContext.ts`, `web/src/app/layout/SidebarLayoutProvider.tsx`, `web/src/app/routes/dev/`, `web/src/app/layout/Default.tsx`, `web/src/features/ui/navigation/`, `web/src/features/music-player/components/`, and `web/src/app/index.css`
+
+- [ ] Verify it: `/check verify app shell layout redesign`
+- [x] Test it: `/test app shell layout redesign`
+- [ ] Review it (fresh model): `/check review app shell layout redesign`
+- [ ] Document it: `/document app shell layout redesign`
+
 ## Slice 1: core focus loop (MVP)
 
 ### 5. Countdown timer (adaptive pomodoro) · existing
@@ -429,6 +454,14 @@ Refresh Calendar, Timer, and Themes without changing their routes, existing cont
   - [x] Polish Timer and Themes and add focused tests for existing behavior (AC-1, AC-2, AC-5)
 
 code in `web/src/app/layout/Settings.tsx`, `web/src/features/settings/`, and `web/src/features/ui/navigation/Sidebar/Settings/`
+
+### 61. Settings route modal presentation · planned · needs a decision · from spec 0019 follow-up
+
+Explore a route backed settings modal while keeping the existing settings URLs. Decide how direct navigation and a page refresh should behave before implementation.
+
+**Done when:** settings can open over the previously viewed page without losing their current URLs, browser history behavior is defined, and direct navigation and refresh behavior are specified.
+
+- [ ] Design it (spec): `/architect settings route modal presentation`
 
 ### 35. Music player custom playlist · done
 
@@ -615,6 +648,14 @@ After the missing page links are added, improve the mobile navigation's appearan
   - [x] Keep the existing theme and desktop navigation, with responsive navigation tests (AC-5)
 
 code in `web/src/features/ui/navigation/Navbar/`
+
+### 60. Mobile sidebar layout redesign · planned · needs a decision · from spec 0019 follow-up
+
+Use the forthcoming mobile reference image to redesign the mobile sidebar and determine how the navigation and player fit into that layout. Keep the current mobile routes and interactions unless a separate design decision changes them.
+
+**Done when:** the mobile sidebar follows the approved reference, remains usable at supported mobile sizes, and its navigation and player behavior are explicitly defined.
+
+- [ ] Design it (spec): `/architect mobile sidebar layout redesign`
 
 ### 49. Personal URL structure · done · from spec 0012
 

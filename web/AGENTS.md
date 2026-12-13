@@ -10,6 +10,8 @@ Routes are declared explicitly in `web/src/app/router.tsx`; file and folder name
 
 Mount app wide timer lifecycle hooks, including idle reminders, through `GlobalHooks` in `web/src/app/provider.tsx` so they remain active across routes.
 
+The shared desktop shell mounts the sidebar, navbar, content, and one `MusicPlayer` instance. `SidebarLayoutProvider` owns transient collapse state so the shell offsets and docked player stay in sync; the development preview route is gated from production routing.
+
 [React best practices](../.agents/skills/vercel-react-best-practices/SKILL.md) covers React implementation and performance.
 
 [Composition patterns](../.agents/skills/vercel-composition-patterns/SKILL.md) covers component and state architecture.

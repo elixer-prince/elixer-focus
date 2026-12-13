@@ -91,6 +91,19 @@ describe("OptionsContainer", () => {
     });
   });
 
+  it("allows vertical playlist scrolling without horizontal scrolling", () => {
+    render(<OptionsContainer />);
+
+    const songList = screen.getByRole("list");
+    expect(songList).toHaveClass("overflow-y-auto");
+    expect(songList).toHaveClass("overflow-x-hidden");
+
+    screen.getAllByRole("listitem").forEach((item) => {
+      expect(item).toHaveClass("w-full", "min-w-0");
+      expect(item.querySelector("label")).toHaveClass("w-full", "min-w-0");
+    });
+  });
+
   describe("add song form", () => {
     it("should render the add song form", () => {
       render(<OptionsContainer />);

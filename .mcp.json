@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "figcraft": {
+      "command": "/usr/local/bin/figcraft",
+      "args": [
+        "mcp",
+        "--automation-read-root",
+        ".",
+        "--automation-write-root",
+        "."
+      ]
+    }
+  }
+}

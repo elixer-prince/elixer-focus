@@ -1,13 +1,35 @@
 import MusicProvider from "@/app/providers/Music";
-import MusicPlayer from "@/features/music-player/components/Index";
+import MusicPlayer, {
+  type MusicPlayerPlacement,
+} from "@/features/music-player/components/Index";
+import { useSidebarLayout } from "@/app/layout/SidebarLayoutContext";
+import SidebarLayoutProvider from "@/app/layout/SidebarLayoutProvider";
 import { useMusicPaused } from "@/features/music-player/stores/store";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { Mock } from "vitest";
 
-const MusicPlayerMock = () => {
+const SidebarToggle = () => {
+  const { toggleSidebar } = useSidebarLayout();
+
+  return (
+    <button type="button" onClick={toggleSidebar}>
+      Toggle sidebar
+    </button>
+  );
+};
+
+const MusicPlayerMock = ({
+  placement = "floating",
+}: {
+  placement?: MusicPlayerPlacement;
+}) => {
   return (
     <MusicProvider>
-      <MusicPlayer />
+      <SidebarLayoutProvider>
+        <SidebarToggle />
+        <MusicPlayer placement={placement} />
+      </SidebarLayoutProvider>
     </MusicProvider>
   );
 };
@@ -27,6 +49,10 @@ vi.mock(
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 // Tests
@@ -84,12 +110,76 @@ describe("Music Player", () => {
     expect(pauseButton).toBeInTheDocument();
   });
 
-  it("should render the music switcher component", () => {
+  it("shows the selected song and playback state without progress", () => {
+    (useMusicPaused as Mock).mockReturnValue(true);
+
     render(<MusicPlayerMock />);
 
-    const musicSwitcher = screen.getByRole("button", {
-      name: /switch song/i,
-    });
-    expect(musicSwitcher).toBeInTheDocument();
+    const currentTrack = screen.getByRole("group", { name: "Current track" });
+    expect(
+      within(currentTrack).getByText("Calming White Noise"),
+    ).toBeInTheDocument();
+    expect(within(currentTrack).getByText("Paused")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("progressbar", { name: "Song progress" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the track flexible ahead of the player controls", () => {
+    render(<MusicPlayerMock />);
+
+    const currentTrack = screen.getByRole("group", { name: "Current track" });
+    const controlsGrid = currentTrack.parentElement;
+
+    expect(controlsGrid).toHaveClass(
+      "grid-cols-[minmax(0,1fr)_auto_auto_auto]",
+    );
+  });
+
+  it("waits for the sidebar to finish opening before showing the player", () => {
+    vi.useFakeTimers();
+    render(<MusicPlayerMock placement="sidebar" />);
+
+    const player = screen.getByRole("article", { name: /music player/i });
+    const toggleButton = screen.getByRole("button", { name: "Toggle sidebar" });
+
+    fireEvent.click(toggleButton);
+    fireEvent.click(toggleButton);
+
+    expect(player).toHaveAttribute("hidden");
+
+    act(() => vi.advanceTimersByTime(499));
+    expect(player).toHaveAttribute("hidden");
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(player).not.toHaveAttribute("hidden");
+  });
+
+  it("opens the song options from the overflow control", async () => {
+    const user = userEvent.setup();
+    render(<MusicPlayerMock />);
+
+    const optionsButton = screen.getByRole("button", { name: "Music options" });
+    expect(
+      screen.queryByRole("button", { name: /switch song/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(optionsButton);
+
+    expect(
+      screen.getByRole("radio", { name: "Switch to 'Calming White Noise'" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the volume slider in a popover", async () => {
+    const user = userEvent.setup();
+    render(<MusicPlayerMock />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Toggle volume controls" }),
+    );
+
+    const slider = screen.getByRole("slider", { name: "Volume slider" });
+    expect(slider.parentElement).toHaveClass("dropdown-content");
   });
 });

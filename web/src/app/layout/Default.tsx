@@ -54,7 +54,7 @@ const DefaultLayout = () => {
   return (
     <>
       <ScrollRestoration />
-      <Navbar />
+      <Navbar hasSidebar />
 
       <Sidebar />
 
@@ -64,7 +64,7 @@ const DefaultLayout = () => {
 
       <SessionReflectionModal />
 
-      <main className="main mt-(--navbar-height) mb-(--music-player-height) transition-colors duration-500 md:ml-(--sidebar-width)">
+      <main className="main mt-(--navbar-height) mb-(--music-player-height) transition-colors duration-500 md:mb-0 md:ml-(--default-sidebar-width)">
         <AuthStorageNotice />
         <TaskDrawerProvider value={openTaskDrawer}>
           <Outlet />

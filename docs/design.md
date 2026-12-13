@@ -81,11 +81,15 @@ Five layout components define the app structure:
 
 ### CSS Custom Properties
 
-The layout uses CSS custom properties for dimensions:
+Shared layout and spacing properties live in `web/src/app/index.css`; its values are authoritative and shell geometry stays consistent across color themes:
 
-- `--navbar-height: 5rem` — main navigation bar height
-- `--sidebar-width: 14rem` — sidebar width when open
-- `--music-player-height: 4rem` — floating music player height
+- `--navbar-height` — main navigation bar height
+- `--sidebar-width` — responsive desktop sidebar width
+- `--sidebar-inset-inline` — sidebar content inset
+- `--sidebar-link-stack-gap` — gap between navigation links
+- `--sidebar-player-inline-inset` — player inset in the desktop sidebar
+- `--music-player-height` — floating music player height
+- `--navbar-content-padding` — navbar content padding
 
 ### Responsive Behavior
 
@@ -204,7 +208,7 @@ The app uses the Roboto font family, defined via the TailwindCSS v4 `@theme` blo
 
 ## Spacing
 
-Spacing and layout dimensions use CSS custom properties defined in the layout components. The navbar, sidebar, and music player heights are centralized so changes propagate consistently.
+Spacing and layout dimensions use CSS custom properties defined centrally in `web/src/app/index.css`. The navbar, sidebar, and music player geometry stays consistent across color themes, while mobile keeps the existing drawer and floating player.
 
 ## Error Handling
 
