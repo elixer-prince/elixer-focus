@@ -66,6 +66,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 38  | Task completion animation and archive | Slice 3 (pages)     | done        |
 | 39  | Task due dates and priority           | Slice 3 (pages)     | done        |
 | 34  | Adaptive duration logic               | Slice 3 (pages)     | planned     |
+| 63  | Journal entry templates               | Slice 3 (pages)     | planned     |
+| 64  | Journal editor size review             | Slice 3 (pages)     | planned     |
 | 14  | Auth (login/signup)                   | Slice 4 (auth)      | done        |
 | 15  | Onboarding flow                       | Slice 4 (auth)      | in-progress |
 | 16  | Gamification & streaks                | Slice 5 (future)    | planned     |
@@ -549,11 +551,11 @@ code in `web/src/features/music-player/`
 
 Daily writing space with Markdown editor, session stats, calendar navigation, and free form notes. Spec: [0003](../specs/web/0003-journal.md)
 
-**Done when:** journal page renders daily entries with Markdown editing, shows session stats, persists to localStorage, and displays focus time charts and streaks.
+**Done when:** the journal page renders daily entries with Markdown editing, shows session stats, persists in IndexedDB, keeps legacy `journal-storage` data until its IndexedDB copy succeeds, reports localStorage fallback or save failures, waits for hydration before app content and account sync can mutate Journal state, and displays focus time charts and streaks.
 
 - [x] Design it (spec): `/architect journal`
 - [x] Build it: `/develop journal`
-  - [x] Journal store with DailyEntry and JournalNote types, Zustand persist, core CRUD actions (AC-2, AC-3, AC-10, AC-11)
+  - [x] Journal store with DailyEntry and JournalNote types, Zustand persist, core CRUD actions, IndexedDB migration and fallback, and hydration gating (AC-2, AC-3, AC-10, AC-11, AC-12)
   - [x] Calendar view with react-day-picker, day marking, click to open (AC-1)
   - [x] Daily entry view with collapsible stats and `@atomic-editor/editor` Markdown editor (AC-2, AC-4, AC-5)
   - [x] Auto save with debounce and draft indicator (AC-3)
@@ -746,6 +748,22 @@ Make the timer truly adaptive by adjusting break or focus duration based on user
 **Done when:** timer suggests adjusted durations based on skip frequency and consecutive session count.
 
 - [ ] Build it: `/develop adaptive duration logic`
+
+### 63. Journal entry templates · planned · needs a decision
+
+Offer optional prompts, such as gratitude, to help users start a daily entry.
+
+**Done when:** users can choose a journal template for a new daily entry and continue editing and saving it as Markdown.
+
+- [ ] Design it (spec): `/architect journal entry templates`
+
+### 64. Journal editor size review · planned
+
+Measure the production bundle impact of the Journal editor and assess whether a smaller bundle would meaningfully help.
+
+**Done when:** the editor's production bundle impact is measured, and any justified size reduction preserves current Markdown editing behavior.
+
+- [ ] Build it: `/develop journal editor size review`
 
 ## Slice 4: auth & onboarding
 
