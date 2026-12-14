@@ -20,7 +20,10 @@ const musicPlayerComponent = readFileSync(
 
 describe("default sidebar dimensions", () => {
   it("uses the measured desktop width and padding", () => {
-    expect(shellStyles).toMatch(/--default-sidebar-width:\s*280px;/);
+    expect(shellStyles).toMatch(/--sidebar-width:\s*280px;/);
+    expect(shellStyles).toMatch(
+      /--default-sidebar-width:\s*var\(--sidebar-width\);/,
+    );
     expect(shellStyles).toMatch(/--sidebar-inset-inline:\s*16px;/);
     expect(shellStyles).toMatch(/--sidebar-inset-block-start:\s*16px;/);
     expect(shellStyles).toMatch(/--sidebar-inset-block-end:\s*16px;/);
@@ -59,9 +62,6 @@ describe("default sidebar dimensions", () => {
 
   it("keeps collapsed link labels available to assistive technology", () => {
     expect(sidebarComponent).toMatch(
-      /group-data-\[collapsed=true\]\/sidebar:absolute/,
-    );
-    expect(sidebarComponent).toMatch(
       /group-data-\[collapsed=true\]\/sidebar:opacity-0/,
     );
     expect(sidebarComponent).toMatch(/className="[^"]*\bfixed\b/);
@@ -69,7 +69,7 @@ describe("default sidebar dimensions", () => {
 
   it("anchors the sidebar to the viewport top and bottom", () => {
     expect(sidebarComponent).toMatch(
-      /className="[^"]*\bfixed\b[^\"]*\btop-0\b[^\"]*\bbottom-0\b/,
+      /className="[^"]*\bfixed\b[^\"]*top-\(--shell-viewport-edge-inset\)[^\"]*bottom-\(--shell-viewport-edge-inset\)[^\"]*left-\(--shell-viewport-edge-inset\)/,
     );
   });
 

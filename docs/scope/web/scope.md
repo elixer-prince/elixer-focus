@@ -9,69 +9,70 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                            | Phase                 | Status      |
-| --- | ---------------------------------- | --------------------- | ----------- |
-| 1   | Stack & architecture               | Foundation            | existing    |
-| 2   | Coding standards & tooling         | Foundation            | existing    |
-| 3   | Design system & UI foundation      | Foundation            | existing    |
-| 4   | Data model & local persistence     | Foundation            | existing    |
-| 29  | Store persist versioning           | Foundation            | done        |
-| 30  | Countdown volatile state cleanup   | Foundation            | done        |
-| 31  | Task updatedAt tracking            | Foundation            | done        |
-| 33  | Session history and statistics     | Foundation            | done        |
-| 20  | Zustand store improvements         | Foundation            | done        |
-| 25  | Reusable Modal component           | Foundation            | done        |
-| 26  | Shared UI primitives               | Foundation            | done        |
-| 24  | Theme validation fix               | Foundation            | done        |
-| 28  | Console log cleanup                | Foundation            | done        |
-| 22  | Error handling and loading         | Foundation            | done        |
-| 23  | Performance audit                  | Foundation            | done        |
-| 27  | Design documentation               | Foundation            | done        |
-| 21  | API response types                 | Foundation            | done        |
-| 59  | App shell layout redesign           | Foundation            | in-progress |
-| 5   | Countdown timer (adaptive pomodoro) | Slice 1 (core loop)   | existing    |
-| 45  | Idle and session overrun tracking  | Slice 1 (core loop)   | done        |
-| 6   | Music player                       | Slice 1 (core loop)   | existing    |
-| 7   | Task matrix (Eisenhower)           | Slice 1 (core loop)   | existing    |
-| 18  | Task editing (inline)              | Slice 1 (core loop)   | done        |
-| 8   | Timer settings                     | Slice 2 (settings)    | done        |
-| 46  | Focus sessions before long break   | Slice 2 (settings)    | done        |
-| 32  | Timer keyboard shortcuts           | Slice 2 (settings)    | cancelled   |
-| 9   | Theme settings                     | Slice 2 (settings)    | done        |
-| 53  | Time format settings               | Slice 2 (settings)    | done        |
-| 55  | Adaptive timer mode                | Slice 2 (settings)    | done        |
-| 56  | Stopwatch mode                     | Slice 2 (settings)    | done        |
-| 57  | Timer settings restyle             | Slice 2 (settings)    | planned     |
-| 50  | Settings page redesign             | Slice 2 (settings)    | done        |
-| 61  | Settings route modal presentation  | Slice 2 (settings)    | planned     |
-| 35  | Music player custom playlist       | Slice 2 (settings)    | done        |
-| 36  | Music player progress display      | Slice 2 (settings)    | done        |
-| 40  | Music player song validation       | Slice 2 (settings)    | done        |
-| 41  | Music player default song fix      | Slice 2 (settings)    | done        |
-| 42  | Music player live stream fix       | Slice 2 (settings)    | done        |
-| 43  | Music player duplicate songs fix   | Slice 2 (settings)    | done        |
-| 44  | Music player dedup migration fix   | Slice 2 (settings)    | done        |
-| 10  | Journal                            | Slice 3 (pages)       | done        |
-| 11  | Profile                            | Slice 3 (pages)       | done        |
-| 54  | Profile highest streak             | Slice 3 (pages)       | done        |
-| 12  | Calendar                           | Slice 3 (pages)       | done        |
-| 13  | Brain dump (Bin)                   | Slice 3 (pages)       | done        |
-| 52 | Brain dump edited timestamps | Slice 3 (pages) | done |
-| 48  | Mobile navigation redesign         | Slice 3 (pages)       | done        |
-| 60  | Mobile sidebar layout redesign     | Slice 3 (pages)       | planned     |
-| 49  | Personal URL structure             | Slice 3 (pages)       | done        |
-| 19  | Subtasks (nested)                  | Slice 3 (pages)       | done        |
-| 37  | Task search and filtering          | Slice 3 (pages)       | done        |
-| 38  | Task completion animation and archive | Slice 3 (pages)   | done        |
-| 39  | Task due dates and priority        | Slice 3 (pages)       | done        |
-| 34  | Adaptive duration logic            | Slice 3 (pages)       | planned     |
-| 14  | Auth (login/signup)                | Slice 4 (auth)        | done        |
-| 15  | Onboarding flow                    | Slice 4 (auth)        | in-progress |
-| 16  | Gamification & streaks             | Slice 5 (future)      | planned     |
-| 17  | Social features                    | Slice 5 (future)      | planned     |
-| 51  | Account management                 | Slice 5 (future)      | planned     |
-| 47  | Sleep schedule                     | Slice 5 (future)      | done        |
-| 58  | Tasks, timer, and Calendar redesign | Slice 5 (future)      | planned     |
+| #   | Feature                               | Phase               | Status      |
+| --- | ------------------------------------- | ------------------- | ----------- |
+| 1   | Stack & architecture                  | Foundation          | existing    |
+| 2   | Coding standards & tooling            | Foundation          | existing    |
+| 3   | Design system & UI foundation         | Foundation          | existing    |
+| 4   | Data model & local persistence        | Foundation          | existing    |
+| 29  | Store persist versioning              | Foundation          | done        |
+| 30  | Countdown volatile state cleanup      | Foundation          | done        |
+| 31  | Task updatedAt tracking               | Foundation          | done        |
+| 33  | Session history and statistics        | Foundation          | done        |
+| 20  | Zustand store improvements            | Foundation          | done        |
+| 25  | Reusable Modal component              | Foundation          | done        |
+| 26  | Shared UI primitives                  | Foundation          | done        |
+| 24  | Theme validation fix                  | Foundation          | done        |
+| 28  | Console log cleanup                   | Foundation          | done        |
+| 22  | Error handling and loading            | Foundation          | done        |
+| 23  | Performance audit                     | Foundation          | done        |
+| 27  | Design documentation                  | Foundation          | done        |
+| 21  | API response types                    | Foundation          | done        |
+| 59  | App shell layout redesign             | Foundation          | in-progress |
+| 5   | Countdown timer (adaptive pomodoro)   | Slice 1 (core loop) | existing    |
+| 45  | Idle and session overrun tracking     | Slice 1 (core loop) | done        |
+| 6   | Music player                          | Slice 1 (core loop) | existing    |
+| 7   | Task matrix (Eisenhower)              | Slice 1 (core loop) | existing    |
+| 18  | Task editing (inline)                 | Slice 1 (core loop) | done        |
+| 8   | Timer settings                        | Slice 2 (settings)  | done        |
+| 46  | Focus sessions before long break      | Slice 2 (settings)  | done        |
+| 32  | Timer keyboard shortcuts              | Slice 2 (settings)  | cancelled   |
+| 9   | Theme settings                        | Slice 2 (settings)  | done        |
+| 62  | Custom page backgrounds               | Slice 2 (settings)  | planned     |
+| 53  | Time format settings                  | Slice 2 (settings)  | done        |
+| 55  | Adaptive timer mode                   | Slice 2 (settings)  | done        |
+| 56  | Stopwatch mode                        | Slice 2 (settings)  | done        |
+| 57  | Timer settings restyle                | Slice 2 (settings)  | planned     |
+| 50  | Settings page redesign                | Slice 2 (settings)  | done        |
+| 61  | Settings route modal presentation     | Slice 2 (settings)  | planned     |
+| 35  | Music player custom playlist          | Slice 2 (settings)  | done        |
+| 36  | Music player progress display         | Slice 2 (settings)  | done        |
+| 40  | Music player song validation          | Slice 2 (settings)  | done        |
+| 41  | Music player default song fix         | Slice 2 (settings)  | done        |
+| 42  | Music player live stream fix          | Slice 2 (settings)  | done        |
+| 43  | Music player duplicate songs fix      | Slice 2 (settings)  | done        |
+| 44  | Music player dedup migration fix      | Slice 2 (settings)  | done        |
+| 10  | Journal                               | Slice 3 (pages)     | done        |
+| 11  | Profile                               | Slice 3 (pages)     | done        |
+| 54  | Profile highest streak                | Slice 3 (pages)     | done        |
+| 12  | Calendar                              | Slice 3 (pages)     | done        |
+| 13  | Brain dump (Bin)                      | Slice 3 (pages)     | done        |
+| 52  | Brain dump edited timestamps          | Slice 3 (pages)     | done        |
+| 48  | Mobile navigation redesign            | Slice 3 (pages)     | done        |
+| 60  | Mobile sidebar layout redesign        | Slice 3 (pages)     | planned     |
+| 49  | Personal URL structure                | Slice 3 (pages)     | done        |
+| 19  | Subtasks (nested)                     | Slice 3 (pages)     | done        |
+| 37  | Task search and filtering             | Slice 3 (pages)     | done        |
+| 38  | Task completion animation and archive | Slice 3 (pages)     | done        |
+| 39  | Task due dates and priority           | Slice 3 (pages)     | done        |
+| 34  | Adaptive duration logic               | Slice 3 (pages)     | planned     |
+| 14  | Auth (login/signup)                   | Slice 4 (auth)      | done        |
+| 15  | Onboarding flow                       | Slice 4 (auth)      | in-progress |
+| 16  | Gamification & streaks                | Slice 5 (future)    | planned     |
+| 17  | Social features                       | Slice 5 (future)    | planned     |
+| 51  | Account management                    | Slice 5 (future)    | planned     |
+| 47  | Sleep schedule                        | Slice 5 (future)    | done        |
+| 58  | Tasks, timer, and Calendar redesign   | Slice 5 (future)    | planned     |
 
 ## Foundations
 
@@ -80,6 +81,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 React 19 + Vite scaffold with react-router, providers, and layouts; boots locally.
 
 code in `web/`
+
 - [x] Review it: `/check review web:stack and architecture`
 - [x] Test it: `/test web:stack and architecture`
 
@@ -88,6 +90,7 @@ code in `web/`
 ESLint, Prettier, Husky, commitlint, and Vitest wired up for the web app. Improved with lint-staged for pre-commit formatting, stricter ESLint rules (no-console warnings, no-duplicate-imports, unused-vars with underscore ignore), type-aware parsing for e2e files, root-level scripts covering web and app linting, Prettier config for app/, and a CI workflow for lint and type-check on push and PR.
 
 code in `web/`, `.husky/`, `.github/workflows/`
+
 - [x] Review it: `/check review web:Coding standards & tooling`
 
 ### 3. Design system & UI foundation · existing
@@ -101,6 +104,7 @@ code in `web/src/features/ui/`, `web/src/app/themes/`
 Zustand stores with persist middleware for tasks, countdown state, settings, and theme.
 
 code in `web/src/stores/`, `web/src/features/*/stores/`
+
 - [x] Review it: `/check review web:Data model & local persistence`
 
 ### 29. Store persist versioning · done
@@ -190,7 +194,7 @@ There are no reusable base components like Button, Input, Card, Badge, Avatar, o
   - [x] Barrel export at ui/index.ts
   - [x] Migrate Timer settings to use Input and Button
 
-      Spec [0002](../specs/web/0002-shared-ui-primitives.md)
+    Spec [0002](../specs/web/0002-shared-ui-primitives.md)
 
 ### 24. Theme validation fix · done
 
@@ -256,9 +260,9 @@ code in `backend/app/Http/Controllers/ApiResponse.php`, `packages/shared/src/typ
 
 ### 59. App shell layout redesign · in-progress · from spec 0019
 
-Refine the desktop app shell with a full height 320px sidebar that can switch to a 72px icon only rail. Keep the existing navigation and routes, dock the single music player in the expanded rail, and hide its card without pausing playback when collapsed. Use named layout properties across themes and keep the development only preview built from shared components. Leave mobile navigation unchanged.
+Refine the desktop app shell with a full height 280px sidebar that can switch to a 72px icon only rail. Use the same fixed expanded width for the desktop settings sidebar. Keep the existing navigation and routes, dock the single music player in the expanded rail, and hide its card without pausing playback when collapsed. Use named layout properties across themes and keep the development only preview built from shared components. Leave mobile navigation unchanged.
 
-**Done when:** the desktop sidebar switches accessibly between 320px expanded and 72px icon only states, with the navbar and main content aligned to its active width; navigation and player audio remain intact, the player card hides only while collapsed, the development preview is absent from production, and mobile navigation remains unchanged.
+**Done when:** the desktop sidebar switches accessibly between 280px expanded and 72px icon only states, with the navbar and main content aligned to its active width; the desktop settings sidebar and content offset use the same fixed 280px width and stay expanded when the main rail is collapsed; navigation and player audio remain intact, the player card hides only while collapsed, the development preview is absent from production, and mobile navigation remains unchanged.
 
 - [x] Design it (spec): `/architect app shell layout redesign`
       Spec [0019](../../specs/web/0019-app-shell-layout-redesign/index.md)
@@ -273,7 +277,7 @@ code in `web/src/app/router.tsx`, `web/src/app/layout/AppShell.tsx`, `web/src/ap
 
 - [x] Verify it: `/check verify app shell layout redesign`
 - [x] Test it: `/test app shell layout redesign`
-- [ ] Review it (fresh model): `/check review app shell layout redesign`
+- [x] Review it (fresh model): `/check review app shell layout redesign`
 - [ ] Document it: `/document app shell layout redesign`
 
 ## Slice 1: core focus loop (MVP)
@@ -386,6 +390,14 @@ Pick and preview a theme; persist the choice across sessions. The page displays 
 - [x] Test it: `/test theme settings`
 
 code in `web/src/features/settings/theme/`
+
+### 62. Custom page backgrounds · planned · needs a decision
+
+Let users add and use their own still or live backgrounds across app pages, alongside the existing theme choices.
+
+**Done when:** users can add, preview, switch, and remove custom still or live backgrounds, their choice persists across visits, and page content remains readable.
+
+- [ ] Design it (spec): `/architect custom page backgrounds`
 
 ### 53. Time format settings · done
 
@@ -590,8 +602,8 @@ Build a planner for scheduled tasks and recurring plans. Sleep events, the plann
 **Done when:** Calendar meets its planned task and recurrence criteria, and its sleep events, actual records, progress rail, current time line, and awake totals follow feature 47 and spec [0008](../../specs/web/0008-sleep-schedule/index.md).
 
 - [x] Design it (spec): `/architect calendar`
-Spec: [0007](../../specs/web/0007-calendar-planner/index.md)
-Sleep integration depends on Sleep Schedule feature 47 and its contract in [spec 0008](../../specs/web/0008-sleep-schedule/index.md).
+      Spec: [0007](../../specs/web/0007-calendar-planner/index.md)
+      Sleep integration depends on Sleep Schedule feature 47 and its contract in [spec 0008](../../specs/web/0008-sleep-schedule/index.md).
 
 - [x] Build it: `/develop calendar`
   - [x] Versioned local schedule model, shared task reuse, Day planner, and tab persistence (AC-1, AC-2, AC-3, AC-9)
@@ -795,7 +807,7 @@ Let people configure a daily wake time and target sleep duration, optionally ove
 **Done when:** Settings can configure the schedule, Calendar uses its planned events and rail and records actual bed and wake times, and per date awake idle totals are derived without changing raw intervals or sessions.
 
 - [x] Design it (spec): `/architect sleep schedule`
-Spec: [0008](../../specs/web/0008-sleep-schedule/index.md); Calendar integration contract: [0007](../../specs/web/0007-calendar-planner/index.md); raw interval source contract: [0005](../../specs/web/0005-idle-session-overrun/index.md).
+      Spec: [0008](../../specs/web/0008-sleep-schedule/index.md); Calendar integration contract: [0007](../../specs/web/0007-calendar-planner/index.md); raw interval source contract: [0005](../../specs/web/0005-idle-session-overrun/index.md).
 - [x] Build it: `/develop sleep schedule`
   - [x] Add local settings, validation, derived bedtime, and the feature owned write coordinator (AC-1, AC-2, AC-3, AC-7, AC-9)
   - [x] Connect Calendar planned events, progress rail, current time line, and no schedule state (AC-3, AC-4)
@@ -811,4 +823,3 @@ After the shared task drawer prototype has been tried, define a unified visual d
 **Done when:** the approved visual redesign is implemented across task management, the timer dashboard, and Calendar without changing the existing task, timer, or scheduling behavior.
 
 - [ ] Design it (spec): `/architect tasks timer and Calendar redesign` (from spec 0012)
-

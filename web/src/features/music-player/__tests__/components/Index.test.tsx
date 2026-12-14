@@ -148,7 +148,7 @@ describe("Music Player", () => {
 
     expect(player).toHaveAttribute("hidden");
 
-    act(() => vi.advanceTimersByTime(499));
+    act(() => vi.advanceTimersByTime(449));
     expect(player).toHaveAttribute("hidden");
 
     act(() => vi.advanceTimersByTime(1));

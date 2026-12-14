@@ -79,6 +79,23 @@ describe("Default Sidebar", () => {
     );
   });
 
+  it("uses a named width property for sidebar link labels", () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <SidebarLayoutProvider>
+          <Sidebar />
+        </SidebarLayoutProvider>
+      </MemoryRouter>,
+    );
+
+    const label = screen
+      .getByRole("link", { name: "Brain dump" })
+      .querySelector("span");
+
+    expect(label).toHaveClass("max-w-(--sidebar-link-label-max-width)");
+    expect(label).not.toHaveClass("max-w-[20rem]");
+  });
+
   it("shrinks sidebar link labels beside their icons while the sidebar closes", async () => {
     const user = userEvent.setup();
 
@@ -102,6 +119,9 @@ describe("Default Sidebar", () => {
       "group-data-[collapsed=true]/sidebar:max-w-0",
     );
     expect(label).not.toHaveClass("absolute");
+    expect(
+      screen.getByRole("link", { name: "Brain dump" }),
+    ).toBeInTheDocument();
   });
 
   it("keeps sidebar links left aligned while they close", async () => {

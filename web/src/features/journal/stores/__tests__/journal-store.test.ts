@@ -9,6 +9,23 @@ vi.mock("@/features/countdown-timer/stores/session-history-store", () => ({
   getSessionsByDateRange: vi.fn(() => []),
 }));
 
+vi.mock("@/stores/indexeddb-storage", () => ({
+  createIndexedDbStorage: () => ({
+    getItem: (name: string) => {
+      const value = localStorage.getItem(name);
+      return Promise.resolve(value ? JSON.parse(value) : null);
+    },
+    setItem: (name: string, value: unknown) => {
+      localStorage.setItem(name, JSON.stringify(value));
+      return Promise.resolve();
+    },
+    removeItem: (name: string) => {
+      localStorage.removeItem(name);
+      return Promise.resolve();
+    },
+  }),
+}));
+
 vi.mock("@/utils/date", () => ({
   getCurrentTimestamp: vi.fn(() => 1000),
 }));

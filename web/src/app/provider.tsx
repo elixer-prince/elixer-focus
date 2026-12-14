@@ -7,6 +7,7 @@ import useCountdownTimer from "@/features/countdown-timer/hooks/useCountdownTime
 import useIdleReminder from "@/features/countdown-timer/hooks/useIdleReminder";
 import { useTimerCoordinatorStatus } from "@/features/countdown-timer/hooks/useTimerCoordinator";
 import { AuthProvider } from "@/features/auth/context/AuthContext";
+import { useJournalHasHydrated } from "@/features/journal/stores/journal-store";
 import useSync from "@/features/sync/hooks/useSync";
 import useAppTheme from "@/hooks/useAppTheme";
 import { useDate } from "@/hooks/useDate";
@@ -19,13 +20,31 @@ const GlobalHooks = () => {
   useIdleReminder();
   useAutoSyncTimer();
   useAppTheme();
-  useSync();
 
   useLayoutEffect(() => {
     if (!coordinator.ready) return;
     document.body.classList.add("app-ready");
   }, [coordinator.ready]);
 
+  return null;
+};
+
+const JournalHydrationGate = ({ children }: PropsWithChildren) => {
+  const journalHasHydrated = useJournalHasHydrated();
+
+  if (!journalHasHydrated) {
+    return (
+      <div className="text-base-content p-8" role="status">
+        Loading your local data...
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+};
+
+const SyncHooks = () => {
+  useSync();
   return null;
 };
 
@@ -36,7 +55,10 @@ const Provider = ({ children }: PropsWithChildren) => {
         <ConfirmProvider>
           <MusicProvider>
             <GlobalHooks />
-            {children}
+            <JournalHydrationGate>
+              <SyncHooks />
+              {children}
+            </JournalHydrationGate>
             <TimerCoordinatorWarning />
           </MusicProvider>
         </ConfirmProvider>

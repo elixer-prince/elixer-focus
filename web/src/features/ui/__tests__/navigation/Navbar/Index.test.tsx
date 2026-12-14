@@ -31,6 +31,18 @@ vi.mock("@/features/auth/hooks/useAuth", () => ({
 }));
 
 describe("Navbar", () => {
+  it("uses the named viewport edge property for fixed positioning", () => {
+    render(<Navbar hasSidebar />);
+
+    expect(screen.getByRole("navigation")).toHaveClass(
+      "top-(--shell-viewport-edge-inset)",
+      "right-(--shell-viewport-edge-inset)",
+      "left-(--shell-viewport-edge-inset)",
+      "md:left-(--default-sidebar-width)",
+    );
+    expect(screen.getByRole("navigation")).not.toHaveClass("p-0");
+  });
+
   it("smoothly follows the sidebar width", () => {
     render(<Navbar hasSidebar />);
 

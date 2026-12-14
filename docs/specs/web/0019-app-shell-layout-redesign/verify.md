@@ -4,7 +4,7 @@ _Steps derived from spec 0019 acceptance criteria. `/check verify` runs these; `
 
 ## UI / manual
 
-- [ ] Check narrow, typical, and wide desktop sizes. Confirm the expanded rail is 320px wide, spans the viewport height, and shares its active width with the navbar and main content offset. → AC-1
+- [ ] Check narrow, typical, and wide desktop sizes. Confirm the expanded rail is 280px wide, spans the viewport height, and shares its active width with the navbar and main content offset. → AC-1
 - [ ] Compare the named inset, link, icon, and player spacing properties with the approved values. Confirm the sidebar and player backgrounds are transparent and review colors in `dark`. → AC-2
 - [ ] At the existing `md` breakpoint and above, toggle to the 72px icon only state and back. Confirm the wordmark and link labels are visually hidden only while collapsed, the native button has the correct accessible name in each state, keyboard activation works, and link labels appear on hover or keyboard focus. → AC-1, AC-3
 - [ ] Navigate within the app while collapsed, then reload. Confirm the state remains during navigation and resets to expanded after reload. → AC-3
@@ -15,12 +15,12 @@ _Steps derived from spec 0019 acceptance criteria. `/check verify` runs these; `
 - [ ] In development, open and refresh `/dev/design-preview`, then switch through sidebar, navbar, player, and composed shell. Confirm both sidebar states work, only one preview mode is active, shared components are used, and the local `dark` preview does not change the saved theme. → AC-6
 - [ ] Build for production and open `/dev/design-preview`. Confirm no preview route or navigation entry is registered and production not found behavior remains. → AC-6
 - [ ] After a production build, inspect `web/dist/assets` and confirm no `DesignPreview` JavaScript asset is emitted. → AC-6
-- [ ] Check existing production route destinations and theme definitions still behave as before. → AC-7
+- [ ] Confirm the desktop settings sidebar and content offset use the shared fixed 280px width, and remain expanded when the main rail is collapsed. Confirm existing production route destinations and theme definitions still behave as before. → AC-7
 
 ## Commands
 
 - [ ] `cd web && npm run build` → production build succeeds. → AC-6
-- [ ] `cd web && npm run test -- --run --coverage.enabled=false src/app/__tests__/router.test.ts src/app/__tests__/AppShell.test.tsx src/app/routes/dev/__tests__/DesignPreview.test.tsx src/features/ui/navigation/__tests__/page-links.test.tsx src/features/ui/__tests__/navigation/Sidebar/SidebarLink.test.tsx src/features/music-player/__tests__/components/Index.test.tsx` → focused shell, route, preview, navigation, and player tests pass. → AC-1 through AC-7
+- [ ] `cd web && npm run test -- --run --coverage.enabled=false src/app/__tests__/router.test.ts src/app/__tests__/AppShell.test.tsx src/app/layout/__tests__/Settings.test.tsx src/app/routes/dev/__tests__/DesignPreview.test.tsx src/features/ui/navigation/__tests__/page-links.test.tsx src/features/ui/navigation/__tests__/sidebar-dimensions.test.js src/features/ui/__tests__/navigation/Sidebar/SidebarLink.test.tsx src/features/music-player/__tests__/components/Index.test.tsx` → focused shell, settings, route, preview, navigation, and player tests pass. → AC-1 through AC-7
 
 ## Acceptance-criteria coverage
 
@@ -30,4 +30,4 @@ _Steps derived from spec 0019 acceptance criteria. `/check verify` runs these; `
 - AC-4: covered by player continuity, hidden card, controls, and placement checks.
 - AC-5: covered by navbar controls, brand placement, and named spacing checks.
 - AC-6: covered by development preview, theme persistence, refresh, and production exclusion checks.
-- AC-7: covered by mobile, settings, auth, and production destination checks.
+- AC-7: covered by the fixed settings sidebar width, independent expanded state, mobile, auth, and production destination checks.

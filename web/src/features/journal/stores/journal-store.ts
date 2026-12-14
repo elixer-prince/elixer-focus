@@ -7,6 +7,12 @@ import {
   persist,
   simpleMigrate,
 } from "@/stores/persist-config";
+import {
+  createIndexedDbStorage,
+  type IndexedDbStorageIssue,
+} from "@/stores/indexeddb-storage";
+import toast from "react-hot-toast";
+import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
@@ -44,6 +50,22 @@ type JournalActions = {
 };
 
 type JournalStore = JournalState & JournalActions;
+
+const reportedStorageIssues = new Set<IndexedDbStorageIssue>();
+const journalStorage = createIndexedDbStorage<Partial<JournalStore>>({
+  onIssue: (issue) => {
+    if (reportedStorageIssues.has(issue)) return;
+    reportedStorageIssues.add(issue);
+
+    const message =
+      issue === "fallback"
+        ? "IndexedDB is unavailable. Journal data is using smaller browser storage."
+        : issue === "load-failed"
+          ? "Journal data could not be loaded from browser storage."
+          : "Journal data could not be saved. Check available browser storage.";
+    toast.error(message);
+  },
+});
 
 export const useJournalStore = create<JournalStore>()(
   persist(
@@ -155,11 +177,18 @@ export const useJournalStore = create<JournalStore>()(
         return calculateFocusSessionStreak(sessions);
       },
     })),
-    createPersistOptions<JournalStore>({
-      name: "journal-storage",
-      version: 1,
-      migrate: simpleMigrate<JournalStore>,
-    }),
+    {
+      ...createPersistOptions<JournalStore>({
+        name: "journal-storage",
+        version: 1,
+        migrate: simpleMigrate<JournalStore>,
+        partialize: (state) => ({
+          entries: state.entries,
+          notes: state.notes,
+        }),
+      }),
+      storage: journalStorage,
+    },
   ),
 );
 
@@ -192,3 +221,10 @@ export const useUpdateNote = () => useJournalStore((state) => state.updateNote);
 export const useDeleteNote = () => useJournalStore((state) => state.deleteNote);
 
 export const useGetStreak = () => useJournalStore((state) => state.getStreak);
+
+export const useJournalHasHydrated = () =>
+  useSyncExternalStore(
+    (onStoreChange) => useJournalStore.persist.onFinishHydration(onStoreChange),
+    () => useJournalStore.persist.hasHydrated(),
+    () => false,
+  );

@@ -46,9 +46,9 @@ describe("default page navigation", () => {
     ).toHaveClass(
       "default-sidebar",
       "fixed",
-      "top-0",
-      "bottom-0",
-      "left-0",
+      "top-(--shell-viewport-edge-inset)",
+      "bottom-(--shell-viewport-edge-inset)",
+      "left-(--shell-viewport-edge-inset)",
       "w-(--default-sidebar-width)",
     );
     expect(screen.getByRole("list")).toHaveClass("overflow-y-auto");

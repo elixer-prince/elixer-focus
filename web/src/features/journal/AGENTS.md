@@ -6,22 +6,24 @@ Daily writing space: a Markdown entry per day, session stats, a focus time chart
 
 ## Key files
 
-| File                              | Owns                                             |
-| --------------------------------- | ------------------------------------------------ |
-| `stores/journal-store.ts`         | Entries and notes, persisted with immer          |
-| `types/journal.ts`                | `DailyEntry`, `JournalNote`, and note types      |
-| `components/DailyEntry/Index.tsx` | Daily entry view, stats, and the Markdown editor |
-| `components/Calendar/Index.tsx`   | Month calendar with day marking and navigation   |
-| `components/Chart/Index.tsx`      | Focus time bar chart                             |
-| `components/Notes/Index.tsx`      | Quick note creation and editing                  |
-| `components/SessionReflection/`   | Reflection modal shown after a session           |
-| `components/Streak/Index.tsx`     | Focus streak counter                             |
+| File                              | Owns                                                  |
+| --------------------------------- | ----------------------------------------------------- |
+| `stores/journal-store.ts`         | Entries and notes, persisted with immer and IndexedDB |
+| `types/journal.ts`                | `DailyEntry`, `JournalNote`, and note types           |
+| `components/DailyEntry/Index.tsx` | Daily entry view, stats, and the Markdown editor      |
+| `components/Calendar/Index.tsx`   | Month calendar with day marking and navigation        |
+| `components/Chart/Index.tsx`      | Focus time bar chart                                  |
+| `components/Notes/Index.tsx`      | Quick note creation and editing                       |
+| `components/SessionReflection/`   | Reflection modal shown after a session                |
+| `components/Streak/Index.tsx`     | Focus streak counter                                  |
 
 ## Conventions
 
 - Entries are keyed by a `yyyy-MM-dd` date string. Notes belong to a daily entry and carry a `noteType` of `quick` or `reflection`.
 - Reflection notes dedupe by `sessionId`, so resolving the same session twice updates rather than duplicates.
 - Notes and session reflections may include an optional emoji, persisted as `JournalNote` metadata.
+- Journal persistence migrates the old `journal-storage` localStorage record to IndexedDB; keep the app and account sync gated until hydration finishes.
+- If IndexedDB is unavailable, the storage adapter falls back to localStorage and reports the reduced storage capacity or save failure to the user.
 - The Markdown editor is `@atomic-editor/editor`, controlled through `markdownSource` and `onMarkdownChange`. Pass a `documentId` that changes with the date to force a remount when switching days.
 - The streak comes from `calculateFocusSessionStreak` over session history, anchored on today or yesterday.
 
