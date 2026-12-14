@@ -30,6 +30,7 @@ export type SyncResponse = {
 
 export type SyncRequest = {
   lastSyncVersion: number;
+  backgroundInitialSync?: boolean;
   [feature: string]: unknown;
 };
 
@@ -69,11 +70,13 @@ const classifyError = (error: unknown): SyncApiError => {
 };
 
 export const postSync = async (request: SyncRequest): Promise<SyncResponse> => {
-  const { lastSyncVersion, ...features } = request;
+  const { lastSyncVersion, backgroundInitialSync, ...features } = request;
+  const metadata =
+    backgroundInitialSync === undefined ? {} : { backgroundInitialSync };
   const serialized = JSON.stringify(features);
 
   if (utf8ByteLength(serialized) <= SYNC_CHUNK_MAX_BYTES) {
-    return sendOnce(request);
+    return sendOnce({ lastSyncVersion, ...features, ...metadata });
   }
 
   const subsets = splitSyncPayload(features, SYNC_CHUNK_MAX_BYTES);
@@ -82,14 +85,15 @@ export const postSync = async (request: SyncRequest): Promise<SyncResponse> => {
 
   let response: SyncResponse | undefined;
   for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
-    response = await sendChunkWithRetry(
-      buildSyncChunkBody(subsets[chunkIndex], {
+    response = await sendChunkWithRetry({
+      ...buildSyncChunkBody(subsets[chunkIndex], {
         lastSyncVersion,
         chunkIndex,
         totalChunks,
         payloadSha256,
       }),
-    );
+      ...metadata,
+    });
   }
 
   return response as SyncResponse;

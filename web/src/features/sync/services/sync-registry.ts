@@ -18,6 +18,10 @@ import type {
 } from "@/features/countdown-timer/types/active-timer";
 import { useProfileStore } from "@/features/profile/stores/profile-store";
 import { useMusicPlayerStore } from "@/features/music-player/stores/store";
+import {
+  useBackgroundStore,
+  type BackgroundAsset,
+} from "@/features/backgrounds/stores/background-store";
 import { validThemeNames } from "@/config/themes";
 import { useThemeStore } from "@/stores/theme";
 import type { Task, Subtask } from "@elixer-focus/shared/tasks";
@@ -43,6 +47,7 @@ import type { SyncEntity } from "@/features/sync/services/sync-api";
 export type FeatureAdapter = {
   key: string;
   singleton?: boolean;
+  skipDeletes?: boolean;
   extract: () => SyncEntity[];
   apply: (
     entities: SyncEntity[],
@@ -947,6 +952,95 @@ const themeSettingsAdapter: FeatureAdapter = {
   subscribe: (listener) => useThemeStore.subscribe(listener),
 };
 
+const backgroundAssetToEntity = (asset: BackgroundAsset): SyncEntity => ({
+  id: asset.id,
+  title: asset.title,
+  mediaType: asset.mediaType,
+  contentType: asset.contentType,
+  sizeBytes: asset.sizeBytes,
+  createdAt: toIso(asset.createdAt),
+  updatedAt: toIso(asset.updatedAt),
+});
+
+const entityToBackgroundAsset = (entity: SyncEntity): BackgroundAsset => ({
+  id: String(entity.id),
+  title: String(entity.title),
+  mediaType: entity.mediaType === "video" ? "video" : "image",
+  contentType: String(entity.contentType),
+  sizeBytes: Number(entity.sizeBytes),
+  createdAt: toMillis(entity.createdAt) ?? Date.now(),
+  updatedAt: toMillis(entity.updatedAt) ?? Date.now(),
+});
+
+const backgroundAssetsAdapter: FeatureAdapter = {
+  key: "backgroundAssets",
+  skipDeletes: true,
+  extract: () =>
+    useBackgroundStore.getState().assets.map(backgroundAssetToEntity),
+  apply: (entities) => {
+    const state = useBackgroundStore.getState();
+    const currentAssets = state.backgroundSyncInitialized ? state.assets : [];
+    const byId = new Map(currentAssets.map((asset) => [asset.id, asset]));
+
+    entities.forEach((entity) => {
+      if (entity.id == null) return;
+      const id = String(entity.id);
+      if (entity.deletedAt != null) {
+        byId.delete(id);
+      } else {
+        byId.set(id, entityToBackgroundAsset(entity));
+      }
+    });
+
+    const assets = [...byId.values()].sort((a, b) => b.createdAt - a.createdAt);
+    const errorStillExists =
+      state.assetErrorId === null || byId.has(state.assetErrorId);
+    useBackgroundStore.setState({
+      assets,
+      ...(errorStillExists ? {} : { assetErrorId: null, assetError: null }),
+    });
+  },
+  subscribe: (listener) => useBackgroundStore.subscribe(listener),
+};
+
+const backgroundSettingsAdapter: FeatureAdapter = {
+  key: "backgroundSettings",
+  singleton: true,
+  extract: () => {
+    const { activeBackgroundId, createdAt, updatedAt } =
+      useBackgroundStore.getState();
+    return [
+      {
+        activeBackgroundId,
+        createdAt: toIso(createdAt),
+        updatedAt: toIso(updatedAt),
+      },
+    ];
+  },
+  apply: (entities) => {
+    const entity = entities[0];
+    if (!entity) {
+      useBackgroundStore.setState({
+        activeBackgroundId: null,
+        createdAt: 0,
+        updatedAt: 0,
+      });
+      return;
+    }
+    const store = useBackgroundStore.getState();
+
+    useBackgroundStore.setState({
+      activeBackgroundId:
+        entity.activeBackgroundId == null
+          ? null
+          : String(entity.activeBackgroundId),
+      createdAt: toMillis(entity.createdAt) ?? store.createdAt,
+      updatedAt: toMillis(entity.updatedAt) ?? store.updatedAt,
+    });
+  },
+  subscribe: (listener) => useBackgroundStore.subscribe(listener),
+};
+
 /*-------------------------------------
 | Music songs
 |-------------------------------------*/
@@ -1027,6 +1121,8 @@ export const syncAdapters: FeatureAdapter[] = [
   profileAdapter,
   musicSongsAdapter,
   themeSettingsAdapter,
+  backgroundAssetsAdapter,
+  backgroundSettingsAdapter,
 ];
 
 export const getAdapterKeys = () => syncAdapters.map((adapter) => adapter.key);

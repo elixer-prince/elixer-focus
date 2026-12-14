@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BackgroundAssetController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\SystemTickController;
 use Illuminate\Support\Facades\Route;
@@ -33,4 +34,15 @@ Route::middleware(['auth.request.context', 'auth.api.enabled', 'auth.email.norma
     Route::middleware(['auth:sanctum', 'abilities:account:logout'])->post('/logout', [AuthController::class, 'logout']);
 
     Route::middleware(['auth:sanctum', 'abilities:data:read,data:write'])->post('/sync', [SyncController::class, 'sync']);
+
+    Route::middleware(['auth:sanctum', 'abilities:data:write'])->group(function (): void {
+        Route::post('/background-assets/upload-url', [BackgroundAssetController::class, 'uploadUrl']);
+        Route::post('/background-assets/{id}/complete', [BackgroundAssetController::class, 'complete'])->whereUuid('id');
+        Route::delete('/background-assets/{id}', [BackgroundAssetController::class, 'destroy'])->whereUuid('id');
+    });
+
+    Route::middleware(['auth:sanctum', 'abilities:data:read'])->get(
+        '/background-assets/{id}/read-url',
+        [BackgroundAssetController::class, 'readUrl'],
+    )->whereUuid('id');
 });

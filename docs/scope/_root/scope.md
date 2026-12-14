@@ -137,9 +137,9 @@ code in `backend/app/Http/Controllers/Api/AuthController.php`, `backend/app/Serv
 
 ### 6. Account data sync · in-progress · from spec 0006
 
-Provide signed in sync for the supported data across web and mobile, including migration of local data. The backend and web sync are built; Expo has a sync foundation with task, Subtask, and timer adapters, while its entity stores remain in memory. Signed in web users can also sync their selected built in theme across browsers.
+Provide signed in sync for the supported data across web and mobile, including migration of local data. The backend and web sync are built; Expo has a sync foundation with task, Subtask, and timer adapters, while its entity stores remain in memory. Signed in web users can also sync their selected built in theme and custom background metadata across browsers; private background files remain in R2.
 
-**Done when:** signed in users can migrate and sync all supported data between web and mobile, with durable mobile entity storage, sign out behavior, and the full cross device flow verified. Signed in web browsers also converge on the account theme without a local default overwriting an existing account choice. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
+**Done when:** signed in users can migrate and sync all supported data between web and mobile, with durable mobile entity storage, sign out behavior, and the full cross device flow verified. Signed in web browsers also converge on the account theme and background metadata without local defaults overwriting existing account choices; media bytes stay out of sync. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
 
 **Spec**: [0006](../../specs/_root/0006-account-data-sync/index.md)
 
@@ -149,6 +149,7 @@ Provide signed in sync for the supported data across web and mobile, including m
   - [x] Web: sync store, BroadcastChannel coordinator, persisted outbox, feature adapters, migration, status UI, and sign out wipe
   - [x] Mobile foundation: SecureStore credentials, persisted outbox, foreground sync, and Task, Subtask, and timer adapters
   - [x] Backend and web: add the `theme_settings` singleton, account first reconciliation, web theme adapter, and preserve newer selections made during initial sync (AC-5, AC-12, AC-13, AC-20, AC-21, AC-28, AC-37, AC-38, AC-39, AC-40)
+  - [x] Backend and web: sync private background metadata and selection through the existing endpoint, reconcile the full collection per browser, and keep file bytes and signed URLs out of sync (AC-1, AC-5, AC-8, AC-12, AC-13, AC-14, AC-20, AC-25, AC-43)
   - [ ] Mobile parity: durable entity storage, remaining feature adapters, full migration, and sign out wipe
   - [ ] Integration: full web and mobile sync cycle, web theme convergence and in flight selection race, and remaining spec 0006 verification gaps (AC-1 to AC-7, AC-10, AC-11, AC-37 to AC-40)
 

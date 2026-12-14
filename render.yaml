@@ -36,6 +36,14 @@ services:
         sync: false
       - key: BACKUP_R2_SECRET_ACCESS_KEY
         sync: false
+      - key: BACKGROUND_R2_ENDPOINT
+        sync: false
+      - key: BACKGROUND_R2_BUCKET
+        sync: false
+      - key: BACKGROUND_R2_ACCESS_KEY_ID
+        sync: false
+      - key: BACKGROUND_R2_SECRET_ACCESS_KEY
+        sync: false
       - key: BACKUP_ENCRYPTION_KEY
         sync: false
       - key: BACKUP_ENCRYPTION_KEY_ID

@@ -188,6 +188,7 @@ Installing skills: always name one skill per command, `npx skills add <owner>/<r
 - [web/src/features/brain-dump/AGENTS.md](web/src/features/brain-dump/AGENTS.md): Brain dump capture, local persistence, search, editing, and cross tab coordination.
 - [web/src/features/music-player/AGENTS.md](web/src/features/music-player/AGENTS.md): Music player store versioning, default song merging, and YouTube autoplay handling.
 - [web/src/features/settings/theme/AGENTS.md](web/src/features/settings/theme/AGENTS.md): Theme settings page, theme registry source, and selection behavior.
+- [web/src/features/backgrounds/AGENTS.md](web/src/features/backgrounds/AGENTS.md): Custom background uploads, metadata sync, signed URL rendering, and privacy boundaries.
 - [web/src/features/settings/time-format/AGENTS.md](web/src/features/settings/time-format/AGENTS.md): Time format preference, persistence, and display behavior.
 - [web/src/features/settings/timer/AGENTS.md](web/src/features/settings/timer/AGENTS.md): Timer settings drafts, validation, coordinator writes, and idle only auto apply.
 - [web/src/features/countdown-timer/AGENTS.md](web/src/features/countdown-timer/AGENTS.md): Countdown timer coordinator, session stores, tab throttling, notifications, and focus ring conventions.
@@ -202,4 +203,5 @@ Installing skills: always name one skill per command, `npx skills add <owner>/<r
 - [app/services/sync/AGENTS.md](app/services/sync/AGENTS.md): Mobile account data sync services, token refresh, and wipe conventions.
 - [app/AGENTS.md](app/AGENTS.md): Expo app routing, platform settings, and workspace conventions.
 - [packages/shared/AGENTS.md](packages/shared/AGENTS.md): Shared package exports, commands, and platform boundaries.
+- [backend/app/Services/Backgrounds/AGENTS.md](backend/app/Services/Backgrounds/AGENTS.md): Private background storage, content verification, cleanup, and purge conventions.
 - [backend/AGENTS.md](backend/AGENTS.md): Laravel API workspace, database configuration, response envelope, and backend testing conventions.

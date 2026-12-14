@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class SyncService
 {
@@ -224,6 +225,26 @@ class SyncService
             ],
             'timestamps' => ['created_at', 'updated_at'],
         ],
+        'backgroundAssets' => [
+            'table' => 'background_assets',
+            'singleton' => false,
+            'map' => [
+                'id' => 'id', 'title' => 'title', 'mediaType' => 'media_type',
+                'contentType' => 'content_type', 'sizeBytes' => 'size_bytes',
+                'createdAt' => 'created_at', 'updatedAt' => 'updated_at', 'deletedAt' => 'deleted_at',
+            ],
+            'timestamps' => ['created_at', 'updated_at', 'deleted_at'],
+            'bigints' => ['size_bytes'],
+        ],
+        'backgroundSettings' => [
+            'table' => 'background_settings',
+            'singleton' => true,
+            'map' => [
+                'activeBackgroundId' => 'active_background_id',
+                'createdAt' => 'created_at', 'updatedAt' => 'updated_at',
+            ],
+            'timestamps' => ['created_at', 'updated_at'],
+        ],
         'themeSettings' => [
             'table' => 'theme_settings',
             'singleton' => true,
@@ -294,6 +315,16 @@ class SyncService
                         continue;
                     }
 
+                    if ($key === 'backgroundAssets') {
+                        $this->applyBackgroundAsset($userId, $entity, $conflicts);
+
+                        continue;
+                    }
+
+                    if ($key === 'backgroundSettings') {
+                        $this->validateBackgroundSelection($userId, $entity);
+                    }
+
                     $this->applyEntity($userId, $feature, $entity, $conflicts);
                 }
             }
@@ -305,6 +336,23 @@ class SyncService
         ], 'version');
 
         $state = $this->pull($userId, $versionTimestamp);
+        if (filter_var($payload['backgroundInitialSync'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $assetFeature = self::FEATURES['backgroundAssets'];
+            $assets = DB::table($assetFeature['table'])
+                ->where('user_id', $userId)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get();
+            $state['backgroundAssets'] = $assets
+                ->map(fn ($row) => $this->rowToEntity($assetFeature, (array) $row))
+                ->all();
+
+            $settingsFeature = self::FEATURES['backgroundSettings'];
+            $settings = DB::table($settingsFeature['table'])->where('user_id', $userId)->first();
+            $state['backgroundSettings'] = $settings
+                ? $this->rowToEntity($settingsFeature, (array) $settings)
+                : null;
+        }
         if ($this->hasInitialThemeSync($payload['themeSettings'] ?? null)) {
             $feature = self::FEATURES['themeSettings'];
             $row = DB::table($feature['table'])->where('user_id', $userId)->first();
@@ -319,6 +367,69 @@ class SyncService
             'conflicts' => $conflicts,
             'state' => $state,
         ];
+    }
+
+    /**
+     * Background metadata can only rename an existing, live asset. Verified
+     * media fields and tombstones are owned by the dedicated media endpoints.
+     *
+     * @param  array<string, mixed>  $entity
+     * @param  array<int, array<string, mixed>>  $conflicts
+     */
+    private function applyBackgroundAsset(int $userId, array $entity, array &$conflicts): void
+    {
+        $asset = DB::table('background_assets')
+            ->where('user_id', $userId)
+            ->where('id', $entity['id'])
+            ->first();
+
+        if (! $asset || $asset->deleted_at !== null) {
+            return;
+        }
+
+        $updatedAt = $entity['updatedAt'];
+        if (Carbon::parse($asset->updated_at)->gt(Carbon::parse($updatedAt))) {
+            $conflicts[] = [
+                'feature' => 'backgroundAssets',
+                'entityId' => $entity['id'],
+                'serverUpdatedAt' => Carbon::parse($asset->updated_at)->utc()->format('Y-m-d\TH:i:s.v\Z'),
+                'clientUpdatedAt' => $updatedAt,
+            ];
+
+            return;
+        }
+
+        DB::table('background_assets')->where('user_id', $userId)->where('id', $entity['id'])->update([
+            'title' => $entity['title'],
+            'updated_at' => $this->normalizeTs($updatedAt),
+            'synced_at' => now()->format('Y-m-d H:i:s.u'),
+        ]);
+    }
+
+    /** @param array<string, mixed> $entity */
+    private function validateBackgroundSelection(int $userId, array $entity): void
+    {
+        $activeId = $entity['activeBackgroundId'] ?? null;
+        if ($activeId === null) {
+            return;
+        }
+
+        $existing = DB::table('background_settings')->where('user_id', $userId)->first();
+        if ($existing && Carbon::parse($existing->updated_at)->gt(Carbon::parse($entity['updatedAt']))) {
+            return;
+        }
+
+        $isOwnedAndLive = DB::table('background_assets')
+            ->where('user_id', $userId)
+            ->where('id', $activeId)
+            ->whereNull('deleted_at')
+            ->exists();
+
+        if (! $isOwnedAndLive) {
+            throw ValidationException::withMessages([
+                'backgroundSettings.0.activeBackgroundId' => ['The selected background is unavailable.'],
+            ]);
+        }
     }
 
     /**

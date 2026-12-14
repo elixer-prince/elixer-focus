@@ -4,6 +4,7 @@ import {
   useBrainDumpStore,
 } from "@/features/brain-dump/stores/brain-dump-store";
 import { useTasksStore } from "@/features/tasks/stores/tasks-store";
+import { useBackgroundStore } from "@/features/backgrounds/stores/background-store";
 import {
   createIdleStopwatchState,
   useCountdownTimerStore,
@@ -25,6 +26,12 @@ const activeTimerAdapter = syncAdapters.find(
 )!;
 const themeSettingsAdapter = syncAdapters.find(
   (adapter) => adapter.key === "themeSettings",
+)!;
+const backgroundAssetsAdapter = syncAdapters.find(
+  (adapter) => adapter.key === "backgroundAssets",
+)!;
+const backgroundSettingsAdapter = syncAdapters.find(
+  (adapter) => adapter.key === "backgroundSettings",
 )!;
 
 const ACTIVE_TIMER = {
@@ -85,6 +92,7 @@ beforeEach(() => {
     themeSelectionChangedDuringSync: false,
     themeSyncNeedsPush: false,
   });
+  useBackgroundStore.getState().reset();
 });
 
 describe("brain dump sync adapter", () => {
@@ -366,5 +374,91 @@ describe("theme settings sync adapter", () => {
 
     expect(useThemeStore.getState().currentTheme).toBe("forest");
     expect(useThemeStore.getState().themeSyncInitialized).toBe(true);
+  });
+});
+
+describe("background sync adapters", () => {
+  it("extracts metadata only and suppresses generic asset deletion", () => {
+    useBackgroundStore.setState({
+      assets: [
+        {
+          id: "asset-1",
+          title: "Morning light",
+          mediaType: "image",
+          contentType: "image/png",
+          sizeBytes: 1024,
+          createdAt: Date.parse("2026-12-06T00:00:00.000Z"),
+          updatedAt: Date.parse("2026-12-06T01:00:00.000Z"),
+        },
+      ],
+    });
+
+    expect(backgroundAssetsAdapter.skipDeletes).toBe(true);
+    expect(backgroundAssetsAdapter.extract()).toEqual([
+      {
+        id: "asset-1",
+        title: "Morning light",
+        mediaType: "image",
+        contentType: "image/png",
+        sizeBytes: 1024,
+        createdAt: "2026-12-06T00:00:00.000Z",
+        updatedAt: "2026-12-06T01:00:00.000Z",
+      },
+    ]);
+  });
+
+  it("replaces stale local assets on first reconciliation and applies later tombstones", () => {
+    const remoteAsset = {
+      id: "asset-remote",
+      title: "Account image",
+      mediaType: "image",
+      contentType: "image/webp",
+      sizeBytes: 2048,
+      createdAt: "2026-12-06T00:00:00.000Z",
+      updatedAt: "2026-12-06T01:00:00.000Z",
+    };
+    useBackgroundStore.setState({
+      assets: [
+        {
+          id: "stale-local",
+          title: "Stale image",
+          mediaType: "image",
+          contentType: "image/png",
+          sizeBytes: 100,
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ],
+      backgroundSyncInitialized: false,
+    });
+
+    backgroundAssetsAdapter.apply([remoteAsset]);
+
+    expect(useBackgroundStore.getState().assets).toMatchObject([
+      { id: "asset-remote", title: "Account image" },
+    ]);
+
+    useBackgroundStore.setState({ backgroundSyncInitialized: true });
+    backgroundAssetsAdapter.apply([
+      { id: "asset-remote", deletedAt: "2026-12-06T02:00:00.000Z" },
+    ]);
+
+    expect(useBackgroundStore.getState().assets).toEqual([]);
+  });
+
+  it("clears a local selection when the server has no initial settings row", () => {
+    useBackgroundStore.setState({
+      activeBackgroundId: "stale-local",
+      createdAt: 1_000,
+      updatedAt: 2_000,
+    });
+
+    backgroundSettingsAdapter.apply([]);
+
+    expect(useBackgroundStore.getState()).toMatchObject({
+      activeBackgroundId: null,
+      createdAt: 0,
+      updatedAt: 0,
+    });
   });
 });

@@ -1,5 +1,7 @@
 import CountdownProvider from "@/app/providers/Countdown";
 import ConfirmProvider from "@/components/confirm/ConfirmProvider";
+import BackgroundLayer from "@/features/backgrounds/components/BackgroundLayer";
+import BackgroundUploadStatus from "@/features/backgrounds/components/BackgroundUploadStatus";
 import TimerCoordinatorWarning from "@/features/countdown-timer/components/TimerCoordinatorWarning";
 import MusicProvider from "@/app/providers/Music";
 import useAutoSyncTimer from "@/features/countdown-timer/hooks/useAutoSyncTimer";
@@ -54,12 +56,18 @@ const Provider = ({ children }: PropsWithChildren) => {
       <CountdownProvider>
         <ConfirmProvider>
           <MusicProvider>
-            <GlobalHooks />
-            <JournalHydrationGate>
-              <SyncHooks />
-              {children}
-            </JournalHydrationGate>
-            <TimerCoordinatorWarning />
+            <div className="relative isolate min-h-screen">
+              <BackgroundLayer />
+              <div className="relative z-10 min-h-screen">
+                <GlobalHooks />
+                <JournalHydrationGate>
+                  <SyncHooks />
+                  {children}
+                </JournalHydrationGate>
+                <BackgroundUploadStatus />
+                <TimerCoordinatorWarning />
+              </div>
+            </div>
           </MusicProvider>
         </ConfirmProvider>
       </CountdownProvider>
