@@ -33,8 +33,41 @@ export const uploadBackgroundDraft = async (): Promise<void> => {
 
   const generation = uploadGeneration;
   const isCurrent = () => generation === uploadGeneration;
+  const completeDraft = async (uploadAttemptId: string): Promise<void> => {
+    useBackgroundUploadStore.getState().setPhase("verifying");
+    const clockOffsetMs = useSyncStore.getState().clockOffsetMs;
+    const updatedAt = new Date(Date.now() + clockOffsetMs).toISOString();
+    const createdAt = new Date(draft.createdAt + clockOffsetMs).toISOString();
+    const result = await completeBackgroundUpload(draft.assetId, {
+      uploadAttemptId,
+      title: draft.title.trim(),
+      createdAt,
+      updatedAt,
+    });
+
+    if (!isCurrent()) return;
+
+    const { deletedAt: _deletedAt, ...asset } = result.asset;
+    useBackgroundStore.getState().addAsset({
+      ...asset,
+      createdAt: Date.parse(result.asset.createdAt) - clockOffsetMs,
+      updatedAt: Date.parse(result.asset.updatedAt) - clockOffsetMs,
+    });
+    useBackgroundUploadStore.getState().reset();
+  };
 
   try {
+    if (draft.uploadAttemptId) {
+      try {
+        await completeDraft(draft.uploadAttemptId);
+        return;
+      } catch (error) {
+        if (!isCurrent()) return;
+        if (!isMissingUploadAttempt(error)) throw error;
+        useBackgroundUploadStore.getState().setUploadAttemptId(null);
+      }
+    }
+
     useBackgroundUploadStore.getState().setPhase("uploading");
     const upload = await requestBackgroundUploadUrl({
       assetId: draft.assetId,
@@ -50,26 +83,19 @@ export const uploadBackgroundDraft = async (): Promise<void> => {
 
     if (!isCurrent()) return;
 
-    useBackgroundUploadStore.getState().setPhase("verifying");
-    const clockOffsetMs = useSyncStore.getState().clockOffsetMs;
-    const updatedAt = new Date(Date.now() + clockOffsetMs).toISOString();
-    const createdAt = new Date(draft.createdAt + clockOffsetMs).toISOString();
-    const result = await completeBackgroundUpload(draft.assetId, {
-      uploadAttemptId: upload.uploadAttemptId,
-      title: draft.title.trim(),
-      createdAt,
-      updatedAt,
-    });
-
-    if (!isCurrent()) return;
-
-    const { deletedAt: _deletedAt, ...asset } = result.asset;
-    useBackgroundStore.getState().addAsset({
-      ...asset,
-      createdAt: Date.parse(result.asset.createdAt) - clockOffsetMs,
-      updatedAt: Date.parse(result.asset.updatedAt) - clockOffsetMs,
-    });
-    useBackgroundUploadStore.getState().reset();
+    useBackgroundUploadStore
+      .getState()
+      .setUploadAttemptId(upload.uploadAttemptId);
+    try {
+      await completeDraft(upload.uploadAttemptId);
+    } catch (error) {
+      if (!isCurrent()) return;
+      if (!isMissingUploadAttempt(error)) throw error;
+      useBackgroundUploadStore.getState().setUploadAttemptId(null);
+      useBackgroundUploadStore
+        .getState()
+        .setError(toUploadError(error).message, true);
+    }
   } catch (error) {
     if (!isCurrent() || !useBackgroundUploadStore.getState().draft) return;
     const failure = toUploadError(error);
@@ -84,6 +110,9 @@ export const uploadBackgroundDraft = async (): Promise<void> => {
     if (activeRequest?.generation === generation) activeRequest = null;
   }
 };
+
+const isMissingUploadAttempt = (error: unknown): boolean =>
+  axios.isAxiosError(error) && error.response?.status === 404;
 
 const transferFile = (
   uploadUrl: string,

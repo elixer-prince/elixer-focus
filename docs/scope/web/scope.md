@@ -409,7 +409,7 @@ Let users add and use their own still or live backgrounds across app pages, alon
   - [ ] Add object cleanup, account purge service, and production storage configuration (AC-10, AC-11)
 - [x] Verify it: `/check verify custom page backgrounds`
 - [x] Test it: `/test custom page backgrounds`
-- [ ] Review it (fresh model): `/check review custom page backgrounds`
+- [x] Review it (fresh model): `/check review custom page backgrounds`
 - [x] Document it: `/document custom page backgrounds`
 
 code in `web/src/features/backgrounds/`, `web/src/features/settings/theme/`, `web/src/app/`, `web/src/features/sync/`, and `backend/app/Services/Backgrounds/`, `backend/app/Http/Controllers/Api/BackgroundAssetController.php`, and `backend/database/migrations/`

@@ -112,12 +112,12 @@ class BackgroundAssetCleanupTest extends TestCase
         $storage = \Mockery::mock(BackgroundObjectStore::class);
         $storage->shouldReceive('pendingPrefix')->once()->with($user->id)->andReturn("pending/{$user->id}/");
         $storage->shouldReceive('assetsPrefix')->once()->with($user->id)->andReturn("assets/{$user->id}/");
-        $storage->shouldReceive('objects')->with("pending/{$user->id}/")->once()->andReturn([
+        $storage->shouldReceive('objects')->with("pending/{$user->id}/")->twice()->andReturn([
             ['key' => "pending/{$user->id}/{$assetId}/attempt"],
-        ]);
-        $storage->shouldReceive('objects')->with("assets/{$user->id}/")->once()->andReturn([
+        ], []);
+        $storage->shouldReceive('objects')->with("assets/{$user->id}/")->twice()->andReturn([
             ['key' => "assets/{$user->id}/{$assetId}"],
-        ]);
+        ], []);
         $storage->shouldReceive('deleteKeys')->once()->with([
             "pending/{$user->id}/{$assetId}/attempt",
             "assets/{$user->id}/{$assetId}",
@@ -151,6 +151,34 @@ class BackgroundAssetCleanupTest extends TestCase
         } catch (BackgroundStorageException) {
             $this->assertDatabaseHas('background_assets', ['id' => $assetId]);
         }
+    }
+
+    public function test_ac_11_account_purge_keeps_metadata_until_r2_confirms_all_objects_are_gone(): void
+    {
+        $user = User::factory()->create();
+        $assetId = (string) Str::uuid();
+        $this->insertAsset($user, $assetId);
+        $pendingPrefix = "pending/{$user->id}/";
+        $assetsPrefix = "assets/{$user->id}/";
+        $pendingKey = $pendingPrefix.$assetId.'/'.Str::uuid();
+        $storage = \Mockery::mock(BackgroundObjectStore::class);
+        $storage->shouldReceive('pendingPrefix')->once()->with($user->id)->andReturn($pendingPrefix);
+        $storage->shouldReceive('assetsPrefix')->once()->with($user->id)->andReturn($assetsPrefix);
+        $storage->shouldReceive('objects')
+            ->with($pendingPrefix)
+            ->andReturn([['key' => $pendingKey]], [['key' => $pendingKey]]);
+        $storage->shouldReceive('objects')->with($assetsPrefix)->andReturn([], []);
+        $storage->shouldReceive('deleteKeys')->once()->with([$pendingKey]);
+
+        $failed = false;
+        try {
+            (new BackgroundAssetService($storage))->purgeAccountMedia($user->id);
+        } catch (BackgroundStorageException) {
+            $failed = true;
+        }
+
+        $this->assertTrue($failed, 'The purge should fail when R2 still lists account media.');
+        $this->assertDatabaseHas('background_assets', ['id' => $assetId]);
     }
 
     private function insertAsset(User $user, string $assetId): void

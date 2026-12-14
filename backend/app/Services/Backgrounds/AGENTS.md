@@ -36,6 +36,7 @@ Run the full backend suite with `composer test`.
 - Keep signed URLs and file contents out of logs, database metadata, and sync payloads.
 - Delete the R2 object before committing a user initiated tombstone. Treat a missing object as already deleted, and leave the asset visible if storage deletion fails.
 - Keep cleanup paginated and bounded. The hourly `backgrounds:cleanup` sweep handles abandoned and unreferenced objects; the purge job retries failures. The account deletion endpoint is a separate feature and is not implemented here.
+- After account media purge, verify both pending and final object prefixes are empty before deleting metadata; retain metadata and retry if R2 still lists any object.
 
 ## Related spec
 

@@ -290,7 +290,8 @@ class BackgroundAssetService
     public function purgeAccountMedia(int $userId): void
     {
         $keys = [];
-        foreach ([$this->objects->pendingPrefix($userId), $this->objects->assetsPrefix($userId)] as $prefix) {
+        $prefixes = [$this->objects->pendingPrefix($userId), $this->objects->assetsPrefix($userId)];
+        foreach ($prefixes as $prefix) {
             foreach ($this->objects->objects($prefix) as $object) {
                 $keys[] = $object['key'];
                 if (count($keys) === 1000) {
@@ -300,6 +301,12 @@ class BackgroundAssetService
             }
         }
         $this->objects->deleteKeys($keys);
+
+        foreach ($prefixes as $prefix) {
+            foreach ($this->objects->objects($prefix) as $_object) {
+                throw new BackgroundStorageException('Background storage is temporarily unavailable.');
+            }
+        }
 
         DB::transaction(function () use ($userId): void {
             DB::table('background_settings')->where('user_id', $userId)->delete();

@@ -111,6 +111,7 @@ const CustomBackgroundsSection = () => {
 
     setDraft({
       assetId: crypto.randomUUID(),
+      uploadAttemptId: null,
       file,
       title,
       createdAt: Date.now(),

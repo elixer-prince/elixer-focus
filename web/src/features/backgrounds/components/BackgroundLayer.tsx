@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { getBackgroundReadUrl } from "@/features/backgrounds/services/background-api";
 import { useBackgroundStore } from "@/features/backgrounds/stores/background-store";
@@ -32,8 +32,13 @@ const BackgroundLayer = () => {
   const targetId = previewBackgroundId ?? activeBackgroundId;
   const asset = assets.find((item) => item.id === targetId);
   const mediaType = asset?.mediaType;
-  const currentResource = resource?.id === targetId ? resource : null;
-  const isVisible = Boolean(asset && currentResource && loaded);
+  const currentResource =
+    sessionStatus === "authenticated" && resource?.id === targetId
+      ? resource
+      : null;
+  const isVisible = Boolean(
+    sessionStatus === "authenticated" && asset && currentResource && loaded,
+  );
   const targetIdRef = useRef(targetId);
   const sessionStatusRef = useRef(sessionStatus);
   const clockOffsetMs = useSyncStore((state) => state.clockOffsetMs);
@@ -166,7 +171,7 @@ const BackgroundLayer = () => {
       document.removeEventListener("visibilitychange", updatePlayback);
   }, [currentResource, mediaType, reducedMotion, setAssetError]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.body.classList.toggle("custom-background-active", isVisible);
     return () => document.body.classList.remove("custom-background-active");
   }, [isVisible]);

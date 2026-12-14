@@ -30,6 +30,7 @@ npm --prefix web run test -- --run src/features/backgrounds/__tests__
 
 - Persist asset metadata and the active asset ID only. Keep browser `File` objects and signed URLs in transient state, and never sync object keys or file bytes.
 - Request upload URLs from Laravel, then send the original file with `XMLHttpRequest` directly to private R2 storage. Do not attach the API bearer token to that transfer.
+- Keep `uploadAttemptId` in the transient draft after transfer. On retry, call completion with that attempt before requesting a new upload URL; clear a missing attempt so the draft can transfer again.
 - Use server verified metadata for saved assets. Keep ownership checks, stored content validation, and object key derivation in the backend.
 - Keep the first account collection reconciliation complete before enabling background actions. Preserve wire timestamps through the sync adapter.
 - Render the shared layer only for an authenticated account, renew read URLs as needed, and fall back to the built in theme when media is unavailable. Respect reduced motion and pause video while the document is hidden.

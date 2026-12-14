@@ -15,6 +15,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 4   | Railway feature test environment | Foundation | done |
 | 2   | Auth API (tokens)          | Slice 1     | done        |
 | 3   | Task sync API              | Slice 2     | done    |
+| 5   | Background asset storage   | Slice 2     | in-progress |
 
 ## Foundations
 
@@ -76,6 +77,18 @@ Persist and sync tasks server-side.
 **Spec**: [0006](../../specs/_root/0006-account-data-sync/index.md)
 
 - [x] Design it (spec): `/architect task sync api`
+
+### 5. Background asset storage · in-progress
+
+Provide private server storage and account scoped APIs for custom background media, including verified asset metadata, cleanup, account purge, and sync integration. The backend implementation and tests exist; production R2 setup and the hosted schema migration remain pending.
+
+**Done when:** the private bucket and exact CORS origins are configured, the background tables are applied after the hosted Auth API gate, and the deployed API verifies upload, ownership, deletion, and cleanup behavior.
+
+**Spec**: [0020](../../specs/web/0020-custom-page-backgrounds/index.md)
+
+- [ ] Complete production setup: `/develop background asset storage`
+
+code in `backend/app/Services/Backgrounds/`, `backend/app/Http/Controllers/Api/BackgroundAssetController.php`, `backend/app/Jobs/Backgrounds/`, `backend/app/Console/Commands/CleanupBackgroundObjects.php`, and `backend/database/migrations/`
 
 ## Deferred
 

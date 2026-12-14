@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { MemoryRouter } from "react-router";
 
 import BackgroundLayer from "@/features/backgrounds/components/BackgroundLayer";
@@ -28,6 +29,11 @@ const renderSettings = () =>
       <CustomBackgroundsSection />
     </MemoryRouter>,
   );
+
+const BackgroundLayerCommitProbe = ({ onCommit }: { onCommit: () => void }) => {
+  useLayoutEffect(() => onCommit());
+  return null;
+};
 
 beforeEach(() => {
   localStorage.clear();
@@ -165,6 +171,61 @@ describe("BackgroundLayer", () => {
     await waitFor(() => {
       expect(document.body).toHaveClass("custom-background-active");
     });
+  });
+
+  it("hides a loaded private background in the first signed out render", async () => {
+    authState.sessionStatus = "authenticated";
+    useBackgroundStore.setState({
+      assets: [
+        {
+          id: "asset-active",
+          title: "Active image",
+          mediaType: "image",
+          contentType: "image/png",
+          sizeBytes: 1024,
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ],
+      activeBackgroundId: "asset-active",
+      backgroundSyncInitialized: true,
+    });
+    vi.mocked(getBackgroundReadUrl).mockResolvedValue({
+      url: "https://private.example/active",
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    });
+
+    let privateImagePresentAtSignedOutCommit = false;
+    let backgroundClassPresentAtSignedOutCommit = false;
+    const renderLayer = () => (
+      <>
+        <BackgroundLayer />
+        <BackgroundLayerCommitProbe
+          onCommit={() => {
+            if (authState.sessionStatus === "guest") {
+              privateImagePresentAtSignedOutCommit =
+                document.querySelector(
+                  'img[src="https://private.example/active"]',
+                ) !== null;
+              backgroundClassPresentAtSignedOutCommit =
+                document.body.classList.contains("custom-background-active");
+            }
+          }}
+        />
+      </>
+    );
+    const { container, rerender } = render(renderLayer());
+    await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
+    fireEvent.load(container.querySelector("img")!);
+    await waitFor(() => {
+      expect(document.body).toHaveClass("custom-background-active");
+    });
+
+    authState.sessionStatus = "guest";
+    rerender(renderLayer());
+
+    expect(privateImagePresentAtSignedOutCommit).toBe(false);
+    expect(backgroundClassPresentAtSignedOutCommit).toBe(false);
   });
 
   it("falls back to the built in theme and reports a decode error", async () => {

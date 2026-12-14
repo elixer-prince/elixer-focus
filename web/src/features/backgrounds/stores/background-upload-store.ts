@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 export type BackgroundUploadDraft = {
   assetId: string;
+  uploadAttemptId: string | null;
   file: File;
   title: string;
   createdAt: number;
@@ -17,6 +18,7 @@ export type BackgroundUploadState = {
   error: string | null;
   retryable: boolean;
   setDraft: (draft: BackgroundUploadDraft) => void;
+  setUploadAttemptId: (uploadAttemptId: string | null) => void;
   setTitle: (title: string) => void;
   setValidationError: (message: string | null) => void;
   setProgress: (progress: number) => void;
@@ -38,6 +40,10 @@ export const useBackgroundUploadStore = create<BackgroundUploadState>()(
     ...initialState,
     setDraft: (draft) =>
       set({ draft, phase: "idle", progress: 0, error: null, retryable: false }),
+    setUploadAttemptId: (uploadAttemptId) =>
+      set((state) =>
+        state.draft ? { draft: { ...state.draft, uploadAttemptId } } : state,
+      ),
     setTitle: (title) =>
       set((state) =>
         state.draft ? { draft: { ...state.draft, title } } : state,
