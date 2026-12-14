@@ -16,6 +16,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 2   | Auth API (tokens)          | Slice 1     | done        |
 | 3   | Task sync API              | Slice 2     | done    |
 | 5   | Background asset storage   | Slice 2     | in-progress |
+| 6   | Account deletion API       | Slice 1     | in-progress |
 
 ## Foundations
 
@@ -63,6 +64,22 @@ Provide the account endpoints used by the web client, including signup, email ve
   - [x] Password recovery and token revocation (AC-2, AC-5 to AC-8, AC-10)
   - [x] Audit events, retention, and cleanup jobs (AC-8 to AC-9)
   - [x] Contract, security, and operational coverage (AC-1 to AC-11)
+
+code in `backend/`
+
+### 6. Account deletion API · in-progress
+
+Let an authenticated account owner permanently delete their account and active server data through the API. Keep the account blocked while deletion retries, and prevent backup recovery from restoring it.
+
+**Done when:** the owner can delete only their own account, cleanup completes and the completion email is queued, and a restored older backup cannot bring the account back.
+
+**Spec**: [0003](../../specs/backend/0003-account-deletion/index.md)
+
+- [x] Design it (spec): `/architect account deletion: define the deletion contract and safeguards`
+- [ ] Build it: `/develop implement account deletion endpoint`
+  - [ ] Add the guarded endpoint, durable intent, and pending account state (AC-1 to AC-5, AC-8, AC-13)
+  - [ ] Complete media and database cleanup, retries, audit, and email (AC-6 to AC-9, AC-12)
+  - [ ] Apply deletion records during restore and prune them only when safe (AC-10 to AC-11, AC-13)
 
 code in `backend/`
 
