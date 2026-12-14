@@ -79,6 +79,75 @@ describe("Default Sidebar", () => {
     );
   });
 
+  it("shrinks sidebar link labels beside their icons while the sidebar closes", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <SidebarLayoutProvider>
+          <Sidebar />
+        </SidebarLayoutProvider>
+      </MemoryRouter>,
+    );
+
+    const label = screen
+      .getByRole("link", { name: "Brain dump" })
+      .querySelector("span");
+
+    await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+
+    expect(label).toHaveClass(
+      "transition-[max-width,opacity]",
+      "duration-500",
+      "group-data-[collapsed=true]/sidebar:max-w-0",
+    );
+    expect(label).not.toHaveClass("absolute");
+  });
+
+  it("keeps sidebar links left aligned while they close", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <SidebarLayoutProvider>
+          <Sidebar />
+        </SidebarLayoutProvider>
+      </MemoryRouter>,
+    );
+
+    const link = screen.getByRole("link", { name: "Brain dump" });
+
+    await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+
+    expect(link).not.toHaveClass(
+      "group-data-[collapsed=true]/sidebar:justify-center",
+    );
+  });
+
+  it("portals collapsed link tooltips into the app shell", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <SidebarLayoutProvider>
+          <Sidebar />
+        </SidebarLayoutProvider>
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    await user.hover(screen.getByRole("link", { name: "Brain dump" }));
+
+    const tooltip = screen.getByTestId("sidebar-link-tooltip");
+    const appShell = screen
+      .getByRole("navigation", { name: "Main navigation" })
+      .closest(".app-shell");
+
+    expect(appShell).toHaveAttribute("data-sidebar-collapsed", "true");
+    expect(tooltip.parentElement).toBe(appShell);
+    expect(tooltip).toHaveClass("z-50");
+  });
+
   it("hides the logo when the sidebar is collapsed", async () => {
     const user = userEvent.setup();
 

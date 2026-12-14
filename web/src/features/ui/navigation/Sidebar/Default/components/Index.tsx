@@ -3,6 +3,7 @@ import { defaultLinks } from "@/features/ui/navigation/Sidebar/Default/constants
 import SidebarLink from "@/features/ui/navigation/Sidebar/Link";
 import NavLogo from "@/features/ui/navigation/NavLogo";
 import { useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 interface SidebarTooltip {
   anchor: HTMLLIElement;
@@ -103,7 +104,7 @@ const Sidebar = () => {
             }}
           >
             <SidebarLink
-              className="relative min-w-0 gap-(--sidebar-link-icon-gap) overflow-hidden px-(--sidebar-link-padding-inline) py-(--sidebar-link-padding-block) whitespace-nowrap group-data-[collapsed=true]/sidebar:justify-center"
+              className="relative min-w-0 gap-(--sidebar-link-icon-gap) overflow-hidden px-(--sidebar-link-padding-inline) py-(--sidebar-link-padding-block) whitespace-nowrap"
               to={link.to}
             >
               <link.icon
@@ -111,37 +112,39 @@ const Sidebar = () => {
                 aria-hidden="true"
                 focusable="false"
               />
-              <span className="group-data-[collapsed=true]/sidebar:pointer-events-none group-data-[collapsed=true]/sidebar:absolute group-data-[collapsed=true]/sidebar:opacity-0">
+              <span className="max-w-[20rem] min-w-0 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-500 group-data-[collapsed=true]/sidebar:pointer-events-none group-data-[collapsed=true]/sidebar:max-w-0 group-data-[collapsed=true]/sidebar:opacity-0">
                 {link.label}
               </span>
             </SidebarLink>
           </li>
         ))}
       </ul>
-
-      {isCollapsed && tooltip && (
-        <span
-          ref={tooltipRef}
-          aria-hidden="true"
-          className="rounded-box border-base-content/20 bg-base-100 text-base-content fixed top-(--sidebar-tooltip-block-position) left-(--default-sidebar-width) z-50 -translate-y-1/2 border px-(--sidebar-link-padding-inline) py-(--sidebar-link-padding-block) whitespace-nowrap shadow-lg"
-          data-testid="sidebar-link-tooltip"
-          onMouseLeave={() => {
-            if (
-              !tooltip.anchor.matches(":hover") &&
-              !tooltip.anchor.contains(document.activeElement)
-            ) {
-              clearTooltip(tooltip.anchor);
+      {isCollapsed &&
+        tooltip &&
+        createPortal(
+          <span
+            ref={tooltipRef}
+            aria-hidden="true"
+            className="rounded-box border-base-content/20 bg-base-100 text-base-content fixed top-(--sidebar-tooltip-block-position) left-(--default-sidebar-width) z-50 -translate-y-1/2 border px-(--sidebar-link-padding-inline) py-(--sidebar-link-padding-block) whitespace-nowrap shadow-lg"
+            data-testid="sidebar-link-tooltip"
+            onMouseLeave={() => {
+              if (
+                !tooltip.anchor.matches(":hover") &&
+                !tooltip.anchor.contains(document.activeElement)
+              ) {
+                clearTooltip(tooltip.anchor);
+              }
+            }}
+            style={
+              {
+                "--sidebar-tooltip-block-position": `${tooltip.top}px`,
+              } as CSSProperties
             }
-          }}
-          style={
-            {
-              "--sidebar-tooltip-block-position": `${tooltip.top}px`,
-            } as CSSProperties
-          }
-        >
-          {tooltip.label}
-        </span>
-      )}
+          >
+            {tooltip.label}
+          </span>,
+          tooltip.anchor.closest(".app-shell") ?? document.body,
+        )}
     </nav>
   );
 };

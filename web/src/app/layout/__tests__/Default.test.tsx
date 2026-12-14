@@ -51,6 +51,26 @@ const LocationState = () => {
 };
 
 describe("DefaultLayout task drawer state", () => {
+  it("smoothly follows the sidebar width", () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: <DefaultLayout />,
+          children: [{ index: true, element: null }],
+        },
+      ],
+      { initialEntries: ["/"] },
+    );
+
+    render(<RouterProvider router={router} />);
+
+    expect(screen.getByRole("main")).toHaveClass(
+      "transition-[margin-left,color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to]",
+      "duration-500",
+    );
+  });
+
   it("opens from a one time navigation flag and removes the flag", async () => {
     const router = createMemoryRouter(
       [

@@ -64,7 +64,7 @@ const DefaultLayout = () => {
 
       <SessionReflectionModal />
 
-      <main className="main mt-(--navbar-height) mb-(--music-player-height) transition-colors duration-500 md:mb-0 md:ml-(--default-sidebar-width)">
+      <main className="main mt-(--navbar-height) mb-(--music-player-height) transition-[margin-left,color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to] duration-500 md:mb-0 md:ml-(--default-sidebar-width)">
         <AuthStorageNotice />
         <TaskDrawerProvider value={openTaskDrawer}>
           <Outlet />

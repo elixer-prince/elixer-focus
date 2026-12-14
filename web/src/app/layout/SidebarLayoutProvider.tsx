@@ -19,7 +19,7 @@ const SidebarLayoutProvider = ({ children }: PropsWithChildren) => {
     transitionTimeoutRef.current = setTimeout(() => {
       setIsTransitioning(false);
       transitionTimeoutRef.current = null;
-    }, 500);
+    }, 450);
   };
 
   useEffect(

@@ -18,7 +18,7 @@ const Navbar = ({ hasSidebar = false }: NavbarProps) => {
     <>
       {/* Navbar */}
       <nav
-        className={`border-b-base-content/50 fixed top-0 right-0 left-0 z-40 flex h-(--navbar-height) items-start border-b p-0 shadow-md backdrop-blur-sm transition-colors duration-500 ${hasSidebar ? "md:left-(--default-sidebar-width)" : ""}`}
+        className={`border-b-base-content/50 fixed top-0 right-0 left-0 z-40 flex h-(--navbar-height) items-start border-b p-0 shadow-md backdrop-blur-sm transition-[left,color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to] duration-500 ${hasSidebar ? "md:left-(--default-sidebar-width)" : ""}`}
       >
         {/* Wrapper Container */}
         <div className="flex min-h-(--navbar-content-min-height) w-full items-center justify-between p-(--navbar-content-padding)">

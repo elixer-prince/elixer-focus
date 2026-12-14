@@ -1,20 +1,41 @@
 import AppShell from "@/app/layout/AppShell";
 import DesignPreview from "@/app/routes/dev/DesignPreview";
 import Sidebar from "@/features/ui/navigation/Sidebar/Default/components/Index";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, Link, RouterProvider } from "react-router";
 
-vi.mock("@/features/music-player/components/Index", () => ({
-  default: ({ placement, theme }: { placement: string; theme?: string }) => (
-    <div
-      data-testid="music-player"
-      data-placement={placement}
-      data-theme={theme}
-      hidden={placement === "hidden"}
-    />
-  ),
-}));
+vi.mock("@/features/music-player/components/Index", async () => {
+  const { useSidebarLayout } = await import(
+    "@/app/layout/SidebarLayoutContext"
+  );
+
+  const MockMusicPlayer = ({
+    placement,
+    theme,
+  }: {
+    placement: string;
+    theme?: string;
+  }) => {
+    const { isCollapsed, isTransitioning } = useSidebarLayout();
+
+    return (
+      <div
+        data-testid="music-player"
+        data-placement={placement}
+        data-theme={theme}
+        hidden={
+          placement === "hidden" ||
+          (placement === "sidebar" && (isCollapsed || isTransitioning))
+        }
+      />
+    );
+  };
+
+  return {
+    default: MockMusicPlayer,
+  };
+});
 
 vi.mock("@/features/ui/navigation/Navbar/components/Index", () => ({
   default: () => null,
@@ -55,6 +76,28 @@ const renderApp = (initialEntry = "/") => {
 };
 
 describe("AppShell music player placement", () => {
+  it("reveals the sidebar player shortly before the sidebar finishes opening", () => {
+    vi.useFakeTimers();
+
+    try {
+      renderApp();
+
+      const player = screen.getByTestId("music-player");
+      fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+      expect(player).not.toBeVisible();
+
+      fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+
+      act(() => vi.advanceTimersByTime(449));
+      expect(player).not.toBeVisible();
+
+      act(() => vi.advanceTimersByTime(1));
+      expect(player).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps the player mounted while navigating between route groups", async () => {
     const user = userEvent.setup();
     renderApp();

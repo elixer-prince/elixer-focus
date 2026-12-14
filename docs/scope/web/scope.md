@@ -271,7 +271,7 @@ Refine the desktop app shell with a full height 320px sidebar that can switch to
 
 code in `web/src/app/router.tsx`, `web/src/app/layout/AppShell.tsx`, `web/src/app/layout/SidebarLayoutContext.ts`, `web/src/app/layout/SidebarLayoutProvider.tsx`, `web/src/app/routes/dev/`, `web/src/app/layout/Default.tsx`, `web/src/features/ui/navigation/`, `web/src/features/music-player/components/`, and `web/src/app/index.css`
 
-- [ ] Verify it: `/check verify app shell layout redesign`
+- [x] Verify it: `/check verify app shell layout redesign`
 - [x] Test it: `/test app shell layout redesign`
 - [ ] Review it (fresh model): `/check review app shell layout redesign`
 - [ ] Document it: `/document app shell layout redesign`
