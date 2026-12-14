@@ -44,6 +44,8 @@
   --navbar-left-gap: 0.5rem;
   --navbar-brand-gap: 2rem;
   --navbar-actions-gap: 1rem;
+  --page-background-surface-alpha: 96%;
+  --page-background-surface-transition: 500ms;
 }
 
 .app-shell[data-sidebar-collapsed="true"] {
@@ -105,5 +107,50 @@
   .focus-ring-pulse {
     animation: none;
     filter: drop-shadow(0 0 0.25rem currentColor);
+  }
+}
+
+body.custom-background-active {
+  background-color: transparent !important;
+}
+
+body.custom-background-active #root .bg-base-100 {
+  background-color: color-mix(
+    in srgb,
+    var(--color-base-100) var(--page-background-surface-alpha),
+    transparent
+  );
+  backdrop-filter: blur(var(--blur-md));
+}
+
+body.custom-background-active #root .bg-base-200 {
+  background-color: color-mix(
+    in srgb,
+    var(--color-base-200) var(--page-background-surface-alpha),
+    transparent
+  );
+  backdrop-filter: blur(var(--blur-md));
+}
+
+body.custom-background-active #root .bg-base-300 {
+  background-color: color-mix(
+    in srgb,
+    var(--color-base-300) var(--page-background-surface-alpha),
+    transparent
+  );
+  backdrop-filter: blur(var(--blur-md));
+}
+
+body.custom-background-active #root .bg-base-100,
+body.custom-background-active #root .bg-base-200,
+body.custom-background-active #root .bg-base-300 {
+  transition: background-color var(--page-background-surface-transition) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.custom-background-active #root .bg-base-100,
+  body.custom-background-active #root .bg-base-200,
+  body.custom-background-active #root .bg-base-300 {
+    transition: none;
   }
 }

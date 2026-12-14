@@ -15,6 +15,7 @@ Schedule::command('sanctum:prune-expired --hours=0')->daily()->withoutOverlappin
 Schedule::command('auth:prune-audit-events')->daily()->withoutOverlapping();
 Schedule::command('sync:prune')->daily()->withoutOverlapping();
 Schedule::command('queue:prune-failed --hours=168')->daily()->withoutOverlapping();
+Schedule::command('backgrounds:cleanup')->hourly()->withoutOverlapping(10);
 
 Schedule::command('backup:database')
     ->everyMinute()

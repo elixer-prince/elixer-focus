@@ -38,7 +38,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 46  | Focus sessions before long break      | Slice 2 (settings)  | done        |
 | 32  | Timer keyboard shortcuts              | Slice 2 (settings)  | cancelled   |
 | 9   | Theme settings                        | Slice 2 (settings)  | done        |
-| 62  | Custom page backgrounds               | Slice 2 (settings)  | planned     |
+| 62  | Custom page backgrounds               | Slice 2 (settings)  | in-progress |
 | 53  | Time format settings                  | Slice 2 (settings)  | done        |
 | 55  | Adaptive timer mode                   | Slice 2 (settings)  | done        |
 | 56  | Stopwatch mode                        | Slice 2 (settings)  | done        |
@@ -75,6 +75,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 51  | Account management                    | Slice 5 (future)    | planned     |
 | 47  | Sleep schedule                        | Slice 5 (future)    | done        |
 | 58  | Tasks, timer, and Calendar redesign   | Slice 5 (future)    | planned     |
+| 65  | Theme store                           | Slice 5 (future)    | planned     |
 
 ## Foundations
 
@@ -393,13 +394,25 @@ Pick and preview a theme; persist the choice across sessions. The page displays 
 
 code in `web/src/features/settings/theme/`
 
-### 62. Custom page backgrounds · planned · needs a decision
+### 62. Custom page backgrounds · in-progress · from spec 0020
 
 Let users add and use their own still or live backgrounds across app pages, alongside the existing theme choices.
 
 **Done when:** users can add, preview, switch, and remove custom still or live backgrounds, their choice persists across visits, and page content remains readable.
 
-- [ ] Design it (spec): `/architect custom page backgrounds`
+- [x] Design it (spec): `/architect custom page backgrounds`
+      Spec: [0020](../../specs/web/0020-custom-page-backgrounds/index.md)
+- [ ] Build it: `/develop custom page backgrounds`
+  - [x] Add owner scoped media tables, private R2 endpoints, and sync support (AC-2, AC-3, AC-9, AC-10)
+  - [x] Build the Theme settings collection, global upload progress, preview, apply, and still image layer (AC-1, AC-3, AC-4, AC-5, AC-6, AC-7)
+  - [x] Add video playback, motion handling, and device fallback (AC-2, AC-6, AC-8)
+  - [ ] Add object cleanup, account purge service, and production storage configuration (AC-10, AC-11)
+- [ ] Verify it: `/check verify custom page backgrounds`
+- [ ] Test it: `/test custom page backgrounds`
+- [ ] Review it (fresh model): `/check review custom page backgrounds`
+- [ ] Document it: `/document custom page backgrounds`
+
+code in `web/src/features/backgrounds/`, `web/src/features/settings/theme/`, `web/src/app/`, `web/src/features/sync/`, and `backend/app/Services/Backgrounds/`, `backend/app/Http/Controllers/Api/BackgroundAssetController.php`, and `backend/database/migrations/`
 
 ### 53. Time format settings · done
 
@@ -841,3 +854,11 @@ After the shared task drawer prototype has been tried, define a unified visual d
 **Done when:** the approved visual redesign is implemented across task management, the timer dashboard, and Calendar without changing the existing task, timer, or scheduling behavior.
 
 - [ ] Design it (spec): `/architect tasks timer and Calendar redesign` (from spec 0012)
+
+### 65. Theme store · planned · needs a decision · from spec 0020
+
+Let users publish and sell theme packages that combine still or live backgrounds, titles and descriptions, color themes, and blur settings. Consider a higher background cap as a paid benefit.
+
+**Done when:** creators can publish a theme package and other users can browse, acquire, and apply it; package contents and paid limits are defined by its own spec.
+
+- [ ] Design it (spec): `/architect theme store` (from spec 0020)

@@ -1,19 +1,11 @@
 # 0020. Custom page backgrounds
 
 **Date**: 2026-12-13
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
 Signed in web users can keep a private collection of image and video backgrounds and use one choice across the app. Files live in a dedicated Cloudflare R2 bucket (cloud file storage), while titles and the active choice use existing account sync (the service that shares data across signed in browsers). A fixed translucent surface style keeps the existing color theme intact and preserves readable content.
-
-## Context
-
-The Theme settings page currently offers built in color themes, but no user supplied media. Users want to add, preview, switch, and remove still or live backgrounds across the web app, while keeping the app readable. The selected background is one account preference, not a separate choice for each page, and the existing color theme remains independent.
-
-The web app already has a shared route shell, persisted Zustand stores, and an account sync coordinator with client UUIDs, client timestamps, and a feature adapter registry. The Laravel API already uses Sanctum and an S3 compatible R2 client for database backups. The backup bucket is private and backup specific, and the database backup does not copy user media. Hosted authentication remains gated by the existing backup and restore readiness requirement.
-
-The upload limits allow up to ten saved assets, each as large as 50 MiB, so file bytes must not travel through PostgreSQL or the JSON sync payload. Backgrounds are ordinary private personal media, not regulated data. The backend has no account deletion endpoint today, so this feature can provide the media purge service but cannot connect it to an endpoint that does not exist.
 
 ## Requirements
 
@@ -37,51 +29,6 @@ The upload limits allow up to ten saved assets, each as large as 50 MiB, so file
 * **AC-10**: Only the owning signed in account can upload, read, rename, select, or remove its assets. R2 objects are private; object keys and signed URLs never appear in sync payloads or persisted browser state. Upload URLs last ten minutes and read URLs last one hour. Removal uses the shared `useConfirm()` dialog and requires a network connection. R2 deletion must succeed before the server commits a tombstone; if it fails, the asset remains in the collection with a retryable error. Removing the active asset sets the active choice to null, which reveals the built in theme. A deleted asset cannot be restored by a stale sync update.
 * **AC-11**: The backend expires pending R2 objects after 24 hours and runs an hourly sweep for unreferenced final objects older than 24 hours. It provides an idempotent account media purge service and queued job that reports completion only after R2 confirms deletion. The job retries transient failures five times with backoff of 60, 300, 900, 3600, and 10800 seconds. After exhaustion, cleanup remains incomplete and the failed job is available for operator retry. The account deletion endpoint is outside this feature; its future implementation must revoke access, mark removal pending, call the purge service, and hard delete the account only after cleanup succeeds.
 
-## Options considered
-
-### Option 1: Browser local files
-
-Keep the selected files in browser storage and apply them without a media API.
-
-**Pros**:
-
-* Requires no object storage routes or bucket credentials.
-* Keeps guest usage local to the current browser.
-
-**Cons**:
-
-* Does not meet the confirmed cross device account requirement.
-* Browser quotas, sign out cleanup, and large video files create a second persistence system.
-
-### Option 2: Store file bytes in PostgreSQL
-
-Store image and video bytes with the account records and sync them through the backend.
-
-**Pros**:
-
-* Keeps account data in one database and uses the existing ownership boundary.
-* Avoids signing browser requests to a separate storage service.
-
-**Cons**:
-
-* Files up to 50 MiB would make sync requests, database backups, and restores substantially larger.
-* The existing account sync contract is for structured data, not large binary media.
-
-### Option 3: Private R2 media with account sync metadata
-
-Store media in a dedicated private R2 bucket, use short lived signed URLs for file transfer, and sync only verified metadata and the active choice.
-
-**Pros**:
-
-* Reuses the backend's existing S3 compatible R2 client without adding a provider or client library.
-* Keeps large file traffic out of Laravel and PostgreSQL while preserving private account ownership.
-* Uses existing account sync for cross device metadata and preference changes.
-
-**Cons**:
-
-* Requires a separate bucket, scoped credentials, CORS configuration, signed URL routes, and object cleanup.
-* R2 is the only copy of each file, so a permanently missing object cannot be restored from the database backup.
-
 ## Decision
 
 **Chosen option**: Option 3: Private R2 media with account sync metadata
@@ -90,13 +37,7 @@ Use a private R2 bucket dedicated to user backgrounds. The browser uploads direc
 
 **Implementation skills**: `cloudflare-r2` (`bagelhole/devops-security-agent-skills`, `.agents/skills/cloudflare-r2/`) · `laravel-best-practices` (`laravel/boost`, `.agents/skills/laravel-best-practices/`) · `laravel-sanctum-api-auth` (`neuraliq/laravel-sanctum-api-auth`, `.agents/skills/laravel-sanctum-api-auth/`) · `postgres-best-practices` (`neondatabase/postgres-skills`, `.agents/skills/postgres-best-practices/`) · `neon-postgres` (`neondatabase/agent-skills`, `.agents/skills/neon-postgres/`) · `vercel-react-best-practices` (`vercel-labs/agent-skills`, `.agents/skills/vercel-react-best-practices/`)
 
-## Rationale
-
-The confirmed need for private files across signed in browsers rules out browser only storage. The existing sync service is designed for small structured records, while the largest upload is 50 MiB, so database blobs would couple media traffic to account sync and database backups. A dedicated R2 bucket reuses infrastructure the backend already operates and keeps binary transfer separate from JSON sync.
-
-Signed URLs keep the bucket private without sending the Sanctum bearer token to R2. Separate credentials and a separate bucket prevent user files from sharing the backup access boundary. The tradeoff is operational cleanup and dependence on R2 as the only media copy; if a file is missing, the app falls back to the built in theme and the user reuploads it.
-
-Keep original bytes and generate no stored thumbnails or transcoded variants. The selected size and count limits bound storage, while title and type cards avoid fetching the whole collection. Client resizing could reduce transfer size, but it would change user media and add another processing path without a stated need.
+See [rationale.md](rationale.md) for context and options considered.
 
 ## Feature design
 
@@ -203,11 +144,11 @@ The bucket has no public access. Laravel issues ten minute signed `PUT` URLs and
 
 Build approach: Skateboard. Deliver one usable still image path across storage, API, sync, settings, and route rendering first. Add video only after the image path can be uploaded, previewed, applied, synchronized, and removed end to end.
 
-1. Add one migration for `background_assets` and `background_settings`, owner scoped indexes and foreign keys, a dedicated `background_r2` disk, and the signed upload, completion, read, and delete operations. Extend `SyncController` and `SyncService` with background metadata, the initial reconciliation marker, verified asset registration, and the existing response envelope. Add private ownership, R2 error, cap race, idempotency, and tombstone tests. Satisfies **AC-2**, **AC-3**, **AC-7**, **AC-9**, **AC-10**.
-2. Implement the still image vertical slice in the web client. Add the separate persisted background store with `createPersistOptions()`, a migration handler, and a metadata only partialize rule; add the sync adapter, first account reconciliation, Theme settings section, upload progress service and app shell indicator, text and type cards, temporary page preview, Apply and Cancel, and one shared background layer in `AppShell`. Keep the store free of files and URLs, and test the signed in, signed out, sync, route, contrast, and failure states. Satisfies **AC-1**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**, **AC-9**.
-3. Add the background object cleanup command and account media purge service/job on the existing database queue. Make the job idempotent, batch object deletion within the system tick time limit, retry transient R2 failures, and leave the future account deletion endpoint as a follow up. Test abandoned staging files, unreferenced final files, and pending account cleanup. Satisfies **AC-3**, **AC-10**, **AC-11**.
-4. Add MP4 and WebM support after the still image slice works. Implement browser duration and dimension checks, shared video playback, hidden tab pause, reduced motion behavior, and device specific fallback without adding transcoding. Test supported and unsupported codecs and ensure a failed device does not change the account selection. Satisfies **AC-2**, **AC-5**, **AC-6**.
-5. Configure the dedicated private R2 bucket, scoped credentials, exact CORS origins, and Render environment values. Apply the PostgreSQL migration through the existing direct migration connection and verify the feature only after the hosted Auth API gate is cleared. Satisfies **AC-1**, **AC-8**, **AC-11**.
+1. [x] Add one migration for `background_assets` and `background_settings`, owner scoped indexes and foreign keys, a dedicated `background_r2` disk, and the signed upload, completion, read, and delete operations. Extend `SyncController` and `SyncService` with background metadata, the initial reconciliation marker, verified asset registration, and the existing response envelope. Add private ownership, R2 error, cap race, idempotency, and tombstone tests. Satisfies **AC-2**, **AC-3**, **AC-7**, **AC-9**, **AC-10**.
+2. [x] Implement the still image vertical slice in the web client. Add the separate persisted background store with `createPersistOptions()`, a migration handler, and a metadata only partialize rule; add the sync adapter, first account reconciliation, Theme settings section, upload progress service and app shell indicator, text and type cards, temporary page preview, Apply and Cancel, and one shared background layer in `AppShell`. Keep the store free of files and URLs, and test the signed in, signed out, sync, route, contrast, and failure states. Satisfies **AC-1**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**, **AC-9**.
+3. [x] Add the background object cleanup command and account media purge service/job on the existing database queue. Make the job idempotent, batch object deletion within the system tick time limit, retry transient R2 failures, and leave the future account deletion endpoint as a follow up. Test abandoned staging files, unreferenced final files, and pending account cleanup. Satisfies **AC-3**, **AC-10**, **AC-11**.
+4. [x] Add MP4 and WebM support after the still image slice works. Implement browser duration and dimension checks, shared video playback, hidden tab pause, reduced motion behavior, and device specific fallback without adding transcoding. Test supported and unsupported codecs and ensure a failed device does not change the account selection. Satisfies **AC-2**, **AC-5**, **AC-6**, **AC-8**.
+5. [ ] Configure the dedicated private R2 bucket, scoped credentials, exact CORS origins, and Render environment values. Apply the PostgreSQL migration through the existing direct migration connection and verify the feature only after the hosted Auth API gate is cleared. Satisfies **AC-1**, **AC-8**, **AC-11**.
 
 ## Consequences
 

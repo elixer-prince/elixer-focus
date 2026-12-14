@@ -27,6 +27,7 @@ class SyncController extends Controller
         'sleepScheduleSettings', 'sleepActualRecords', 'sleepRecoveryEntries',
         'brainDumpThoughts', 'timerSettings', 'activeTimer', 'completedSessions', 'trackedIntervals',
         'profile', 'musicSongs', 'themeSettings',
+        'backgroundAssets', 'backgroundSettings',
     ];
 
     public function __construct(
@@ -62,6 +63,7 @@ class SyncController extends Controller
             // objects, slashes, and unicode, which a re hash would reject).
             'chunkJson' => ['required_with:chunkIndex', 'string'],
             'chunkSha256' => ['required_with:chunkIndex', 'string', 'size:64'],
+            'backgroundInitialSync' => ['sometimes', 'boolean'],
         ]);
         $validated = $validator->validate();
 
@@ -168,6 +170,8 @@ class SyncController extends Controller
         // Each chunk was verified against its own hash on arrival, so the merged
         // payload is intact. The group key (payloadSha256) is the client computed
         // full payload hash, used only to group chunks, never recomputed here.
+        $merged['backgroundInitialSync'] = $request->boolean('backgroundInitialSync');
+
         return $this->respond($user, $userId, $merged, (int) $validated['lastSyncVersion']);
     }
 
@@ -180,6 +184,7 @@ class SyncController extends Controller
 
         $this->validateActiveTimerPayload($payload);
         $this->validateThemeSettingsPayload($payload);
+        $this->validateBackgroundPayload($payload);
 
         $result = $this->sync->process($user, $payload, $lastSyncVersion);
 
@@ -346,6 +351,62 @@ class SyncController extends Controller
     }
 
     /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function validateBackgroundPayload(array $payload): void
+    {
+        if (array_key_exists('backgroundAssets', $payload)) {
+            $validator = Validator::make(['backgroundAssets' => $payload['backgroundAssets']], [
+                'backgroundAssets' => ['array', 'max:10'],
+                'backgroundAssets.*' => ['required', 'array:id,title,mediaType,contentType,sizeBytes,createdAt,updatedAt'],
+                'backgroundAssets.*.id' => ['required', 'uuid'],
+                'backgroundAssets.*.title' => ['required', 'string', 'min:1', 'max:100'],
+                'backgroundAssets.*.mediaType' => ['required', 'string', 'in:image,video'],
+                'backgroundAssets.*.contentType' => ['required', 'string', 'in:image/jpeg,image/png,image/webp,video/mp4,video/webm'],
+                'backgroundAssets.*.sizeBytes' => ['required', 'integer', 'min:1', 'max:52428800'],
+                'backgroundAssets.*.createdAt' => ['required', 'date'],
+                'backgroundAssets.*.updatedAt' => ['required', 'date'],
+            ]);
+            $validator->after(function ($validator) use ($payload): void {
+                if (! is_array($payload['backgroundAssets'])) {
+                    return;
+                }
+
+                foreach ($payload['backgroundAssets'] as $index => $asset) {
+                    if (! is_array($asset)) {
+                        continue;
+                    }
+
+                    $isImage = in_array($asset['contentType'] ?? null, ['image/jpeg', 'image/png', 'image/webp'], true);
+                    $isVideo = in_array($asset['contentType'] ?? null, ['video/mp4', 'video/webm'], true);
+                    $mediaType = $isImage ? 'image' : ($isVideo ? 'video' : null);
+                    $maxBytes = $isImage ? 10_485_760 : 52_428_800;
+                    if ($mediaType === null || ($asset['mediaType'] ?? null) !== $mediaType || (int) ($asset['sizeBytes'] ?? 0) > $maxBytes) {
+                        $validator->errors()->add("backgroundAssets.$index.contentType", 'The verified media fields are invalid.');
+                    }
+                }
+            });
+            $validator->validate();
+        }
+
+        if (array_key_exists('backgroundSettings', $payload)) {
+            Validator::make(['backgroundSettings' => $payload['backgroundSettings']], [
+                'backgroundSettings' => ['required', 'array', 'max:1'],
+                'backgroundSettings.*' => ['required', 'array:activeBackgroundId,createdAt,updatedAt'],
+                'backgroundSettings.*.activeBackgroundId' => ['present', 'nullable', 'uuid'],
+                'backgroundSettings.*.createdAt' => ['required', 'date'],
+                'backgroundSettings.*.updatedAt' => ['required', 'date'],
+            ])->validate();
+        }
+
+        if (array_key_exists('backgroundInitialSync', $payload) && ! is_bool($payload['backgroundInitialSync'])) {
+            Validator::make(['backgroundInitialSync' => $payload['backgroundInitialSync']], [
+                'backgroundInitialSync' => ['boolean'],
+            ])->validate();
+        }
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function extractPayload(Request $request): array
@@ -367,6 +428,10 @@ class SyncController extends Controller
             if (array_key_exists($key, $decoded)) {
                 $payload[$key] = $decoded[$key];
             }
+        }
+
+        if (array_key_exists('backgroundInitialSync', $decoded)) {
+            $payload['backgroundInitialSync'] = $decoded['backgroundInitialSync'];
         }
 
         return $payload;
