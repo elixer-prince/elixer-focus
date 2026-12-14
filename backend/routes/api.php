@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccountDeletionController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BackgroundAssetController;
 use App\Http\Controllers\Api\SyncController;
@@ -30,18 +31,24 @@ Route::middleware(['auth.request.context', 'auth.api.enabled', 'auth.email.norma
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])
         ->middleware('auth.rate:password-reset');
 
-    Route::middleware(['auth:sanctum', 'abilities:account:read'])->get('/user', [AuthController::class, 'user']);
-    Route::middleware(['auth:sanctum', 'abilities:account:logout'])->post('/logout', [AuthController::class, 'logout']);
+    Route::middleware(['auth:sanctum', 'abilities:account:delete', 'auth.rate:account-deletion'])
+        ->delete('/account', [AccountDeletionController::class, 'destroy']);
 
-    Route::middleware(['auth:sanctum', 'abilities:data:read,data:write'])->post('/sync', [SyncController::class, 'sync']);
+    Route::middleware(['auth:sanctum', 'abilities:account:read', 'auth.account.active'])
+        ->get('/user', [AuthController::class, 'user']);
+    Route::middleware(['auth:sanctum', 'abilities:account:logout', 'auth.account.active'])
+        ->post('/logout', [AuthController::class, 'logout']);
 
-    Route::middleware(['auth:sanctum', 'abilities:data:write'])->group(function (): void {
+    Route::middleware(['auth:sanctum', 'abilities:data:read,data:write', 'auth.account.active'])
+        ->post('/sync', [SyncController::class, 'sync']);
+
+    Route::middleware(['auth:sanctum', 'abilities:data:write', 'auth.account.active'])->group(function (): void {
         Route::post('/background-assets/upload-url', [BackgroundAssetController::class, 'uploadUrl']);
         Route::post('/background-assets/{id}/complete', [BackgroundAssetController::class, 'complete'])->whereUuid('id');
         Route::delete('/background-assets/{id}', [BackgroundAssetController::class, 'destroy'])->whereUuid('id');
     });
 
-    Route::middleware(['auth:sanctum', 'abilities:data:read'])->get(
+    Route::middleware(['auth:sanctum', 'abilities:data:read', 'auth.account.active'])->get(
         '/background-assets/{id}/read-url',
         [BackgroundAssetController::class, 'readUrl'],
     )->whereUuid('id');

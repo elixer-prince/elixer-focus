@@ -32,13 +32,17 @@ class AuthController extends Controller
         ]);
 
         DB::transaction(function () use ($validated, $auditLogger, $emailService): void {
-            $user = User::query()->firstOrCreate(
+            $user = User::query()->where('email', $validated['email'])->lockForUpdate()->firstOrCreate(
                 ['email' => $validated['email']],
                 [
                     'name' => $validated['name'],
                     'password' => $validated['password'],
                 ],
             );
+
+            if ($user->deletion_pending_at !== null) {
+                return;
+            }
 
             $auditLogger->record('registration', 'accepted', $user);
 
@@ -60,11 +64,17 @@ class AuthController extends Controller
         ]);
 
         return DB::transaction(function () use ($validated, $auditLogger): JsonResponse {
-            $user = User::query()->where('email', $validated['email'])->first();
+            $user = User::query()->where('email', $validated['email'])->lockForUpdate()->first();
             $clientLabel = $validated['device_name'];
 
             if (! $user || ! Hash::check($validated['password'], $user->password)) {
                 $auditLogger->record('login', 'failure', null, $clientLabel);
+
+                return $this->error('Invalid credentials.', null, 401);
+            }
+
+            if ($user->deletion_pending_at !== null) {
+                $auditLogger->record('login', 'failure', $user, $clientLabel);
 
                 return $this->error('Invalid credentials.', null, 401);
             }
@@ -78,7 +88,7 @@ class AuthController extends Controller
             $expiresAt = now()->addDays(30);
             $token = $user->createToken(
                 $clientLabel,
-                ['account:read', 'account:logout', 'data:read', 'data:write'],
+                ['account:read', 'account:logout', 'account:delete', 'data:read', 'data:write'],
                 $expiresAt,
             );
             $expiresAt = $token->accessToken->expires_at;
@@ -120,6 +130,14 @@ class AuthController extends Controller
             }
 
             $user = $presented->tokenable;
+            $user = User::query()->whereKey($user->getKey())->lockForUpdate()->first();
+
+            if (! $user instanceof User || $user->deletion_pending_at !== null) {
+                $auditLogger->record('token_refresh', 'failure', $user, 'mobile');
+
+                return $this->error('Invalid refresh token.', null, 401);
+            }
+
             $clientLabel = str_starts_with($presented->name, 'refresh:')
                 ? substr($presented->name, 8)
                 : 'mobile';
@@ -129,7 +147,7 @@ class AuthController extends Controller
 
             $token = $user->createToken(
                 $clientLabel,
-                ['account:read', 'account:logout', 'data:read', 'data:write'],
+                ['account:read', 'account:logout', 'account:delete', 'data:read', 'data:write'],
                 now()->addDays(30),
             );
             $refreshToken = $user->createToken("refresh:{$clientLabel}", ['refresh'], now()->addDays(60));
@@ -187,7 +205,7 @@ class AuthController extends Controller
             $user = User::query()->where('email', $validated['email'])->first();
             $event = $auditLogger->record('verification_email_request', 'accepted', $user);
 
-            if ($user && ! $user->hasVerifiedEmail()) {
+            if ($user && $user->deletion_pending_at === null && ! $user->hasVerifiedEmail()) {
                 $emailService->queueVerification($user, $event);
             }
         });
@@ -205,10 +223,10 @@ class AuthController extends Controller
         ]);
 
         DB::transaction(function () use ($validated, $auditLogger, $emailService): void {
-            $user = User::query()->where('email', $validated['email'])->first();
+            $user = User::query()->where('email', $validated['email'])->lockForUpdate()->first();
             $event = $auditLogger->record('password_reset_request', 'accepted', $user);
 
-            if ($user && $user->hasVerifiedEmail()) {
+            if ($user && $user->deletion_pending_at === null && $user->hasVerifiedEmail()) {
                 $status = Password::broker()->sendResetLink(
                     ['email' => $validated['email']],
                     fn (User $resetUser, string $token) => $emailService->queuePasswordReset($resetUser, $event, $token),
@@ -243,7 +261,18 @@ class AuthController extends Controller
         $validated = $validator->validated();
 
         return DB::transaction(function () use ($validated, $auditLogger, $emailService): JsonResponse {
-            $user = User::query()->where('email', $validated['email'])->first();
+            $user = User::query()->where('email', $validated['email'])->lockForUpdate()->first();
+
+            if ($user?->deletion_pending_at !== null) {
+                $auditLogger->record('password_reset', 'failure', $user);
+
+                return $this->error(
+                    'The password reset token is invalid or expired.',
+                    ['email' => ['The password reset token is invalid or expired.']],
+                    422,
+                );
+            }
+
             $status = Password::broker()->reset($validated, function (User $resetUser, string $password) use ($auditLogger, $emailService): void {
                 $resetUser->forceFill(['password' => $password])->save();
                 $resetUser->tokens()->delete();

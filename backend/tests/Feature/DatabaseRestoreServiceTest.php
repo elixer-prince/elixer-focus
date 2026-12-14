@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Services\AccountDeletionRestoreService;
 use App\Services\DatabaseBackup\BackupFailure;
 use App\Services\DatabaseBackup\BackupObjectStore;
 use App\Services\DatabaseBackup\DatabaseRestoreService;
 use App\Services\DatabaseBackup\SecretStreamArchive;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Mockery;
 use Tests\TestCase;
@@ -16,7 +18,11 @@ class DatabaseRestoreServiceTest extends TestCase
 
     private const MIGRATION = '2026_12_01_000000_create_users_table';
 
+    private const LATEST_MIGRATION = '2026_12_14_164900_add_deletion_pending_at_to_users_table';
+
     private array $temporaryPaths = [];
+
+    private AccountDeletionRestoreService $deletionRestore;
 
     protected function setUp(): void
     {
@@ -175,7 +181,10 @@ class DatabaseRestoreServiceTest extends TestCase
 
     private function service(BackupObjectStore $objects): DatabaseRestoreService
     {
-        return new DatabaseRestoreService(new SecretStreamArchive, $objects);
+        $this->deletionRestore = Mockery::mock(AccountDeletionRestoreService::class);
+        $this->deletionRestore->shouldReceive('applyToRestore')->zeroOrMoreTimes();
+
+        return new DatabaseRestoreService(new SecretStreamArchive, $objects, $this->deletionRestore);
     }
 
     private function objectsFor(
@@ -225,7 +234,7 @@ class DatabaseRestoreServiceTest extends TestCase
         });
         $query = Mockery::mock();
         $query->shouldReceive('orderByDesc')->with('id')->andReturnSelf();
-        $query->shouldReceive('value')->with('migration')->andReturn($migration);
+        $query->shouldReceive('value')->with('migration')->andReturn($migration, self::LATEST_MIGRATION);
         $connection->shouldReceive('table')->with('migrations')->andReturn($query);
         DB::shouldReceive('connection')
             ->with('pgsql_restore')
@@ -238,7 +247,19 @@ class DatabaseRestoreServiceTest extends TestCase
             $schema->shouldReceive('hasTable')
                 ->with(Mockery::type('string'))
                 ->andReturnUsing(fn (string $table): bool => $table !== $missingTable);
+            $schema->shouldReceive('hasColumn')
+                ->with('users', 'deletion_pending_at')
+                ->andReturn(true);
         }
+
+        Artisan::shouldReceive('call')
+            ->with('migrate', [
+                '--database' => 'pgsql_restore',
+                '--force' => true,
+                '--no-interaction' => true,
+            ])
+            ->zeroOrMoreTimes()
+            ->andReturn(0);
     }
 
     private function assertRestoreFailure(DatabaseRestoreService $restore, string $category): void

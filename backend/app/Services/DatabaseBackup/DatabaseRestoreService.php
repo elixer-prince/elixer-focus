@@ -2,6 +2,8 @@
 
 namespace App\Services\DatabaseBackup;
 
+use App\Services\AccountDeletionRestoreService;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
@@ -13,6 +15,7 @@ class DatabaseRestoreService
     public function __construct(
         private readonly SecretStreamArchive $archive,
         private readonly BackupObjectStore $objects,
+        private readonly AccountDeletionRestoreService $deletions,
     ) {}
 
     public function restore(string $backupId): BackupResult
@@ -43,7 +46,10 @@ class DatabaseRestoreService
             $this->assertPgRestoreVersion($target['server_major']);
             $this->validateCustomArchive($plainPath);
             $this->runRestore($target['connection'], $passwordFile, $plainPath);
-            $this->verifyRestoredDatabase($manifest['schema_migration']);
+            $this->verifyArchiveMigration($manifest['schema_migration']);
+            $this->applyPendingMigrations();
+            $this->deletions->applyToRestore();
+            $this->verifyRestoredDatabase();
 
             return new BackupResult($backupId, $manifest['size_bytes']);
         } catch (BackupFailure $failure) {
@@ -205,7 +211,40 @@ class DatabaseRestoreService
         }
     }
 
-    private function verifyRestoredDatabase(string $expectedMigration): void
+    private function verifyArchiveMigration(string $expectedMigration): void
+    {
+        try {
+            $actualMigration = DB::connection('pgsql_restore')
+                ->table('migrations')
+                ->orderByDesc('id')
+                ->value('migration');
+        } catch (Throwable) {
+            throw new BackupFailure('schema_migration', false);
+        }
+
+        if (! is_string($actualMigration) || ! hash_equals($expectedMigration, $actualMigration)) {
+            throw new BackupFailure('schema_migration', false);
+        }
+    }
+
+    private function applyPendingMigrations(): void
+    {
+        try {
+            $exitCode = Artisan::call('migrate', [
+                '--database' => 'pgsql_restore',
+                '--force' => true,
+                '--no-interaction' => true,
+            ]);
+        } catch (Throwable) {
+            throw new BackupFailure('restore_migrations', false);
+        }
+
+        if ($exitCode !== 0) {
+            throw new BackupFailure('restore_migrations', false);
+        }
+    }
+
+    private function verifyRestoredDatabase(): void
     {
         try {
             $connection = DB::connection('pgsql_restore');
@@ -224,20 +263,34 @@ class DatabaseRestoreService
                 'jobs',
                 'job_batches',
                 'failed_jobs',
+                'personal_access_tokens',
+                'auth_audit_events',
+                'background_assets',
+                'background_settings',
             ] as $table) {
                 if (! Schema::connection('pgsql_restore')->hasTable($table)) {
                     throw new BackupFailure('smoke_check', false);
                 }
             }
 
+            if (! Schema::connection('pgsql_restore')->hasColumn('users', 'deletion_pending_at')) {
+                throw new BackupFailure('smoke_check', false);
+            }
+
             $actualMigration = $connection->table('migrations')->orderByDesc('id')->value('migration');
+            $migrationFiles = app('migrator')->getMigrationFiles(database_path('migrations'));
+            $expectedMigration = array_key_last($migrationFiles);
         } catch (BackupFailure $failure) {
             throw $failure;
         } catch (Throwable) {
             throw new BackupFailure('smoke_check', false);
         }
 
-        if (! is_string($actualMigration) || ! hash_equals($expectedMigration, $actualMigration)) {
+        if (
+            ! is_string($actualMigration)
+            || ! is_string($expectedMigration)
+            || ! hash_equals($expectedMigration, $actualMigration)
+        ) {
             throw new BackupFailure('schema_migration', false);
         }
     }

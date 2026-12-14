@@ -16,6 +16,7 @@ Schedule::command('auth:prune-audit-events')->daily()->withoutOverlapping();
 Schedule::command('sync:prune')->daily()->withoutOverlapping();
 Schedule::command('queue:prune-failed --hours=168')->daily()->withoutOverlapping();
 Schedule::command('backgrounds:cleanup')->hourly()->withoutOverlapping(10);
+Schedule::command('account-deletions:reconcile')->hourly()->withoutOverlapping(60);
 
 Schedule::command('backup:database')
     ->everyMinute()

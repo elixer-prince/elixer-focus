@@ -77,8 +77,8 @@ Let an authenticated account owner permanently delete their account and active s
 
 - [x] Design it (spec): `/architect account deletion: define the deletion contract and safeguards`
 - [ ] Build it: `/develop implement account deletion endpoint`
-  - [ ] Add the guarded endpoint, durable intent, and pending account state (AC-1 to AC-5, AC-8, AC-13)
-  - [ ] Complete media and database cleanup, retries, audit, and email (AC-6 to AC-9, AC-12)
+  - [x] Add the guarded endpoint, durable intent, and pending account state (AC-1 to AC-5, AC-8, AC-13)
+  - [x] Complete media and database cleanup, retries, audit, and email (AC-6 to AC-9, AC-12)
   - [ ] Apply deletion records during restore and prune them only when safe (AC-10 to AC-11, AC-13)
 
 code in `backend/`

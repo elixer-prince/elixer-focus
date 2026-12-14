@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\AccountDeletionRetentionService;
 use App\Services\DatabaseBackup\BackupFailure;
 use App\Services\DatabaseBackup\BackupObjectStore;
 use App\Services\DatabaseBackup\DatabaseBackupService;
@@ -95,7 +96,7 @@ class DatabaseBackupServiceTest extends TestCase
             $events[] = 'prune';
         });
 
-        $result = (new DatabaseBackupService(new SecretStreamArchive, $objects))
+        $result = (new DatabaseBackupService(new SecretStreamArchive, $objects, $this->retentionService(prune: true)))
             ->createBackup($backupId, hrtime(true) + 90_000_000_000);
 
         $this->assertSame($backupId, $result->backupId);
@@ -126,7 +127,7 @@ class DatabaseBackupServiceTest extends TestCase
         $objects->shouldNotReceive('prune');
 
         $this->assertBackupFailure(
-            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects))
+            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects, $this->retentionService()))
                 ->createBackup('c2a00000-0000-4000-8000-000000000002', hrtime(true) + 90_000_000_000),
             'archive_validation',
         );
@@ -147,7 +148,7 @@ class DatabaseBackupServiceTest extends TestCase
         $objects->shouldNotReceive('prune');
 
         $this->assertBackupFailure(
-            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects))
+            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects, $this->retentionService()))
                 ->createBackup($backupId, hrtime(true) + 90_000_000_000),
             'checksum',
         );
@@ -165,7 +166,7 @@ class DatabaseBackupServiceTest extends TestCase
         $objects->shouldNotReceive('publishManifest');
 
         $this->assertBackupFailure(
-            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects))
+            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects, $this->retentionService()))
                 ->createBackup('c2a00000-0000-4000-8000-000000000004', hrtime(true) + 90_000_000_000),
             'database_changed',
         );
@@ -181,7 +182,7 @@ class DatabaseBackupServiceTest extends TestCase
         $objects->shouldNotReceive('publishManifest');
 
         $this->assertBackupFailure(
-            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects))
+            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects, $this->retentionService()))
                 ->createBackup('c2a00000-0000-4000-8000-000000000005', hrtime(true) + 90_000_000_000),
             'client_version',
         );
@@ -199,6 +200,19 @@ class DatabaseBackupServiceTest extends TestCase
         $query->shouldReceive('value')->with('migration')->times($calls)->andReturn(...$migrations);
         $connection->shouldReceive('table')->with('migrations')->times($calls)->andReturn($query);
         DB::shouldReceive('connection')->with('pgsql_backup')->times($calls)->andReturn($connection);
+    }
+
+    private function retentionService(bool $prune = false): AccountDeletionRetentionService
+    {
+        $retention = Mockery::mock(AccountDeletionRetentionService::class);
+
+        if ($prune) {
+            $retention->shouldReceive('prune')->once()->andReturn(0);
+        } else {
+            $retention->shouldNotReceive('prune');
+        }
+
+        return $retention;
     }
 
     private function assertBackupFailure(callable $operation, string $category): void

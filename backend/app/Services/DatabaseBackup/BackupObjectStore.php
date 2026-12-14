@@ -232,19 +232,7 @@ class BackupObjectStore
     public function prune(): void
     {
         $disk = $this->disk();
-        $verified = [];
-
-        foreach ($this->manifests() as $manifest) {
-            if ($this->archiveMatchesManifest($manifest, $disk)) {
-                $verified[] = $manifest;
-            }
-        }
-
-        usort(
-            $verified,
-            fn (array $left, array $right): int => CarbonImmutable::parse($right['completed_at'])->utc()->getTimestamp()
-                <=> CarbonImmutable::parse($left['completed_at'])->utc()->getTimestamp(),
-        );
+        $verified = $this->verifiedManifests();
 
         $newestBackupId = $verified[0]['backup_id'] ?? null;
         $retentionCutoff = CarbonImmutable::now('UTC')->subDays(config('backup.retention_days'));
@@ -272,6 +260,26 @@ class BackupObjectStore
         }
 
         $this->pruneOrphanArchives($disk, CarbonImmutable::now('UTC')->subHours(config('backup.orphan_grace_hours')));
+    }
+
+    public function verifiedManifests(): array
+    {
+        $disk = $this->disk();
+        $verified = [];
+
+        foreach ($this->manifests() as $manifest) {
+            if ($this->archiveMatchesManifest($manifest, $disk)) {
+                $verified[] = $manifest;
+            }
+        }
+
+        usort(
+            $verified,
+            fn (array $left, array $right): int => CarbonImmutable::parse($right['completed_at'])->utc()->getTimestamp()
+                <=> CarbonImmutable::parse($left['completed_at'])->utc()->getTimestamp(),
+        );
+
+        return $verified;
     }
 
     private function isValidManifest(array $manifest, string $backupId): bool

@@ -289,6 +289,16 @@ class BackgroundAssetService
 
     public function purgeAccountMedia(int $userId): void
     {
+        $this->purgeAccountObjects($userId);
+
+        DB::transaction(function () use ($userId): void {
+            DB::table('background_settings')->where('user_id', $userId)->delete();
+            DB::table('background_assets')->where('user_id', $userId)->delete();
+        });
+    }
+
+    public function purgeAccountObjects(int $userId): void
+    {
         $keys = [];
         $prefixes = [$this->objects->pendingPrefix($userId), $this->objects->assetsPrefix($userId)];
         foreach ($prefixes as $prefix) {
@@ -307,11 +317,6 @@ class BackgroundAssetService
                 throw new BackgroundStorageException('Background storage is temporarily unavailable.');
             }
         }
-
-        DB::transaction(function () use ($userId): void {
-            DB::table('background_settings')->where('user_id', $userId)->delete();
-            DB::table('background_assets')->where('user_id', $userId)->delete();
-        });
     }
 
     private function completedResponse(array $asset, int $userId, string $assetId): array
