@@ -28,6 +28,7 @@ Syncs signed in user data across devices through one `POST /api/sync` endpoint. 
 - `applyMergedState` sets `coordinator.applying` so store subscriptions do not re-enqueue while applying.
 - `FeatureAdapter.apply` may be asynchronous. Await every apply before advancing `lastSyncVersion`; active timer restores go through the timer coordinator and must not requeue remote state.
 - Register a new synced feature by adding an adapter in `sync-registry.ts`, a matching entry in the backend `SyncService` FEATURES map, and contract fixture coverage.
+- Background sync carries verified asset metadata under `backgroundAssets` and the `backgroundSettings` singleton. Do not send R2 keys, signed URLs, or file bytes; the backgrounds feature owns first collection reconciliation and transient upload state.
 
 ## Gotchas
 

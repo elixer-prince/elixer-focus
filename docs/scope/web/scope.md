@@ -407,10 +407,10 @@ Let users add and use their own still or live backgrounds across app pages, alon
   - [x] Build the Theme settings collection, global upload progress, preview, apply, and still image layer (AC-1, AC-3, AC-4, AC-5, AC-6, AC-7)
   - [x] Add video playback, motion handling, and device fallback (AC-2, AC-6, AC-8)
   - [ ] Add object cleanup, account purge service, and production storage configuration (AC-10, AC-11)
-- [ ] Verify it: `/check verify custom page backgrounds`
-- [ ] Test it: `/test custom page backgrounds`
+- [x] Verify it: `/check verify custom page backgrounds`
+- [x] Test it: `/test custom page backgrounds`
 - [ ] Review it (fresh model): `/check review custom page backgrounds`
-- [ ] Document it: `/document custom page backgrounds`
+- [x] Document it: `/document custom page backgrounds`
 
 code in `web/src/features/backgrounds/`, `web/src/features/settings/theme/`, `web/src/app/`, `web/src/features/sync/`, and `backend/app/Services/Backgrounds/`, `backend/app/Http/Controllers/Api/BackgroundAssetController.php`, and `backend/database/migrations/`
 
