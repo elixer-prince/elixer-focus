@@ -6,16 +6,16 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 
 ## Key files
 
-| File                              | Owns                                                                                                            |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `services/timer-coordinator.ts`   | Command router: Web Lock ownership plus BroadcastChannel, state recovery, and reflection resolution             |
-| `stores/countdown-store.ts`       | Volatile runtime timer state, persisted partially                                                               |
-| `stores/session-store.ts`         | Shared timer settings and the web only idle reminder delay                                                      |
-| `stores/session-history-store.ts` | Completed sessions, idle intervals, pending reflection, and separate idle reminder progress                     |
-| `hooks/`                          | Timer lifecycle: interval, start, pause, reset, skip, alerts, notifications, tab throttle prevention, auto sync |
-| `hooks/useIdleReminder.ts`        | Visible awake time reports and the single targeted in app reminder toast                                        |
-| `components/`                     | Timer display, focus ring, session switcher, button controls, notification status, timer modal                  |
-| `utils/`                          | Time calculations, checks, and tracked interval helpers                                                         |
+| File                              | Owns                                                                                                |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `services/timer-coordinator.ts`   | Command router: Web Lock ownership plus BroadcastChannel, state recovery, and reflection resolution |
+| `stores/countdown-store.ts`       | Volatile runtime timer state, persisted partially                                                   |
+| `stores/session-store.ts`         | Shared timer settings and the web only idle reminder delay                                          |
+| `stores/session-history-store.ts` | Completed sessions, idle intervals, pending reflection, and separate idle reminder progress         |
+| `hooks/`                          | Timer lifecycle: interval, start, pause, reset, skip, alerts, notifications, auto sync              |
+| `hooks/useIdleReminder.ts`        | Visible awake time reports and the single targeted in app reminder toast                            |
+| `components/`                     | Timer display, focus ring, session switcher, button controls, notification status, timer modal      |
+| `utils/`                          | Time calculations, checks, and tracked interval helpers                                             |
 
 ## Conventions
 
@@ -39,7 +39,7 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 
 ## Gotchas
 
-- `usePreventTabThrottling` plays a nearly silent oscillator only while the timer is running, unpaused, and has time remaining. It stops at zero even when overrun tracking leaves `timerRunning` true, so the browser does not throttle `setInterval` during the countdown.
+- Do not use a Web Audio oscillator to prevent background throttling. Browser policies can throttle or suspend the page regardless of an audio graph, and the previous oscillator caused audible noise without proving reliable wakefulness. The timer recovers from its saved end time when active again, but exact background alerts are not guaranteed.
 - `useNotification` sends an OS notification when a session ends. Permission is requested on start, and the `tag` deduplicates notifications.
 - The focus ring pulses through the `focus-ring-pulse` CSS class on the `.focus-ring-glow` wrapper `div` in `FocusRing/Index.tsx`. When pulsing, omit the inline `filter` style so the CSS animation is not blocked. In Stopwatch mode the ring is always lit with a static `0.4rem` glow (the pulse peak) and pulses only while `status === "running"`; countdown modes keep the faint `0.25rem` glow whenever they are not pulsing. Only the colored ring elements sit inside the glow wrapper; the dim track renders in a separate unfiltered svg. Keep the glow on the HTML wrapper: Safari does not paint CSS `filter` on the inner `<circle>` elements, and on the outer `<svg>` the drop shadow follows the square viewport box.
 - Rotate `EndDot` around the SVG view box center with `transformBox: "view-box"` and `transformOrigin: "center"`; keep the explicit one second linear transform transition so the dot follows the arc on reset and timer restoration.
