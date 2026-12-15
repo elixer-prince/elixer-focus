@@ -140,7 +140,7 @@ class BackgroundObjectStore
             $this->client()->copyObject([
                 'Bucket' => $this->bucket(),
                 'Key' => $this->finalKey($userId, $assetId),
-                'CopySource' => $this->bucket().'/'.$this->pendingKey($userId, $assetId, $attemptId),
+                'CopySource' => '/'.$this->bucket().'/'.$this->pendingKey($userId, $assetId, $attemptId),
                 'MetadataDirective' => 'REPLACE',
                 'ContentType' => $contentType,
                 'CacheControl' => 'private, no-store',
