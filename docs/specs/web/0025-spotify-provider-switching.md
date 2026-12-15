@@ -1,7 +1,7 @@
 # 0025. Spotify provider switching
 
 **Date**: 2026-12-15
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

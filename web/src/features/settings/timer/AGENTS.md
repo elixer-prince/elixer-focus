@@ -25,7 +25,7 @@ Settings page for the countdown timer. Seven cards (Mode, Focus, Short Break, Lo
 - Saving writes the three durations to the session store (persist middleware handles localStorage) and routes the focus session count, timer mode, and adaptive break ratio through `dispatchTimerCommand()` (`set-session-count-limit`, `set-timer-mode`, `set-adaptive-break-ratio`) so the active coordinator applies them and broadcasts to other tabs.
 - The session overrun toggle also goes through `dispatchTimerCommand({ type: "set-overrun-attribution" })`, never a direct store write.
 - Validation: focus and short break minimum 1 minute, long break minimum 5 minutes, focus session count a whole number from 1 to 8, adaptive break ratio a number from 0.25 to 0.3333 checked with `isValidAdaptiveBreakRatio` from `@elixer-focus/shared/timer`.
-- The idle reminder delay defaults to 15 minutes and accepts whole values from 5 to 60 in 5 minute steps. Save validates it and dispatches `set-idle-reminder-delay` through the timer coordinator so tabs stay in sync. The delay remains web local and the reminder does not use desktop notifications.
+- The idle reminder delay defaults to 15 minutes and accepts whole values from 5 to 60 in 5 minute steps. Save validates it and dispatches `set-idle-reminder-delay` through the timer coordinator so tabs stay in sync. Reminder progress and reason records stay web local. A due prompt remains until a reason is saved, Focus starts, or it is dismissed; if hidden, it makes at most one generic notification attempt using permission requested through Start Focus. No notification is sent after all app tabs close.
 
 ## Gotchas
 

@@ -20,7 +20,7 @@ Floating YouTube based music player for the focus timer. It plays a list of reco
 
 - Default songs live in `data/default-songs.ts`. The store merge appends any missing defaults on restore, so adding a default extends existing users playlists instead of replacing them.
 - Only custom songs (`isCustom`) can be removed. `setChosenSongId` throws when the id is not in the song list.
-- The store persists under `music-player-storage` at version 10. `partialize` drops `musicPaused` and `showVolumeSlider` so playback always starts paused and the slider starts closed.
+- The store persists under `music-player-storage` at version 11. `partialize` drops `musicPaused` and `showVolumeSlider` so playback always starts paused and the slider starts closed.
 - Custom songs are added from a YouTube URL. `getVideoId` extracts the `v=` id and duplicates are ignored.
 - The single player instance can move between floating and sidebar placement. The sidebar card stays hidden while collapsed and appears near the end of the opening transition, without pausing playback.
 - Keep the full current track title available on hover when the visible label is truncated.

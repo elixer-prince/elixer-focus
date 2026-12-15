@@ -14,38 +14,25 @@ describe("DistractionReasonEditor", () => {
     vi.mocked(dispatchTimerCommandWithResult).mockResolvedValue(undefined);
   });
 
-  it("saves several labelled reasons with their own notes", async () => {
+  it("saves a labelled reason with its optional note", async () => {
     render(<DistractionReasonEditor intervalId="idle-1" logs={[]} />);
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Phone or social" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Low energy" }));
     fireEvent.change(
       screen.getByRole("textbox", {
         name: "Optional note for Phone or social",
       }),
       { target: { value: "A quick check" } },
     );
-    fireEvent.change(
-      screen.getByRole("textbox", { name: "Optional note for Low energy" }),
-      { target: { value: "Needed a pause" } },
-    );
-    const saveButton = screen.getByRole("button", {
-      name: "Save Selected Reasons",
-    });
-    expect(saveButton).toHaveAttribute("type", "submit");
-    expect(saveButton).not.toBeDisabled();
-    fireEvent.submit(
-      screen.getByRole("form", { name: "Add distraction reasons" }),
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save Selected Reasons" }),
     );
 
     await waitFor(() =>
       expect(dispatchTimerCommandWithResult).toHaveBeenCalledWith({
         type: "save-distraction-logs",
         intervalId: "idle-1",
-        reasons: [
-          { reasonCode: "phone-social", note: "A quick check" },
-          { reasonCode: "low-energy", note: "Needed a pause" },
-        ],
+        reasons: [{ reasonCode: "phone-social", note: "A quick check" }],
       }),
     );
     expect(

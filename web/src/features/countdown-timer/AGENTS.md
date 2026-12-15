@@ -13,8 +13,8 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 | `stores/session-store.ts`         | Shared timer settings and the web only idle reminder delay                                          |
 | `stores/session-history-store.ts` | Completed sessions, idle intervals, pending reflection, and separate idle reminder progress         |
 | `hooks/`                          | Timer lifecycle: interval, start, pause, reset, skip, alerts, notifications, auto sync              |
-| `hooks/useIdleReminder.ts`        | Visible awake time reports and the single targeted in app reminder toast                            |
-| `components/`                     | Timer display, focus ring, session switcher, button controls, notification status, timer modal      |
+| `hooks/useIdleReminder.ts`        | Awake time reports, one hidden notification attempt, and the live idle tab title                    |
+| `components/`                     | Timer display, focus ring, session switcher, idle prompt, reason editor, notification status, modal |
 | `utils/`                          | Time calculations, checks, and tracked interval helpers                                             |
 
 ## Conventions
@@ -30,7 +30,7 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 - Persist `activeTimerSnapshot` as coordinator recovery state across reloads; the coordinator applies it during startup.
 - Completed sessions and idle or overrun time are tracked in `session-history-store.ts`. The reflection modal opens from `lastCompletedSession` and resolves through the coordinator.
 - Range totals merge overlapping clipped idle spans and overrun spans by session type before summing, so overlapping records do not inflate reported durations.
-- Idle reminders are web only and coordinated through the timer coordinator. The persisted delay defaults to 15 minutes and is set through `set-idle-reminder-delay`; `idleReminderProgress` is keyed by the open idle interval and stores accumulated awake time and whether it has triggered. `useIdleReminder` reports only visible time, and `utils/idle-reminder.ts` excludes planned sleep while counting normally when no valid sleep plan exists. Keep reminder progress separate from raw `TrackedInterval` records and account sync, and do not request desktop notification permission.
+- Idle reminders are web only and coordinated through the timer coordinator. The persisted delay defaults to 15 minutes and is set through `set-idle-reminder-delay`; `idleReminderProgress` is keyed by the open idle interval and tracks awake time, due state, acknowledgement, and notification attempts. `useIdleReminder` accounts for visible and hidden time; `utils/idle-reminder.ts` excludes planned sleep using the interval's start date and counts elapsed time when no valid plan exists. The persistent prompt remains until a reason is saved, Focus starts, or it is dismissed. A due reminder makes at most one generic notification attempt while hidden, permission is requested only through Start Focus, and no notification is sent after all app tabs close. Keep reminder progress separate from raw `TrackedInterval` records and account sync.
 - Distraction reason logs are separate from `TrackedInterval` records, link to one idle interval, and allow each reason code only once per interval. Route log and reminder writes through the timer coordinator, and keep both collections local and out of account sync.
 - `CountdownEndTime` uses the active snapshot's `endsAt` while running. While paused, it estimates the end from `pausedRemainingSeconds` and current time, refreshing each minute. It follows the saved time format and includes the date when the end is on another local day.
 - In adaptive mode the Short Break reads "Derived Break" in user facing text (timer header, session switcher, end modal, notification, reflection modal) via `getSessionTypeLabel()` in `utils/session-label.ts`. The stored session type stays "Short Break" in history, sync, journal stats, and settings.
@@ -49,6 +49,6 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 
 - [0005](../../../../docs/specs/web/0005-idle-session-overrun/index.md): idle and session overrun tracking.
 - [0006](../../../../docs/specs/web/0006-focus-sessions-before-long-break.md): focus sessions before a long break.
-- [0024](../../../../docs/specs/web/0024-idle-distraction-tracking.md): idle distraction tracking.
+- [0024](../../../../docs/specs/web/0024-idle-distraction-tracking/index.md): idle distraction tracking.
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

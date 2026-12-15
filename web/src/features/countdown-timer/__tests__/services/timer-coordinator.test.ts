@@ -1838,9 +1838,8 @@ describe("timer coordinator", () => {
     await waitFor(() =>
       expect(channel.messages.at(-1)).toMatchObject({ type: "command" }),
     );
-    const successRequestId = (
-      channel.messages.at(-1) as { requestId: string }
-    ).requestId;
+    const successRequestId = (channel.messages.at(-1) as { requestId: string })
+      .requestId;
     channel.onmessage?.({
       data: { type: "command-result", requestId: successRequestId },
     } as MessageEvent);
@@ -1854,9 +1853,8 @@ describe("timer coordinator", () => {
     await waitFor(() =>
       expect(channel.messages.at(-1)).toMatchObject({ type: "command" }),
     );
-    const failureRequestId = (
-      channel.messages.at(-1) as { requestId: string }
-    ).requestId;
+    const failureRequestId = (channel.messages.at(-1) as { requestId: string })
+      .requestId;
     channel.onmessage?.({
       data: {
         type: "command-result",

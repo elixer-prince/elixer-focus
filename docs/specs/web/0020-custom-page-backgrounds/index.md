@@ -1,11 +1,11 @@
 # 0020. Custom page backgrounds
 
 **Date**: 2026-12-13
-**Status**: Accepted
+**Status**: In Progress
 
 ## Summary
 
-Signed in web users can keep a private collection of image and video backgrounds and use one choice across the app. Files live in a dedicated Cloudflare R2 bucket (cloud file storage), while titles and the active choice use existing account sync (the service that shares data across signed in browsers). A fixed translucent surface style keeps the existing color theme intact and preserves readable content.
+Signed in web users can keep a private collection of image and video backgrounds and use one choice across the app. Files live in a dedicated Cloudflare R2 bucket (cloud file storage), while titles and the active choice use existing account sync (the service that shares data across signed in browsers). A fixed translucent surface style keeps the existing color theme intact and preserves readable content. This spec spans web scope feature 62 and backend scope feature 5, so it stays `In Progress` while either is unfinished and becomes `Accepted` only when both are done.
 
 ## Requirements
 
@@ -148,7 +148,7 @@ Build approach: Skateboard. Deliver one usable still image path across storage, 
 2. [x] Implement the still image vertical slice in the web client. Add the separate persisted background store with `createPersistOptions()`, a migration handler, and a metadata only partialize rule; add the sync adapter, first account reconciliation, Theme settings section, upload progress service and app shell indicator, text and type cards, temporary page preview, Apply and Cancel, and one shared background layer in `AppShell`. Keep the store free of files and URLs, and test the signed in, signed out, sync, route, contrast, and failure states. Satisfies **AC-1**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**, **AC-9**.
 3. [x] Add the background object cleanup command and account media purge service/job on the existing database queue. Make the job idempotent, batch object deletion within the system tick time limit, retry transient R2 failures, and leave the future account deletion endpoint as a follow up. Test abandoned staging files, unreferenced final files, and pending account cleanup. Satisfies **AC-3**, **AC-10**, **AC-11**.
 4. [x] Add MP4 and WebM support after the still image slice works. Implement browser duration and dimension checks, shared video playback, hidden tab pause, reduced motion behavior, and device specific fallback without adding transcoding. Test supported and unsupported codecs and ensure a failed device does not change the account selection. Satisfies **AC-2**, **AC-5**, **AC-6**, **AC-8**.
-5. [x] Configure the dedicated private R2 bucket, scoped credentials, exact CORS origins, and Render environment values. Apply the PostgreSQL migration through the existing direct migration connection and verify the feature only after the hosted Auth API gate is cleared. Satisfies **AC-1**, **AC-8**, **AC-11**.
+5. [ ] Configure the dedicated private R2 bucket, scoped credentials, exact CORS origins, and Render environment values. Apply the PostgreSQL migration through the existing direct migration connection and verify the feature only after the hosted Auth API gate is cleared. Satisfies **AC-1**, **AC-8**, **AC-11**.
 
 ## Consequences
 

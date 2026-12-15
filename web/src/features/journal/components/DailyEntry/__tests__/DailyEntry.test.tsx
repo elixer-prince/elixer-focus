@@ -15,6 +15,15 @@ const mocks = vi.hoisted(() => ({
     createdAt: number;
     updatedAt: number;
   }>,
+  distractionLogs: [] as Array<{
+    id: string;
+    intervalId: string;
+    reasonCode: string;
+    note: string | null;
+    userId: string | null;
+    createdAt: number;
+    updatedAt: number;
+  }>,
   saveEntry: vi.fn(),
 }));
 
@@ -48,6 +57,7 @@ vi.mock("@/features/countdown-timer/stores/session-history-store", () => ({
   getTotalFocusTime: vi.fn(() => 0),
   useSessions: vi.fn(() => []),
   useTrackedIntervals: vi.fn(() => mocks.trackedIntervals),
+  useDistractionLogs: vi.fn(() => mocks.distractionLogs),
   useGetTotalFocusTime: vi.fn(() => 0),
   getSessionCountsByType: vi.fn(() => ({
     Focus: 0,
@@ -126,6 +136,7 @@ afterEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
   mocks.trackedIntervals = [];
+  mocks.distractionLogs = [];
 });
 
 describe("DailyEntry component", () => {
@@ -177,6 +188,45 @@ describe("DailyEntry component", () => {
     expect(
       screen.queryByText("No sessions completed today yet."),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows idle interval reasons and their associated daily summary", () => {
+    const start = new Date(2026, 0, 15, 10).getTime();
+    mocks.trackedIntervals = [
+      {
+        id: "idle-with-reason",
+        kind: "idle",
+        startedAt: start,
+        endedAt: start + 60_000,
+        sessionId: null,
+        userId: null,
+        createdAt: start,
+        updatedAt: start + 60_000,
+      },
+    ];
+    mocks.distractionLogs = [
+      {
+        id: "reason-1",
+        intervalId: "idle-with-reason",
+        reasonCode: "phone-social",
+        note: "Private note",
+        userId: null,
+        createdAt: start,
+        updatedAt: start,
+      },
+    ];
+
+    render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    expect(
+      screen.getByText("Phone or social", { selector: "span.badge-primary" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Associated Time by Reason")).toBeInTheDocument();
+    expect(screen.getByText("Add or Edit Reasons (1)")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Add or Edit Reasons (1)"));
+    expect(screen.getByRole("textbox", { name: "Optional note" })).toHaveValue(
+      "Private note",
+    );
   });
 
   it("shows placeholder text in view mode when entry is empty", () => {

@@ -38,6 +38,6 @@ Daily writing space: a Markdown entry per day, session stats, a focus time chart
 ## Related specs
 
 - [0003](../../../../docs/specs/web/0003-journal.md): journal.
-- [0024](../../../../docs/specs/web/0024-idle-distraction-tracking.md): idle interval reason capture and daily summaries.
+- [0024](../../../../docs/specs/web/0024-idle-distraction-tracking/index.md): idle interval reason capture and daily summaries.
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
