@@ -48,16 +48,19 @@ const Sidebar = () => {
       className="default-sidebar group/sidebar border-r-base-content/50 bg-base-100/80 fixed top-(--shell-viewport-edge-inset) bottom-(--shell-viewport-edge-inset) left-(--shell-viewport-edge-inset) hidden w-(--default-sidebar-width) flex-col border-r px-(--sidebar-inset-inline) pt-(--sidebar-inset-block-start) pb-(--sidebar-inset-block-end) backdrop-blur-md transition-[width] duration-500 select-none md:flex"
       data-collapsed={isCollapsed ? "true" : "false"}
     >
-      <div className="mb-(--sidebar-brand-link-gap) flex items-center justify-between group-data-[collapsed=true]/sidebar:justify-center">
-        {!isCollapsed && (
+      <div className="mb-(--sidebar-brand-link-gap) flex items-center justify-between">
+        <div
+          className="max-w-full min-w-0 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-500 group-data-[collapsed=true]/sidebar:pointer-events-none group-data-[collapsed=true]/sidebar:max-w-0 group-data-[collapsed=true]/sidebar:opacity-0"
+          inert={isCollapsed}
+        >
           <NavLogo className="min-w-0 overflow-hidden whitespace-nowrap" />
-        )}
+        </div>
         <button
           type="button"
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!isCollapsed}
           aria-controls="default-sidebar-links"
-          className="text-base-content hover:bg-base-content/10 grid size-(--sidebar-toggle-target-size) shrink-0 cursor-pointer place-items-center rounded-(--radius-field) bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+          className="text-base-content grid size-(--sidebar-toggle-target-size) shrink-0 cursor-pointer place-items-center rounded-(--radius-field) bg-transparent group-data-[collapsed=true]/sidebar:translate-x-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
           onClick={handleToggle}
         >
           <svg

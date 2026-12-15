@@ -14,7 +14,9 @@ const SidebarLink = ({
   return (
     <NavLink
       className={({ isActive }) => {
-        const layoutClasses = className ?? "gap-1 p-2";
+        const layoutClasses =
+          className ??
+          "gap-(--sidebar-link-icon-gap) px-(--sidebar-link-padding-inline) py-(--sidebar-link-padding-block)";
         const classes = `flex items-center rounded-md transition-colors duration-500 ${layoutClasses}`;
 
         return `${classes} ${

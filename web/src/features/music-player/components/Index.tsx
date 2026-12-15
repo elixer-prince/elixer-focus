@@ -45,7 +45,10 @@ const MusicPlayer = ({ placement = "floating", theme }: MusicPlayerProps) => {
 
       <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-(--music-player-compact-control-gap)">
         <div role="group" aria-label="Current track" className="min-w-0">
-          <p className="truncate text-sm font-semibold">
+          <p
+            className="truncate text-sm font-semibold"
+            title={chosenSong?.title ?? "Music"}
+          >
             {chosenSong?.title ?? "Music"}
           </p>
           <p className="text-base-content/60 text-xs">
@@ -60,7 +63,9 @@ const MusicPlayer = ({ placement = "floating", theme }: MusicPlayerProps) => {
         <div>{musicPaused ? <PlayButton /> : <PauseButton />}</div>
 
         <div>
-          <MusicSwitcher />
+          <MusicSwitcher
+            alignment={placement === "sidebar" ? "start" : "end"}
+          />
         </div>
       </div>
     </article>

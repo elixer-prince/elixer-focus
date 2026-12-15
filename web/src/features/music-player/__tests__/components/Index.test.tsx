@@ -125,6 +125,15 @@ describe("Music Player", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows the full song title on hover", () => {
+    render(<MusicPlayerMock />);
+
+    const currentTrack = screen.getByRole("group", { name: "Current track" });
+    expect(
+      within(currentTrack).getByText("Calming White Noise"),
+    ).toHaveAttribute("title", "Calming White Noise");
+  });
+
   it("keeps the track flexible ahead of the player controls", () => {
     render(<MusicPlayerMock />);
 
@@ -169,6 +178,28 @@ describe("Music Player", () => {
     expect(
       screen.getByRole("radio", { name: "Switch to 'Calming White Noise'" }),
     ).toBeInTheDocument();
+  });
+
+  it("opens sidebar music options toward the center of the screen", () => {
+    render(<MusicPlayerMock placement="sidebar" />);
+
+    const switcher = screen.getByRole("button", {
+      name: "Music options",
+    }).parentElement;
+
+    expect(switcher).toHaveClass("dropdown-start");
+    expect(switcher).not.toHaveClass("dropdown-end");
+  });
+
+  it("keeps floating music options aligned to the right", () => {
+    render(<MusicPlayerMock />);
+
+    const switcher = screen.getByRole("button", {
+      name: "Music options",
+    }).parentElement;
+
+    expect(switcher).toHaveClass("dropdown-end");
+    expect(switcher).not.toHaveClass("dropdown-start");
   });
 
   it("opens the volume slider in a popover", async () => {

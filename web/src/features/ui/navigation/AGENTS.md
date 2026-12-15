@@ -22,6 +22,8 @@ App navigation: the top navbar, the mobile drawer, and the default and settings 
 - Personal pages use the canonical `/my/` paths (`/my/journal`, `/my/brain-dump`, `/my/calendar`, `/my/profile`). Task management is a shared drawer on `/` and `/my/calendar`; legacy `/my/tasks` and `/tasks` paths redirect to `/` with the drawer open.
 - The desktop sidebar, navbar, and main content share the transient width from `SidebarLayoutProvider`. Keep the docked player hidden during collapse and leave mobile navigation unchanged.
 - Keep the desktop main sidebar on a translucent `bg-base-100/80 backdrop-blur-md` surface so custom page backgrounds stay softened behind navigation while text and control contrast stays clear.
+- Keep the desktop settings sidebar link spacing, icon sizing, and vertical stack gap aligned with the default sidebar through the shared sidebar layout tokens.
+- Keep the brand row left anchored while the main sidebar collapses, so the logo fades out in place without shifting the toggle.
 - Use the same 500ms transition duration for the sidebar width, navbar left edge, and main content margin.
 - The navbar shows `AuthAccountAction` when a user is signed in and `LoginLink` otherwise.
 
