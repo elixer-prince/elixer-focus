@@ -6,6 +6,7 @@ use App\Services\Backgrounds\BackgroundObjectStore;
 use App\Services\Backgrounds\BackgroundStorageException;
 use Aws\Command;
 use Aws\Exception\AwsException;
+use Aws\Result;
 use Aws\S3\S3ClientInterface;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Log;
@@ -15,6 +16,29 @@ use Tests\TestCase;
 
 class BackgroundObjectStoreTest extends TestCase
 {
+    public function test_copy_request_uses_r2_copy_source_format(): void
+    {
+        config(['filesystems.disks.background_r2.bucket' => 'background-bucket']);
+
+        $client = Mockery::mock(S3ClientInterface::class);
+        $client->shouldReceive('copyObject')
+            ->once()
+            ->with([
+                'Bucket' => 'background-bucket',
+                'Key' => 'assets/7/asset-id',
+                'CopySource' => '/background-bucket/pending/7/asset-id/attempt-id',
+                'MetadataDirective' => 'REPLACE',
+                'ContentType' => 'image/png',
+                'CacheControl' => 'private, no-store',
+            ])
+            ->andReturn(new Result([]));
+
+        $objects = new BackgroundObjectStore;
+        (new ReflectionProperty(BackgroundObjectStore::class, 'client'))->setValue($objects, $client);
+
+        $objects->copyToFinal(7, 'asset-id', 'attempt-id', 'image/png');
+    }
+
     public function test_copy_failure_logs_provider_error_details_without_the_exception_message(): void
     {
         config(['filesystems.disks.background_r2.bucket' => 'background-bucket']);
