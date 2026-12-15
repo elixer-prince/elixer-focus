@@ -6,10 +6,23 @@ import {
   within,
   waitFor,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
+import {
+  StrictMode,
+  useMemo,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { addDays, addMonths } from "date-fns";
 // @ts-expect-error Node types are not included in the web project.
 import { readFileSync } from "node:fs";
+import type FullCalendar from "@fullcalendar/react";
+import {
+  createMemoryRouter,
+  Link,
+  Outlet,
+  RouterProvider,
+  ScrollRestoration,
+} from "react-router";
 import type { Task } from "@/features/tasks/types/task";
 import {
   formatLocalDate,
@@ -28,6 +41,15 @@ import {
 } from "@/stores";
 
 const mockOpenTaskDrawer = vi.hoisted(() => vi.fn());
+const mockNowIndicatorTop = vi.hoisted(() => ({ value: 1200 }));
+
+const flushAnimationFrames = (animationFrames: FrameRequestCallback[]) => {
+  let framesRun = 0;
+  while (animationFrames.length > 0 && framesRun < 10) {
+    animationFrames.splice(0).forEach((callback) => callback(0));
+    framesRun += 1;
+  }
+};
 
 vi.mock("@/features/tasks/context/useOpenTaskDrawer", () => ({
   default: () => mockOpenTaskDrawer,
@@ -53,8 +75,12 @@ type CalendarMockEventApi = {
   extendedProps: { kind?: string };
 };
 
-vi.mock("@fullcalendar/react", () => ({
-  default: ({
+type NowIndicatorLineMountInfo = Parameters<
+  NonNullable<ComponentProps<typeof FullCalendar>["nowIndicatorLineDidMount"]>
+>[0];
+
+vi.mock("@fullcalendar/react", () => {
+  const CalendarMock = ({
     events = [],
     eventClick,
     eventAllow,
@@ -68,6 +94,9 @@ vi.mock("@fullcalendar/react", () => ({
     nowIndicator,
     editable,
     snapDuration,
+    scrollTime,
+    height,
+    nowIndicatorLineDidMount,
   }: {
     events?: CalendarMockEvent[];
     eventClick?: (info: {
@@ -96,23 +125,32 @@ vi.mock("@fullcalendar/react", () => ({
     nowIndicator?: boolean;
     editable?: boolean;
     snapDuration?: string;
+    scrollTime?: string;
+    height?: string | number;
+    nowIndicatorLineDidMount?: ComponentProps<
+      typeof FullCalendar
+    >["nowIndicatorLineDidMount"];
   }) => {
-    const date = parseLocalDate(initialDate);
-    const viewStart =
-      initialView === "dayGridMonth"
+    const viewStart = useMemo(() => {
+      const date = parseLocalDate(initialDate);
+      return initialView === "dayGridMonth"
         ? new Date(date.getFullYear(), date.getMonth(), 1)
         : date;
-    const viewEnd =
-      initialView === "dayGridMonth"
-        ? new Date(date.getFullYear(), date.getMonth() + 1, 1)
-        : addDays(
-            viewStart,
-            initialView === "timeGridThreeDay"
-              ? 3
-              : initialView === "timeGridWeek"
-                ? 7
-                : 1,
-          );
+    }, [initialDate, initialView]);
+    const viewEnd = useMemo(
+      () =>
+        initialView === "dayGridMonth"
+          ? new Date(viewStart.getFullYear(), viewStart.getMonth() + 1, 1)
+          : addDays(
+              viewStart,
+              initialView === "timeGridThreeDay"
+                ? 3
+                : initialView === "timeGridWeek"
+                  ? 7
+                  : 1,
+            ),
+      [initialView, viewStart],
+    );
     const visibleEvents = events.filter(
       (event) => event.start < viewEnd && event.end > viewStart,
     );
@@ -129,6 +167,8 @@ vi.mock("@fullcalendar/react", () => ({
         data-now-indicator={nowIndicator}
         data-editable={editable}
         data-snap-duration={snapDuration}
+        data-scroll-time={scrollTime}
+        data-calendar-height={height}
         data-progress-start={timeProgress?.start.toISOString()}
         data-progress-end={timeProgress?.end.toISOString()}
         data-progress-title={timeProgress?.title ?? ""}
@@ -143,6 +183,26 @@ vi.mock("@fullcalendar/react", () => ({
           ).length
         }
       >
+        {nowIndicator && initialView !== "dayGridMonth" && (
+          <div
+            className="fc-classic-ku3 fc-classic-sYT"
+            ref={(el) => {
+              if (el) {
+                Object.defineProperty(el, "scrollIntoView", {
+                  configurable: true,
+                  value: vi.fn(),
+                });
+                Object.defineProperty(el, "getBoundingClientRect", {
+                  configurable: true,
+                  value: () => ({ top: mockNowIndicatorTop.value }) as DOMRect,
+                });
+                nowIndicatorLineDidMount?.({
+                  el,
+                } as unknown as NowIndicatorLineMountInfo);
+              }
+            }}
+          />
+        )}
         {visibleEvents
           .filter((event) => event.display !== "background")
           .map((event) => {
@@ -229,8 +289,10 @@ vi.mock("@fullcalendar/react", () => ({
         )}
       </div>
     );
-  },
-}));
+  };
+
+  return { default: CalendarMock };
+});
 
 vi.mock("@fullcalendar/react/timegrid", () => ({ default: {} }));
 
@@ -274,6 +336,122 @@ describe("Calendar route", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open tasks" }));
 
     expect(mockOpenTaskDrawer).toHaveBeenCalledOnce();
+  });
+
+  it("scrolls to the final current time position after calendar layout", () => {
+    vi.mocked(window.scrollTo).mockClear();
+    mockNowIndicatorTop.value = 1200;
+    const animationFrames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      animationFrames.push(callback);
+      return animationFrames.length;
+    });
+    setupStores();
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/calendar",
+          element: (
+            <>
+              <ScrollRestoration />
+              <CalendarRoute />
+            </>
+          ),
+        },
+      ],
+      { initialEntries: ["/calendar"] },
+    );
+    render(
+      <StrictMode>
+        <RouterProvider router={router} />
+      </StrictMode>,
+    );
+
+    expect(screen.getByTestId("day-calendar")).toHaveAttribute(
+      "data-scroll-time",
+      "08:00:00",
+    );
+    expect(screen.getByTestId("day-calendar")).toHaveAttribute(
+      "data-calendar-height",
+      "auto",
+    );
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+
+    animationFrames.splice(0).forEach((callback) => callback(0));
+    mockNowIndicatorTop.value = 1600;
+    flushAnimationFrames(animationFrames);
+
+    expect(window.scrollTo).toHaveBeenLastCalledWith({
+      top: 1600 - window.innerHeight / 2,
+      behavior: "instant",
+    });
+    router.dispose();
+  });
+
+  it("scrolls to the current time again after returning to the route", async () => {
+    vi.mocked(window.scrollTo).mockClear();
+    mockNowIndicatorTop.value = 1200;
+    const animationFrames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      animationFrames.push(callback);
+      return animationFrames.length;
+    });
+    setupStores();
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: (
+            <>
+              <ScrollRestoration />
+              <nav>
+                <Link to="/my/calendar">Calendar</Link>
+                <Link to="/my/profile">Profile</Link>
+              </nav>
+              <Outlet />
+            </>
+          ),
+          children: [
+            {
+              path: "my",
+              element: <Outlet />,
+              children: [
+                { path: "calendar", element: <CalendarRoute /> },
+                { path: "profile", element: <p>Profile route</p> },
+              ],
+            },
+          ],
+        },
+      ],
+      { initialEntries: ["/my/calendar"] },
+    );
+    render(
+      <StrictMode>
+        <RouterProvider router={router} />
+      </StrictMode>,
+    );
+
+    flushAnimationFrames(animationFrames);
+
+    expect(window.scrollTo).toHaveBeenLastCalledWith({
+      top: 1200 - window.innerHeight / 2,
+      behavior: "instant",
+    });
+
+    fireEvent.click(screen.getByRole("link", { name: "Profile" }));
+    expect(await screen.findByText("Profile route")).toBeInTheDocument();
+
+    mockNowIndicatorTop.value = 1600;
+    vi.mocked(window.scrollTo).mockClear();
+    fireEvent.click(screen.getByRole("link", { name: "Calendar" }));
+    await screen.findByTestId("day-calendar");
+    flushAnimationFrames(animationFrames);
+
+    expect(window.scrollTo).toHaveBeenLastCalledWith({
+      top: 1600 - window.innerHeight / 2,
+      behavior: "instant",
+    });
+    router.dispose();
   });
 
   it("fills today's timeline through the current local time", () => {

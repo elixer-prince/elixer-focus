@@ -5,6 +5,7 @@ Calendar behavior is governed by `docs/specs/web/0007-calendar-planner/index.md`
 The route is `web/src/app/routes/my/Calendar.tsx`. Persisted schedule data lives in `stores/calendar-store.ts`, and recurrence date generation lives in `utils/calendar-recurrence.ts`.
 
 Render the planner with FullCalendar day grid and time grid plugins. Use `RRule` from `rrule` in `utils/calendar-recurrence.ts` to expand recurrence definitions.
+Keep the Calendar at its full automatic height. In time grid views, wait for the now indicator position to settle across animation frames, then scroll the document instantly to it.
 
 Send Calendar state changes through `dispatchCalendarCommand()` in `services/calendar-coordinator.ts`. The coordinator serializes writes, persists changes before broadcasting them, and uses single tab behavior when browser coordination APIs are unavailable.
 

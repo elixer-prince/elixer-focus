@@ -1008,6 +1008,42 @@ const CalendarRoute = () => {
                   setSelectedDate(info.dateStr);
                   setCalendarView("day");
                 }}
+                nowIndicatorLineDidMount={(info) => {
+                  if (calendarView === "month") return;
+
+                  let previousIndicatorTop: number | undefined;
+                  let stableFrames = 0;
+                  let framesWaited = 0;
+
+                  const scrollWhenLayoutSettles = () => {
+                    if (!info.el.isConnected) return;
+
+                    const indicatorTop =
+                      window.scrollY + info.el.getBoundingClientRect().top;
+                    if (
+                      previousIndicatorTop !== undefined &&
+                      Math.abs(indicatorTop - previousIndicatorTop) <= 1
+                    ) {
+                      stableFrames += 1;
+                    } else {
+                      stableFrames = 0;
+                    }
+
+                    if (stableFrames >= 2 || framesWaited >= 30) {
+                      window.scrollTo({
+                        top: Math.max(0, indicatorTop - window.innerHeight / 2),
+                        behavior: "instant",
+                      });
+                      return;
+                    }
+
+                    previousIndicatorTop = indicatorTop;
+                    framesWaited += 1;
+                    window.requestAnimationFrame(scrollWhenLayoutSettles);
+                  };
+
+                  window.requestAnimationFrame(scrollWhenLayoutSettles);
+                }}
                 slotMinTime="00:00:00"
                 slotMaxTime="24:00:00"
                 slotDuration="00:30:00"
