@@ -145,8 +145,8 @@ class BackgroundObjectStore
                 'ContentType' => $contentType,
                 'CacheControl' => 'private, no-store',
             ]);
-        } catch (Throwable) {
-            $this->logFailure('promote_upload', $userId, $assetId);
+        } catch (Throwable $exception) {
+            $this->logFailure('promote_upload', $userId, $assetId, $exception);
             throw new BackgroundStorageException('Background storage is temporarily unavailable.');
         }
     }
@@ -356,12 +356,29 @@ class BackgroundObjectStore
             || in_array($exception->getAwsErrorCode(), ['NoSuchKey', 'NotFound'], true);
     }
 
-    private function logFailure(string $operation, int $userId, string $assetId): void
-    {
-        logger()->warning('Background storage operation failed.', [
+    private function logFailure(
+        string $operation,
+        int $userId,
+        string $assetId,
+        ?Throwable $exception = null,
+    ): void {
+        $context = [
             'operation' => $operation,
             'user_id' => $userId,
             'asset_id' => $assetId,
-        ]);
+        ];
+
+        if ($exception !== null) {
+            $context['exception_class'] = $exception::class;
+        }
+
+        if ($exception instanceof AwsException) {
+            $context['aws_error_code'] = $exception->getAwsErrorCode();
+            $context['aws_error_type'] = $exception->getAwsErrorType();
+            $context['aws_status_code'] = $exception->getStatusCode();
+            $context['aws_request_id'] = $exception->getAwsRequestId();
+        }
+
+        logger()->warning('Background storage operation failed.', $context);
     }
 }

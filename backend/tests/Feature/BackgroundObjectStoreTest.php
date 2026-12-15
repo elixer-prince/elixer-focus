@@ -1,0 +1,52 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\Backgrounds\BackgroundObjectStore;
+use App\Services\Backgrounds\BackgroundStorageException;
+use Aws\Command;
+use Aws\Exception\AwsException;
+use Aws\S3\S3ClientInterface;
+use GuzzleHttp\Psr7\Response;
+use Illuminate\Support\Facades\Log;
+use Mockery;
+use ReflectionProperty;
+use Tests\TestCase;
+
+class BackgroundObjectStoreTest extends TestCase
+{
+    public function test_copy_failure_logs_provider_error_details_without_the_exception_message(): void
+    {
+        config(['filesystems.disks.background_r2.bucket' => 'background-bucket']);
+
+        $exception = new AwsException('sensitive exception details', new Command('CopyObject', []), [
+            'code' => 'AccessDenied',
+            'type' => 'client',
+            'request_id' => 'r2-request-id',
+            'response' => new Response(403),
+        ]);
+        $client = Mockery::mock(S3ClientInterface::class);
+        $client->shouldReceive('copyObject')->once()->andThrow($exception);
+
+        $objects = new BackgroundObjectStore;
+        (new ReflectionProperty(BackgroundObjectStore::class, 'client'))->setValue($objects, $client);
+
+        Log::shouldReceive('warning')
+            ->once()
+            ->withArgs(static fn (string $message, array $context): bool => $message === 'Background storage operation failed.'
+                && $context === [
+                    'operation' => 'promote_upload',
+                    'user_id' => 7,
+                    'asset_id' => 'asset-id',
+                    'exception_class' => AwsException::class,
+                    'aws_error_code' => 'AccessDenied',
+                    'aws_error_type' => 'client',
+                    'aws_status_code' => 403,
+                    'aws_request_id' => 'r2-request-id',
+                ]);
+
+        $this->expectException(BackgroundStorageException::class);
+
+        $objects->copyToFinal(7, 'asset-id', 'attempt-id', 'image/png');
+    }
+}
