@@ -22,6 +22,7 @@ Daily writing space: a Markdown entry per day, session stats, a focus time chart
 - Entries are keyed by a `yyyy-MM-dd` date string. Notes belong to a daily entry and carry a `noteType` of `quick` or `reflection`.
 - Reflection notes dedupe by `sessionId`, so resolving the same session twice updates rather than duplicates.
 - Notes and session reflections may include an optional emoji, persisted as `JournalNote` metadata.
+- The Journal calendar marks dates with entry or note content and completed Focus sessions separately; show both markers when a date has both, using distinct theme-aware colors and a legend.
 - Journal persistence migrates the old `journal-storage` localStorage record to IndexedDB; keep the app and account sync gated until hydration finishes.
 - If IndexedDB is unavailable, the storage adapter falls back to localStorage and reports the reduced storage capacity or save failure to the user.
 - The Markdown editor is `@atomic-editor/editor`, controlled through `markdownSource` and `onMarkdownChange`. Pass a `documentId` that changes with the date to force a remount when switching days.

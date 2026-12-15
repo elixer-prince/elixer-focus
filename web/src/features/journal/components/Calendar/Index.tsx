@@ -1,4 +1,5 @@
 import { useEntries, useNotes } from "@/features/journal/stores/journal-store";
+import { useSessions } from "@/features/countdown-timer/stores/session-history-store";
 import { startOfMonth, subMonths, addMonths } from "date-fns";
 import { useCallback, useMemo, useState } from "react";
 import { DayPicker, useDayPicker } from "react-day-picker";
@@ -17,8 +18,20 @@ const JournalCalendar = ({
 }: JournalCalendarProps) => {
   const entries = useEntries();
   const notes = useNotes();
+  const sessions = useSessions();
   const today = useMemo(() => startOfMonth(TODAY), []);
   const [viewMonth, setViewMonth] = useState(() => startOfMonth(TODAY));
+
+  const focusDateObjects = useMemo(
+    () =>
+      sessions
+        .filter((session) => session.sessionType === "Focus")
+        .map((session) => {
+          const date = new Date(session.completedAt);
+          return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        }),
+    [sessions],
+  );
 
   const isViewingCurrentMonth = useMemo(
     () =>
@@ -70,9 +83,11 @@ const JournalCalendar = ({
         hideNavigation
         modifiers={{
           hasEntry: activeDateObjects,
+          hasFocusSession: focusDateObjects,
         }}
         modifiersClassNames={{
           hasEntry: "day-with-entry",
+          hasFocusSession: "day-with-focus-session",
         }}
         components={{
           MonthCaption: (props) => {
@@ -150,23 +165,63 @@ const JournalCalendar = ({
             "w-full h-full rounded-full flex items-center justify-center",
         }}
       />
+      <ul
+        aria-label="Calendar legend"
+        className="text-base-content/70 mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs"
+      >
+        <li className="inline-flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="focus-indicator-color h-2.5 w-2.5 rounded-sm"
+          />
+          <span>Focus session</span>
+        </li>
+        <li className="inline-flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="bg-secondary h-2.5 w-2.5 rounded-sm"
+          />
+          <span>Journal entry</span>
+        </li>
+      </ul>
       <style>{`
-        .day-with-entry::after {
+        .journal-calendar {
+          --focus-indicator-color: color-mix(in srgb, var(--color-primary) 55%, var(--color-base-content));
+        }
+        .focus-indicator-color {
+          background-color: var(--focus-indicator-color);
+        }
+        .day-with-entry::after,
+        .day-with-focus-session::after {
           content: "";
           position: absolute;
           bottom: 4px;
           left: 50%;
           transform: translateX(-50%);
-          width: 4px;
-          height: 4px;
+          width: 5px;
+          height: 5px;
           border-radius: 50%;
-          background-color: var(--color-primary);
         }
-        [data-selected].day-with-entry::after {
-          background-color: var(--color-primary-content) !important;
+        .day-with-entry::after {
+          background-color: var(--color-secondary);
         }
-        .rdp-today.day-with-entry::after {
-          background-color: blue !important;
+        .day-with-focus-session::after {
+          background-color: var(--focus-indicator-color);
+        }
+        .day-with-entry.day-with-focus-session::before {
+          content: "";
+          position: absolute;
+          bottom: 4px;
+          left: calc(50% - 7px);
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background-color: var(--focus-indicator-color);
+        }
+        .day-with-entry.day-with-focus-session::after {
+          left: calc(50% + 2px);
+          transform: none;
+          background-color: var(--color-secondary);
         }
       `}</style>
     </div>
