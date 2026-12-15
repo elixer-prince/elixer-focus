@@ -73,6 +73,12 @@ describe("default sidebar dimensions", () => {
     );
   });
 
+  it("softens the background behind the main sidebar", () => {
+    expect(sidebarComponent).toMatch(
+      /className="[^\"]*\bbg-base-100\/80\b[^\"]*\bbackdrop-blur-md\b/,
+    );
+  });
+
   it("keeps component styling in Tailwind utilities instead of BEM selectors", () => {
     expect(shellStyles).not.toMatch(/\.[\w-]+__[\w-]+/);
     expect(sidebarComponent).not.toMatch(/default-sidebar__/);

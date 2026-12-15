@@ -6,29 +6,33 @@ The Laravel application in this workspace provides the PHP API for the web and m
 
 ## Key files
 
-| File                                                 | Owns                                                               |
-| ---------------------------------------------------- | ------------------------------------------------------------------ |
-| `composer.json`                                      | PHP and Laravel requirements, setup, development, and test scripts |
-| `bootstrap/app.php`                                  | Route, middleware, exception, and health route registration        |
-| `routes/web.php`                                     | Current web routes and the root JSON response                      |
-| `routes/api.php`                                     | Public health endpoint and gated Auth API routes                   |
-| `app/Http/Controllers/Api/AuthController.php`        | Registration, login, password recovery, current user, and logout   |
-| `app/Http/Controllers/Api/SystemTickController.php`  | Protected queue and scheduler trigger                              |
-| `app/Console/Commands/BackupDatabase.php`            | Scheduled and manual encrypted PostgreSQL backups                  |
-| `app/Console/Commands/RestoreDatabaseBackup.php`     | Operator restore with archive and target validation                |
-| `app/Services/DatabaseBackup/`                       | PostgreSQL export, Sodium framing, and R2 object storage           |
-| `app/Http/Controllers/Api/VerifyEmailController.php` | Signed email verification and fixed web redirects                  |
-| `app/Http/Controllers/Api/SyncController.php`        | `POST /api/sync` entry point, rate limit, chunk reassembly         |
-| `app/Services/SyncService.php`                       | Feature keyed merge engine, last write wins, versioned pull        |
-| `app/Http/Middleware/EnsureAuthApiEnabled.php`       | Fail closed Auth API switch                                        |
-| `app/Services/AuthEmailService.php`                  | Queued verification and password recovery email                    |
-| `app/Services/AuthAuditLogger.php`                   | Structured account lifecycle audit events                          |
-| `routes/console.php`                                 | Daily backup and auth cleanup/retention schedules                  |
-| `app/Http/Controllers/ApiResponse.php`               | Helpers for the shared API response envelope                       |
-| `config/database.php`                                | SQLite and PostgreSQL runtime and migration connections            |
-| `config/backup.php`                                  | Backup source, storage, encryption, retry, and retention settings  |
-| `phpunit.xml`                                        | PHPUnit suites and in memory SQLite test configuration             |
-| `tests/Feature/DatabaseConfigurationTest.php`        | Database connection defaults and TLS requirements                  |
+| File                                                     | Owns                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------------------ |
+| `composer.json`                                          | PHP and Laravel requirements, setup, development, and test scripts |
+| `bootstrap/app.php`                                      | Route, middleware, exception, and health route registration        |
+| `routes/web.php`                                         | Current web routes and the root JSON response                      |
+| `routes/api.php`                                         | Public health endpoint and gated Auth API routes                   |
+| `app/Http/Controllers/Api/AuthController.php`            | Registration, login, password recovery, current user, and logout   |
+| `app/Http/Controllers/Api/AccountDeletionController.php` | Owner only account deletion endpoint                               |
+| `app/Services/AccountDeletionService.php`                | Durable deletion intent, pending state, and finalization           |
+| `app/Services/AccountDeletionRestoreService.php`         | Applies deletion suppression before restore verification           |
+| `app/Services/AccountDeletionRetentionService.php`       | Prunes intents only after safe verified backup coverage            |
+| `app/Http/Controllers/Api/SystemTickController.php`      | Protected queue and scheduler trigger                              |
+| `app/Console/Commands/BackupDatabase.php`                | Scheduled and manual encrypted PostgreSQL backups                  |
+| `app/Console/Commands/RestoreDatabaseBackup.php`         | Operator restore with archive and target validation                |
+| `app/Services/DatabaseBackup/`                           | PostgreSQL export, Sodium framing, and R2 object storage           |
+| `app/Http/Controllers/Api/VerifyEmailController.php`     | Signed email verification and fixed web redirects                  |
+| `app/Http/Controllers/Api/SyncController.php`            | `POST /api/sync` entry point, rate limit, chunk reassembly         |
+| `app/Services/SyncService.php`                           | Feature keyed merge engine, last write wins, versioned pull        |
+| `app/Http/Middleware/EnsureAuthApiEnabled.php`           | Fail closed Auth API switch                                        |
+| `app/Services/AuthEmailService.php`                      | Queued verification and password recovery email                    |
+| `app/Services/AuthAuditLogger.php`                       | Structured account lifecycle audit events                          |
+| `routes/console.php`                                     | Daily backup and auth cleanup/retention schedules                  |
+| `app/Http/Controllers/ApiResponse.php`                   | Helpers for the shared API response envelope                       |
+| `config/database.php`                                    | SQLite and PostgreSQL runtime and migration connections            |
+| `config/backup.php`                                      | Backup source, storage, encryption, retry, and retention settings  |
+| `phpunit.xml`                                            | PHPUnit suites and in memory SQLite test configuration             |
+| `tests/Feature/DatabaseConfigurationTest.php`            | Database connection defaults and TLS requirements                  |
 
 ## Conventions
 
@@ -57,6 +61,7 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - Compare client `updatedAt` values at full timestamp precision for last write wins; truncating to seconds can let a stale same second update replace a newer edit.
 - Active countdown state uses the user owned `active_timers` singleton under the `activeTimer` wire key. Keep it separate from timer settings and history; its field map and state constraints are defined in spec 0006.
 - `theme_settings` is a per user singleton. Requests carrying `initialSync` return an existing row regardless of the pull cursor and insert the local theme only when no row exists; the `user_id` primary key handles concurrent initialization and account deletion cascades.
+- Account deletion keeps its irreversible intent in private R2, blocks pending users through retries, applies suppression before restore verification, and prunes intents only after newer verified backup coverage makes it safe.
 - `composer test` clears Laravel's configuration before running the PHPUnit suite.
 
 ## Agent skills
@@ -79,5 +84,6 @@ MCP servers: `Cloudflare Docs MCP` (recommended)
 - [Production database](../docs/specs/_root/0003-production-database/index.md)
 - [Account data backup and recovery](../docs/specs/_root/0004-account-data-backup-recovery/index.md)
 - [Account data sync](../docs/specs/_root/0006-account-data-sync/index.md)
+- [Account deletion](../docs/specs/backend/0003-account-deletion/index.md)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
