@@ -226,6 +226,23 @@ describe("SessionReflection component", () => {
     );
   });
 
+  it("keeps the reflection draft when the backdrop is clicked", () => {
+    render(
+      <SessionReflection
+        session={mockSession}
+        isOpen={true}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const textarea = screen.getByLabelText("Session reflection");
+    fireEvent.change(textarea, { target: { value: "Draft reflection" } });
+    fireEvent.click(document.getElementById("session-reflection-modal")!);
+
+    expect(textarea).toHaveValue("Draft reflection");
+    expect(mocks.requestReflectionResolution).not.toHaveBeenCalled();
+  });
+
   it("attaches an image preview and enables Save with image only", () => {
     render(
       <SessionReflection
