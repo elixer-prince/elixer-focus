@@ -97,6 +97,7 @@ describe("OptionsContainer", () => {
     const songList = screen.getByRole("list");
     expect(songList).toHaveClass("overflow-y-auto");
     expect(songList).toHaveClass("overflow-x-hidden");
+    expect(songList).toHaveClass("flex-nowrap");
 
     screen.getAllByRole("listitem").forEach((item) => {
       expect(item).toHaveClass("w-full", "min-w-0");

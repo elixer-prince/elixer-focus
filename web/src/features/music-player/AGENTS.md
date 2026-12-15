@@ -25,6 +25,7 @@ Floating YouTube based music player for the focus timer. It plays a list of reco
 - The single player instance can move between floating and sidebar placement. The sidebar card stays hidden while collapsed and appears near the end of the opening transition, without pausing playback.
 - Keep the full current track title available on hover when the visible label is truncated.
 - Align the music dropdown toward the screen center in sidebar placement and to the right in floating placement so its options remain on screen.
+- Keep the song list vertically scrollable and non-wrapping so every playlist entry stays accessible.
 
 ## Gotchas
 
