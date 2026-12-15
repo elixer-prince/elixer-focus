@@ -327,10 +327,10 @@ Log a distraction reason during an idle period, then review recurring reasons to
   - [x] Build the shared prompt and Journal capture and summary loop (AC-2, AC-3, AC-4, AC-6, AC-9)
   - [x] Add Profile reason summaries, idle history, and the live browser title (AC-7, AC-8)
   - [x] Add hidden tab notifications and failure handling (AC-4, AC-5, AC-10)
-- [x] Verify it: `/check verify idle distraction tracking`
-- [x] Test it: `/test idle distraction tracking`
+  - [x] Verify it: `/check verify idle distraction tracking`
+  - [x] Test it: `/test idle distraction tracking`
 - [ ] Review it (fresh model): `/check review idle distraction tracking`
-- [ ] Document it: `/document idle distraction tracking`
+- [x] Document it: `/document idle distraction tracking`
 
 code in `web/src/features/countdown-timer/`, `web/src/features/journal/`, `web/src/features/settings/timer/`, `web/src/features/profile/`, `web/src/hooks/usePageTitle.ts`, and `web/src/app/provider.tsx`
 
