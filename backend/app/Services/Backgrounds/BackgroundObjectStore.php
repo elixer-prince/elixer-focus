@@ -136,17 +136,23 @@ class BackgroundObjectStore
 
     public function copyToFinal(int $userId, string $assetId, string $attemptId, string $contentType): void
     {
+        $copySource = null;
+
         try {
+            $copySource = '/'.$this->bucket().'/'.$this->pendingKey($userId, $assetId, $attemptId);
             $this->client()->copyObject([
                 'Bucket' => $this->bucket(),
                 'Key' => $this->finalKey($userId, $assetId),
-                'CopySource' => '/'.$this->bucket().'/'.$this->pendingKey($userId, $assetId, $attemptId),
+                'CopySource' => $copySource,
                 'MetadataDirective' => 'REPLACE',
                 'ContentType' => $contentType,
                 'CacheControl' => 'private, no-store',
             ]);
         } catch (Throwable $exception) {
-            $this->logFailure('promote_upload', $userId, $assetId, $exception);
+            $this->logFailure('promote_upload', $userId, $assetId, $exception, [
+                'upload_attempt_id' => $attemptId,
+                'copy_source' => $copySource,
+            ]);
             throw new BackgroundStorageException('Background storage is temporarily unavailable.');
         }
     }
@@ -361,12 +367,13 @@ class BackgroundObjectStore
         int $userId,
         string $assetId,
         ?Throwable $exception = null,
+        array $additionalContext = [],
     ): void {
-        $context = [
+        $context = array_merge([
             'operation' => $operation,
             'user_id' => $userId,
             'asset_id' => $assetId,
-        ];
+        ], $additionalContext);
 
         if ($exception !== null) {
             $context['exception_class'] = $exception::class;

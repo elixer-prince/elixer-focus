@@ -5,12 +5,16 @@ namespace Tests\Feature;
 use App\Services\Backgrounds\BackgroundObjectStore;
 use App\Services\Backgrounds\BackgroundStorageException;
 use Aws\Command;
+use Aws\CommandInterface;
 use Aws\Exception\AwsException;
+use Aws\MockHandler;
 use Aws\Result;
+use Aws\S3\S3Client;
 use Aws\S3\S3ClientInterface;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Log;
 use Mockery;
+use Psr\Http\Message\RequestInterface;
 use ReflectionProperty;
 use Tests\TestCase;
 
@@ -39,6 +43,35 @@ class BackgroundObjectStoreTest extends TestCase
         $objects->copyToFinal(7, 'asset-id', 'attempt-id', 'image/png');
     }
 
+    public function test_copy_request_serializes_the_r2_copy_source_with_one_leading_slash(): void
+    {
+        $copySource = null;
+        $handler = new MockHandler;
+        $handler->append(static function (CommandInterface $command, RequestInterface $request) use (&$copySource): Result {
+            $copySource = $request->getHeaderLine('x-amz-copy-source');
+
+            return new Result([]);
+        });
+        $client = new S3Client([
+            'version' => 'latest',
+            'region' => 'auto',
+            'endpoint' => 'https://account-id.r2.cloudflarestorage.com',
+            'use_path_style_endpoint' => false,
+            'credentials' => ['key' => 'test-key', 'secret' => 'test-secret'],
+            'handler' => $handler,
+        ]);
+        config(['filesystems.disks.background_r2.bucket' => 'background-bucket']);
+
+        $objects = new BackgroundObjectStore;
+        (new ReflectionProperty(BackgroundObjectStore::class, 'client'))->setValue($objects, $client);
+        $objects->copyToFinal(7, 'asset-id', 'attempt-id', 'image/png');
+
+        $this->assertSame(
+            '/background-bucket/pending/7/asset-id/attempt-id',
+            $copySource,
+        );
+    }
+
     public function test_copy_failure_logs_provider_error_details_without_the_exception_message(): void
     {
         config(['filesystems.disks.background_r2.bucket' => 'background-bucket']);
@@ -62,6 +95,8 @@ class BackgroundObjectStoreTest extends TestCase
                     'operation' => 'promote_upload',
                     'user_id' => 7,
                     'asset_id' => 'asset-id',
+                    'upload_attempt_id' => 'attempt-id',
+                    'copy_source' => '/background-bucket/pending/7/asset-id/attempt-id',
                     'exception_class' => AwsException::class,
                     'aws_error_code' => 'AccessDenied',
                     'aws_error_type' => 'client',
