@@ -8,7 +8,7 @@ The initial design selected 320px for the expanded rail. You later chose 280px t
 
 The settings sidebar previously used a separate responsive width. You confirmed it should share the fixed 280px expanded width with the main desktop rail for a more cohesive layout. The settings rail remains expanded when the main rail is collapsed, and its route behavior is unchanged.
 
-The player is mounted once in the shared app shell. On the main desktop route it is docked at the bottom of the sidebar. Its compact card has track title and playback state, play or pause, a settings menu, no artwork or progress bar, and a centered vertical volume popover. The sidebar and player backgrounds are transparent. Mobile navigation and player placement remain separate from this desktop design.
+The player is mounted once in the shared app shell. On the main desktop route it is docked at the bottom of the sidebar. Its compact card has track title and playback state, play or pause, a settings menu, no artwork or progress bar, and a centered vertical volume popover. The desktop sidebar sits above custom page backgrounds, whose changing colors and details can compete with navigation text and controls. The docked player card has a separate visual surface. Mobile navigation and player placement remain separate from this desktop design.
 
 The design preview is for development, not app users or search engines. The default visual review target is `dark`, while shell geometry is shared across themes. Settings routes remain pages. Their possible modal presentation, including direct refresh behavior, is a separate decision.
 
@@ -18,7 +18,7 @@ The existing spec says not to add a collapse control and describes an earlier re
 
 ### Option 1: Keep the sidebar expanded
 
-Keep the current full width rail and do not add a toggle. This avoids state and keeps every label and player control visible. (basis: existing sidebar implementation and the original accepted shell spec)
+Keep the current full width rail and do not add a toggle. This avoids state and keeps every label and player control visible.
 
 **Pros**:
 
@@ -31,7 +31,7 @@ Keep the current full width rail and do not add a toggle. This avoids state and 
 
 ### Option 2: Toggle the existing sidebar in place
 
-Use the same sidebar and links in expanded and icon only states. One transient state controls the rail width and the matching navbar and content offsets. Hide the player card while collapsed, but keep the player mounted. (basis: shared width in `Default.tsx` and `Navbar/components/Index.tsx`, one mounted player in `AppShell.tsx`, and the user's choice to reset after reload)
+Use the same sidebar and links in expanded and icon only states. One transient state controls the rail width and the matching navbar and content offsets. Hide the player card while collapsed, but keep the player mounted.
 
 **Pros**:
 
@@ -46,7 +46,7 @@ Use the same sidebar and links in expanded and icon only states. One transient s
 
 ### Option 3: Hide the full sidebar
 
-Remove the whole rail from view and require another control to bring navigation back. (basis: the user's earlier interest in full hiding, which they deferred in favor of seeing icon only first)
+Remove the whole rail from view and require another control to bring navigation back.
 
 **Pros**:
 
@@ -60,7 +60,7 @@ Remove the whole rail from view and require another control to bring navigation 
 
 ### Option 4: Build a separate compact rail
 
-Render a separate icon rail alongside the expanded sidebar and switch between them. (basis: existing shared navigation definitions and the single shell route layout)
+Render a separate icon rail alongside the expanded sidebar and switch between them.
 
 **Pros**:
 
@@ -74,21 +74,10 @@ Render a separate icon rail alongside the expanded sidebar and switch between th
 
 ## Rationale
 
-The existing sidebar, navbar, and player already share the same route structure, so replacing them or drawing a second rail would duplicate behavior. A transient state at the shared app shell can drive the sidebar width and the matching navbar and content offsets. The React composition guidance recommends lifting state when sibling components need the same value. Keeping it in memory matches the user's choice to return to expanded after reload and avoids adding storage for a design experiment. (basis: `AppShell.tsx`, `Default.tsx`, `Navbar/components/Index.tsx`, and `vercel-composition-patterns`)
+The existing sidebar, navbar, and player already share the same route structure, so replacing them or drawing a second rail would duplicate behavior. A transient state at the shared app shell can drive the sidebar width and the matching navbar and content offsets. Keeping it in memory matches the user's choice to return to expanded after reload and avoids adding storage for a design experiment.
 
-The icon only state keeps navigation present and reversible, while full hiding would require a reopen control outside the rail. Hiding only the player card preserves the existing single mounted player and its audio. The preview continues to use real shared components and remains development only. (basis: `reference-images/01_layout reference.png`, the current player mount in `AppShell.tsx`, and the user's choice to defer full hiding)
+The icon only state keeps navigation present and reversible, while full hiding would require a reopen control outside the rail. Hiding only the player card preserves the existing single mounted player and its audio. The preview continues to use real shared components and remains development only.
 
-The expanded player card omits artwork. Grouping an image with playback state and actions can make the music player seem related to profile content, and a first time user may not understand what the settings icon controls. Keeping the player information and controls without an image avoids that misleading association. (basis: the user's clarified UX decision)
+The expanded player card omits artwork. Grouping an image with playback state and actions can make the music player seem related to profile content, and a first time user may not understand what the settings icon controls. Keeping the player information and controls without an image avoids that misleading association.
 
-## References
-
-**Project sources**:
-
-- `docs/design.md` (existing visual direction and token source)
-- `reference-images/01_layout reference.png` (sidebar reference)
-- `web/src/app/layout/AppShell.tsx`, `web/src/app/layout/Default.tsx`, and `web/src/features/ui/navigation/Navbar/components/Index.tsx` (shared shell state and layout surfaces)
-
-**Practices & standards**:
-
-- Lift shared state to a common owner when sibling components need the same value, per `vercel-composition-patterns` (`.junie/skills/vercel-composition-patterns/`)
-- Use native button semantics for keyboard activation and accessible naming
+For the sidebar surface, use a translucent theme surface with backdrop blur rather than a fully transparent background. Custom page backgrounds can otherwise compete with navigation text and controls; softening them keeps the rail distinct while preserving the page's visual context. Keep the player card transparent because it remains a separate element, not part of the navigation surface.

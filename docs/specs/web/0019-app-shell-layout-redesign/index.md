@@ -1,11 +1,11 @@
 # 0019 · App shell layout redesign
 
 **Date**: 2026-12-11
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
-Refine the existing desktop shell with a full height sidebar that can switch between a 280px expanded rail and a 72px icon only rail. Keep the existing routes, navigation, and mounted music player, and express layout values through named CSS properties. A development only preview will show the shared components and both sidebar states without adding a production route.
+Refine the existing desktop shell with a full height sidebar that can switch between a 280px expanded rail and a 72px icon only rail. Keep the existing routes, navigation, and mounted music player, and express layout values through named CSS properties. Use a translucent, blurred theme surface on the desktop sidebar to keep navigation clear over custom page backgrounds, while the player background remains transparent. A development only preview will show the shared components and both sidebar states without adding a production route.
 
 ## Requirements
 
@@ -17,7 +17,7 @@ Refine the existing desktop shell with a full height sidebar that can switch bet
 **Acceptance criteria**:
 
 - **AC-1**: At the existing `md` breakpoint and above, the main sidebar extends from the top to the bottom of the viewport. It is 280px wide when expanded and 72px wide when icon only. One named width property drives the sidebar, navbar left edge, and main content offset in both states.
-- **AC-2**: Sidebar position, insets, link spacing, icon size, and player spacing use named CSS custom properties shared across themes. The approved values are 16px outer insets, 4px between links, 2px between the brand and links, 6px between each icon and label, 6px vertical link padding, 8px horizontal link padding, 22px icons, and 63px between the link group and player. The sidebar and player backgrounds are transparent. Component markup does not add raw layout or spacing values. The `dark` theme remains the only visual review target, with existing theme colors in use.
+- **AC-2**: Sidebar position, insets, link spacing, icon size, and player spacing use named CSS custom properties shared across themes. The approved values are 16px outer insets, 4px between links, 2px between the brand and links, 6px between each icon and label, 6px vertical link padding, 8px horizontal link padding, 22px icons, and 63px between the link group and player. The desktop sidebar uses `bg-base-100/80 backdrop-blur-md` to soften custom page backgrounds while keeping text and controls clear. The player background remains transparent. Component markup does not add raw layout or spacing values. The `dark` theme remains the only visual review target, with existing theme colors in use.
 - **AC-3**: The sidebar uses the existing five links from `defaultLinks`, with their current labels, icons, destinations, order, and active route behavior. A desktop toggle beside the brand switches between expanded and icon only states. It is a native button, uses normal keyboard button activation, and has the accessible name `Collapse sidebar` when expanded and `Expand sidebar` when collapsed. In the icon only state, the wordmark and link labels are visually hidden, the toggle remains available to expand the sidebar, and each link keeps its accessible name and shows its label on hover or keyboard focus. The link area scrolls independently when needed. The sidebar starts expanded after a full page reload, keeps its state through in app navigation, and does not store the choice. Do not add full hiding, extra links, search, or profile content in this pass.
 - **AC-4**: The same `MusicPlayer` instance remains mounted while navigating. In the expanded desktop sidebar, its transparent card shows the current track title and playback state, play or pause, and a settings icon for additional player information and song management. The card does not show profile or placeholder artwork. The main card has no song switch control or progress bar, and volume uses a centered vertical popover. When the rail is icon only, hide the player card without pausing playback. The player keeps its floating placement on mobile and on settings and auth routes.
 - **AC-5**: The navbar uses named CSS custom properties for layout and spacing, with no raw layout or spacing values in component markup. Its controls, order, routes, and behavior stay unchanged. The brand appears in the desktop sidebar and remains in the navbar on mobile. The only other layout adjustment is the settings sidebar width defined in AC-7.
@@ -28,7 +28,7 @@ Refine the existing desktop shell with a full height sidebar that can switch bet
 
 **Chosen option**: Option 2: Toggle the existing sidebar in place
 
-Use the existing shared components and routes. Keep the 280px full height desktop rail, add a temporary 72px icon only state, and use one layout state to align the sidebar, navbar, and main content. The expanded width is intentionally compact, informed by the narrower navigation scale of apps such as TikTok. Use that same fixed width for the desktop settings sidebar to keep both areas cohesive, without making the settings rail collapse with the main shell. Keep the desktop brand in the sidebar, retain the mobile brand in the navbar, and hide only the player card while collapsed so playback continues. (basis: the existing shared shell and the user's confirmed widths and reset behavior)
+Use the existing shared components and routes. Keep the 280px full height desktop rail, add a temporary 72px icon only state, and use one layout state to align the sidebar, navbar, and main content. The expanded width is intentionally compact, informed by the narrower navigation scale of apps such as TikTok. Use that same fixed width for the desktop settings sidebar to keep both areas cohesive, without making the settings rail collapse with the main shell. Keep the desktop brand in the sidebar, retain the mobile brand in the navbar, and hide only the player card while collapsed so playback continues. Use a translucent, blurred theme surface for the desktop sidebar and keep the player card background transparent.
 
 **Implementation skills**: `vercel-composition-patterns` (`vercel-labs/agent-skills`, `.junie/skills/vercel-composition-patterns/`)
 
@@ -73,6 +73,7 @@ There are no HTTP endpoints. The feature changes only local route composition an
 **Key invariants**:
 
 - The desktop sidebar spans the viewport height. One active width property aligns the sidebar, navbar, and main content in both states.
+- The desktop sidebar uses a translucent theme surface with backdrop blur, while the player card background remains transparent.
 - The settings sidebar and its content offset use the same 280px expanded width as the main shell, independently of the main rail's collapsed state.
 - The link area may scroll, but the desktop player stays at the bottom of the main sidebar.
 - The icon only state changes presentation and width, not navigation destinations or behavior. The full hide state is not part of this feature.
@@ -93,7 +94,7 @@ None.
 
 **Critical test scenarios**:
 
-- Check the expanded desktop rail at narrow, typical, and wide viewport sizes. Verify its fixed 280px width, full viewport height, shared navbar and main content alignment, approved insets, and independently scrolling links. Verifies **AC-1**, **AC-2**, and **AC-3**.
+- Check the expanded desktop rail at narrow, typical, and wide viewport sizes. Verify its fixed 280px width, full viewport height, shared navbar and main content alignment, approved insets, independently scrolling links, translucent theme surface, backdrop blur, and transparent player background. Verifies **AC-1**, **AC-2**, and **AC-3**.
 - Toggle to the 72px icon only state and back. Confirm the sidebar, navbar, and main content share the same width, the wordmark is hidden, the control remains accessible, and link names appear on hover or keyboard focus while remaining accessible to assistive technology. Verifies **AC-1** and **AC-3**.
 - Collapse the rail, navigate within the app, and reload. Confirm the state remains during client navigation and returns expanded after reload. Verifies **AC-3**.
 - Confirm all five links retain their labels, icons, destinations, order, and active state, and that the link area can scroll independently. Verifies **AC-3**.
@@ -127,6 +128,7 @@ Follow the Skateboard approach by keeping the completed preview and shell as the
 **Negative / tradeoffs**:
 
 - Shared transient state must reach the sidebar, navbar, content offset, and player placement so they remain aligned while toggling.
+- The translucent, blurred sidebar surface slightly softens custom page backgrounds beneath it.
 - The player controls are unavailable while its card is hidden, though audio continues. The icon only state may be less discoverable until labels are revealed by pointer or keyboard focus.
 - The layout properties are shared shell geometry, so their values apply with every color theme even though `dark` is the only theme reviewed here.
 - The current mobile sidebar mismatch remains until a separate mobile design is agreed.

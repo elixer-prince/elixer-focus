@@ -1,11 +1,11 @@
-# Verify: app shell layout redesign · spec 0019 · updated 2026-12-11
+# Verify: app shell layout redesign · spec 0019 · updated 2026-12-15
 
 _Steps derived from spec 0019 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
 ## UI / manual
 
 - [ ] Check narrow, typical, and wide desktop sizes. Confirm the expanded rail is 280px wide, spans the viewport height, and shares its active width with the navbar and main content offset. → AC-1
-- [ ] Compare the named inset, link, icon, and player spacing properties with the approved values. Confirm the sidebar and player backgrounds are transparent and review colors in `dark`. → AC-2
+- [ ] Compare the named inset, link, icon, and player spacing properties with the approved values. Confirm the sidebar uses `bg-base-100/80 backdrop-blur-md` and keeps text and controls clear over custom page backgrounds, the player background remains transparent, and review colors in `dark`. → AC-2
 - [ ] At the existing `md` breakpoint and above, toggle to the 72px icon only state and back. Confirm the wordmark and link labels are visually hidden only while collapsed, the native button has the correct accessible name in each state, keyboard activation works, and link labels appear on hover or keyboard focus. → AC-1, AC-3
 - [ ] Navigate within the app while collapsed, then reload. Confirm the state remains during navigation and resets to expanded after reload. → AC-3
 - [ ] Confirm all five links retain their labels, icons, destinations, order, and active state. On a short desktop viewport, confirm the links scroll independently. → AC-3
@@ -25,7 +25,7 @@ _Steps derived from spec 0019 acceptance criteria. `/check verify` runs these; `
 ## Acceptance-criteria coverage
 
 - AC-1: covered by expanded and icon only widths and shared alignment checks.
-- AC-2: covered by named spacing properties and transparent background checks.
+- AC-2: covered by named spacing properties, the translucent sidebar surface and backdrop blur, and the transparent player background.
 - AC-3: covered by navigation, toggle, active state, accessibility, reload, and independent scrolling checks.
 - AC-4: covered by player continuity, hidden card, controls, and placement checks.
 - AC-5: covered by navbar controls, brand placement, and named spacing checks.

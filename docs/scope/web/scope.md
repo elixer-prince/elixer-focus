@@ -1,6 +1,6 @@
 # Scope: Elixer Focus System (web)
 
-A focus and productivity web app: an adaptive pomodoro timer, an Eisenhower task matrix, and a music player, built to entice the user to complete tasks. Solo dev learning project, free, no deadline; the gamified and social vision is deferred to later slices.
+A focus and productivity web app whose purpose is to learn from your journal entries and focus session struggles, then offer personal guidance. Start with contextual coaching, while an editable profile and an optional paid agent remain possible later stages.
 
 **Build approach:** Skateboard (MVP first; ship the thinnest usable whole, then grow).
 **Workflow:** GA (/check verify, /test, a fresh model /check review, and /document after /develop). Project default level of rigor.
@@ -28,23 +28,24 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 23  | Performance audit                     | Foundation          | done        |
 | 27  | Design documentation                  | Foundation          | done        |
 | 21  | API response types                    | Foundation          | done        |
-| 59  | App shell layout redesign             | Foundation          | in-progress |
+| 59  | App shell layout redesign             | Foundation          | done        |
 | 5   | Countdown timer (adaptive pomodoro)   | Slice 1 (core loop) | existing    |
 | 45  | Idle and session overrun tracking     | Slice 1 (core loop) | done        |
-| 6   | Music player                          | Slice 1 (core loop) | existing    |
+| 68  | Idle distraction tracking             | Slice 1 (core loop) | in-progress |
+| 6   | Music player                          | Slice 1 (core loop) | in-progress |
 | 7   | Task matrix (Eisenhower)              | Slice 1 (core loop) | existing    |
 | 18  | Task editing (inline)                 | Slice 1 (core loop) | done        |
 | 8   | Timer settings                        | Slice 2 (settings)  | done        |
 | 46  | Focus sessions before long break      | Slice 2 (settings)  | done        |
 | 32  | Timer keyboard shortcuts              | Slice 2 (settings)  | cancelled   |
 | 9   | Theme settings                        | Slice 2 (settings)  | done        |
-| 62  | Custom page backgrounds               | Slice 2 (settings)  | in-progress |
+| 62  | Custom page backgrounds               | Slice 2 (settings)  | done        |
 | 53  | Time format settings                  | Slice 2 (settings)  | done        |
 | 55  | Adaptive timer mode                   | Slice 2 (settings)  | done        |
 | 56  | Stopwatch mode                        | Slice 2 (settings)  | done        |
 | 57  | Timer settings restyle                | Slice 2 (settings)  | planned     |
 | 50  | Settings page redesign                | Slice 2 (settings)  | done        |
-| 61  | Settings route modal presentation     | Slice 2 (settings)  | planned     |
+| 61  | Settings route modal presentation     | Slice 2 (settings)  | in-progress |
 | 35  | Music player custom playlist          | Slice 2 (settings)  | done        |
 | 36  | Music player progress display         | Slice 2 (settings)  | done        |
 | 40  | Music player song validation          | Slice 2 (settings)  | done        |
@@ -66,16 +67,23 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 38  | Task completion animation and archive | Slice 3 (pages)     | done        |
 | 39  | Task due dates and priority           | Slice 3 (pages)     | done        |
 | 34  | Adaptive duration logic               | Slice 3 (pages)     | planned     |
-| 63  | Journal entry templates               | Slice 3 (pages)     | planned     |
+| 63  | Journal entry templates               | Slice 3 (pages)     | in-progress |
 | 64  | Journal editor size review             | Slice 3 (pages)     | planned     |
+| 66  | Journal search                         | Slice 3 (pages)     | planned     |
+| 70  | Journal calorie tracker                | Slice 3 (pages)     | planned     |
+| 71  | Event and task reminders                | Slice 3 (pages)     | planned     |
 | 14  | Auth (login/signup)                   | Slice 4 (auth)      | done        |
 | 15  | Onboarding flow                       | Slice 4 (auth)      | in-progress |
 | 16  | Gamification & streaks                | Slice 5 (future)    | planned     |
 | 17  | Social features                       | Slice 5 (future)    | planned     |
 | 51  | Account management                    | Slice 5 (future)    | planned     |
 | 47  | Sleep schedule                        | Slice 5 (future)    | done        |
-| 58  | Tasks, timer, and Calendar redesign   | Slice 5 (future)    | planned     |
-| 65  | Theme store                           | Slice 5 (future)    | planned     |
+| 58  | Tasks, timer, and Calendar redesign   | Slice 5 (future)    | in-progress |
+| 65  | Theme and template marketplace        | Slice 5 (future)    | planned     |
+| 67  | Elixer AI mascot                      | Slice 5 (future)    | planned     |
+| 69  | Notes & notebooks                     | Slice 5 (future)    | planned     |
+
+| 72  | Music player playlist grouping | Slice 5 (future) | planned |
 
 ## Foundations
 
@@ -261,7 +269,7 @@ code in `backend/app/Http/Controllers/ApiResponse.php`, `packages/shared/src/typ
 
       Spec [0001](../../specs/_root/0001-api-response-envelope.md)
 
-### 59. App shell layout redesign · in-progress · from spec 0019
+### 59. App shell layout redesign · done · from spec 0019
 
 Refine the desktop app shell with a full height 280px sidebar that can switch to a 72px icon only rail. Use the same fixed expanded width for the desktop settings sidebar. Keep the existing navigation and routes, dock the single music player in the expanded rail, and hide its card without pausing playback when collapsed. Use named layout properties across themes and keep the development only preview built from shared components. Leave mobile navigation unchanged.
 
@@ -281,7 +289,7 @@ code in `web/src/app/router.tsx`, `web/src/app/layout/AppShell.tsx`, `web/src/ap
 - [x] Verify it: `/check verify app shell layout redesign`
 - [x] Test it: `/test app shell layout redesign`
 - [x] Review it (fresh model): `/check review app shell layout redesign`
-- [ ] Document it: `/document app shell layout redesign`
+- [x] Document it: `/document app shell layout redesign`
 
 ## Slice 1: core focus loop (MVP)
 
@@ -306,12 +314,45 @@ Track time when no timer is active, including before the first session and betwe
 
 code in `web/src/features/countdown-timer/`, `web/src/features/journal/`, `web/src/features/settings/timer/`, and `web/src/app/provider.tsx`
 
-### 6. Music player · existing
+### 68. Idle distraction tracking · in-progress · from spec 0024
 
-Play from a predefined list or a YouTube link; Spotify integration; volume and playback controls.
+Log a distraction reason during an idle period, then review recurring reasons to understand what contributes to high idle time.
+
+**Done when:** users can log a distraction against a specific idle instance and review recurring reasons alongside idle time.
+
+- [x] Design it (spec): `/architect idle distraction tracking`
+      Spec: [0024](../../specs/web/0024-idle-distraction-tracking.md)
+- [ ] Build it: `/develop idle distraction tracking`
+  - [ ] Add the version 5 reason model, migration, and coordinated writes (AC-1, AC-2, AC-9)
+  - [ ] Build the shared prompt and Journal capture and summary loop (AC-2, AC-3, AC-4, AC-6, AC-9)
+  - [ ] Add Profile reason summaries, idle history, and the live browser title (AC-7, AC-8)
+  - [ ] Add hidden tab notifications and failure handling (AC-4, AC-5, AC-10)
+- [ ] Verify it: `/check verify idle distraction tracking`
+- [ ] Test it: `/test idle distraction tracking`
+- [ ] Review it (fresh model): `/check review idle distraction tracking`
+- [ ] Document it: `/document idle distraction tracking`
+
+code in `web/src/features/countdown-timer/`, `web/src/features/journal/`, `web/src/features/settings/timer/`, `web/src/features/profile/`, `web/src/hooks/usePageTitle.ts`, and `web/src/app/provider.tsx`
+
+### 6. Music player · in-progress · from spec 0025
+
+Keep YouTube playback and add Spotify playback through its API, with a way to switch between the two sources.
+
+**Done when:** users can choose Spotify or YouTube as the active source, play through the selected provider, and switch between providers in the music player.
 
 - [x] Build it: `/develop add lofi songs`
   - [x] Add five user supplied lofi mixes to the recommended defaults (store merge extends existing playlists on restore)
+- [x] Design it (spec): `/architect Spotify API and music provider switching`
+      Spec [0025](../../specs/web/0025-spotify-provider-switching.md)
+- [ ] Build it: `/develop Spotify API and music provider switching`
+  - [ ] Migrate the local player model and add the source selector (AC-1, AC-2, AC-3)
+  - [ ] Build the Spotify connection, track link, and shared playback slice (AC-3, AC-4, AC-5, AC-7, AC-8)
+  - [ ] Add playlist context playback, selection, and removal behavior (AC-4, AC-5, AC-6)
+  - [ ] Complete recovery, cross tab ownership, mobile web, accessibility, and alpha setup (AC-7, AC-8, AC-9, AC-10)
+- [ ] Verify it: `/check verify Spotify API and music provider switching`
+- [ ] Test it: `/test Spotify API and music provider switching`
+- [ ] Review it (fresh model): `/check review Spotify API and music provider switching`
+- [ ] Document it: `/document Spotify API and music provider switching`
 
 code in `web/src/features/music-player/`
 
@@ -394,7 +435,7 @@ Pick and preview a theme; persist the choice across sessions. The page displays 
 
 code in `web/src/features/settings/theme/`
 
-### 62. Custom page backgrounds · in-progress · from spec 0020
+### 62. Custom page backgrounds · done · from spec 0020
 
 Let users add and use their own still or live backgrounds across app pages, alongside the existing theme choices.
 
@@ -402,11 +443,11 @@ Let users add and use their own still or live backgrounds across app pages, alon
 
 - [x] Design it (spec): `/architect custom page backgrounds`
       Spec: [0020](../../specs/web/0020-custom-page-backgrounds/index.md)
-- [ ] Build it: `/develop custom page backgrounds`
+- [x] Build it: `/develop custom page backgrounds`
   - [x] Add owner scoped media tables, private R2 endpoints, and sync support (AC-2, AC-3, AC-9, AC-10)
   - [x] Build the Theme settings collection, global upload progress, preview, apply, and still image layer (AC-1, AC-3, AC-4, AC-5, AC-6, AC-7)
   - [x] Add video playback, motion handling, and device fallback (AC-2, AC-6, AC-8)
-  - [ ] Add object cleanup, account purge service, and production storage configuration (AC-10, AC-11)
+  - [x] Add object cleanup, account purge service, and production storage configuration (AC-10, AC-11)
 - [x] Verify it: `/check verify custom page backgrounds`
 - [x] Test it: `/test custom page backgrounds`
 - [x] Review it (fresh model): `/check review custom page backgrounds`
@@ -482,13 +523,23 @@ Refresh Calendar, Timer, and Themes without changing their routes, existing cont
 
 code in `web/src/app/layout/Settings.tsx`, `web/src/features/settings/`, and `web/src/features/ui/navigation/Sidebar/Settings/`
 
-### 61. Settings route modal presentation · planned · needs a decision · from spec 0019 follow-up
+### 61. Settings route modal presentation · in-progress · from spec 0019 follow-up
 
 Explore a route backed settings modal while keeping the existing settings URLs. Decide how direct navigation and a page refresh should behave before implementation.
 
 **Done when:** settings can open over the previously viewed page without losing their current URLs, browser history behavior is defined, and direct navigation and refresh behavior are specified.
 
-- [ ] Design it (spec): `/architect settings route modal presentation`
+- [x] Design it (spec): `/architect settings route modal presentation`
+      Spec: [0023](../../specs/web/0023-settings-route-modal.md)
+- [ ] Build it: `/develop settings route modal presentation`
+  - [ ] Capture the app location and add the Timer dialog route while retaining direct route fallback (AC-1, AC-4, AC-8)
+  - [ ] Reuse the settings visual shell across all four routes with desktop and mobile layouts (AC-2, AC-3)
+  - [ ] Implement history, refresh, dismissal, and the unsaved draft guard (AC-5, AC-6, AC-7)
+  - [ ] Add regression checks for focus, responsive behavior, and single mounted services (AC-3, AC-8)
+- [ ] Verify it: `/check verify settings route modal presentation`
+- [ ] Test it: `/test settings route modal presentation`
+- [ ] Review it (fresh model): `/check review settings route modal presentation`
+- [ ] Document it: `/document settings route modal presentation`
 
 ### 35. Music player custom playlist · done
 
@@ -762,13 +813,23 @@ Make the timer truly adaptive by adjusting break or focus duration based on user
 
 - [ ] Build it: `/develop adaptive duration logic`
 
-### 63. Journal entry templates · planned · needs a decision
+### 63. Journal entry templates · in-progress
 
-Offer optional prompts, such as gratitude, to help users start a daily entry.
+Let users create and manage personal Markdown Journal templates, with fixed prompts to help start a daily entry. Templates stay in the current browser and are not shared or synced.
 
-**Done when:** users can choose a journal template for a new daily entry and continue editing and saving it as Markdown.
+**Done when:** users can create and choose a reusable template, prompt, or blank start for an empty daily entry, then continue editing and saving it as Markdown without changing existing entries.
 
-- [ ] Design it (spec): `/architect journal entry templates`
+- [x] Design it (spec): `/architect journal entry templates`
+      Spec: [0022](../../specs/web/0022-journal-entry-templates.md)
+- [ ] Build it: `/develop journal entry templates`
+  - [ ] Add template records, entry choice state, and a safe Journal migration (AC-2, AC-5, AC-7, AC-8)
+  - [ ] Ship the create and apply path from Journal header to Markdown editor (AC-1, AC-2, AC-4, AC-5)
+  - [ ] Complete template editing, deletion, prompts, blank starts, and empty entry handling (AC-1, AC-2, AC-3, AC-4, AC-5, AC-6)
+  - [ ] Add focused coverage for persistence, failures, and accessible dialogs (AC-1 through AC-8)
+- [ ] Verify it: `/check verify journal entry templates`
+- [ ] Test it: `/test journal entry templates`
+- [ ] Review it (fresh model): `/check review journal entry templates`
+- [ ] Document it: `/document journal entry templates`
 
 ### 64. Journal editor size review · planned
 
@@ -777,6 +838,30 @@ Measure the production bundle impact of the Journal editor and assess whether a 
 **Done when:** the editor's production bundle impact is measured, and any justified size reduction preserves current Markdown editing behavior.
 
 - [ ] Build it: `/develop journal editor size review`
+
+### 66. Journal search · planned · needs a decision
+
+Search every Journal entry across all dates, including daily writing, session reflections, and quick notes. Leave room for future Journal tags, separate from tags used in posts.
+
+**Done when:** a single search finds matching daily entries, reflections, and quick notes across all dates, and can later include Journal tags without treating them as post tags.
+
+- [ ] Design it (spec): `/architect journal search`
+
+### 70. Journal calorie tracker · planned · needs a decision
+
+Track foods and their calorie amounts in the Journal, show each day's total, and compare it with a daily calorie goal.
+
+**Done when:** you can add, edit, and remove food entries for a date, set a daily calorie goal, and see the day's total and progress toward that goal when you revisit it.
+
+- [ ] Design it (spec): `/architect journal calorie tracker`
+
+### 71. Event and task reminders · planned · needs a decision
+
+Send browser notifications five minutes before a scheduled Calendar event, when it starts, and when a task reaches its due time. Keep the event lead time fixed for this first version; user configurable timing can come later.
+
+**Done when:** browser alerts arrive five minutes before and at the start of scheduled events, and when tasks reach their due times.
+
+- [ ] Design it (spec): `/architect event and task reminders`
 
 ## Slice 4: auth & onboarding
 
@@ -847,18 +932,52 @@ Let people configure a daily wake time and target sleep duration, optionally ove
 
 code in `web/src/features/sleep-schedule/`, `web/src/features/calendar/`, `web/src/features/settings/calendar/Index.tsx`, and `web/src/app/routes/my/Calendar.tsx`
 
-### 58. Tasks, timer, and Calendar redesign · planned · from spec 0012 · needs a decision
+### 58. Tasks, timer, and Calendar redesign · in-progress · from spec 0012
 
-After the shared task drawer prototype has been tried, define a unified visual direction for task management, the timer, and Calendar.
+After the shared task drawer prototype has been tried, define a unified visual direction for task management, the timer, and Calendar. The Calendar timeline shows the time remaining until scheduled sleep and the duration of open gaps between scheduled tasks.
 
-**Done when:** the approved visual redesign is implemented across task management, the timer dashboard, and Calendar without changing the existing task, timer, or scheduling behavior.
+**Done when:** the approved visual redesign is implemented across task management, the timer dashboard, and Calendar without changing existing behavior, and the Calendar timeline shows the time remaining until scheduled sleep and the time between scheduled tasks.
 
-- [ ] Design it (spec): `/architect tasks timer and Calendar redesign` (from spec 0012)
+- [x] Design it (spec): `/architect tasks timer and Calendar redesign` (from spec 0012)
+- [ ] Build it: `/develop tasks timer and Calendar redesign`
+  - [ ] Derive bedtime countdowns and task gaps from existing schedule data, including overnight occurrences (AC-1, AC-3)
+  - [ ] Render the countdown across time grid views, with rollover and header fallback (AC-1, AC-2)
+  - [ ] Render accessible gap labels and verify existing Calendar behavior remains unchanged (AC-3, AC-4, AC-5)
+- [ ] Verify it: `/check verify tasks timer and Calendar redesign`
+- [ ] Test it: `/test tasks timer and Calendar redesign`
+- [ ] Review it (fresh model): `/check review tasks timer and Calendar redesign`
+- [ ] Document it: `/document tasks timer and Calendar redesign`
 
-### 65. Theme store · planned · needs a decision · from spec 0020
+Spec: [0021](../../specs/web/0021-calendar-timeline-indicators.md)
 
-Let users publish and sell theme packages that combine still or live backgrounds, titles and descriptions, color themes, and blur settings. Consider a higher background cap as a paid benefit.
+### 65. Theme and template marketplace · planned · needs a decision · from spec 0020
 
-**Done when:** creators can publish a theme package and other users can browse, acquire, and apply it; package contents and paid limits are defined by its own spec.
+Expand the planned theme store so creators can also publish journal and website templates. Treat official and user-created plugins as a separate future feature.
 
-- [ ] Design it (spec): `/architect theme store` (from spec 0020)
+**Done when:** creators can publish theme packages and journal or website templates, and users can browse, acquire, and apply them; the spec defines package contents and publishing rules.
+
+- [ ] Design it (spec): `/architect theme and template marketplace` (extend spec 0020)
+
+### 67. Elixer AI mascot · planned · needs a decision
+
+Elixer is a conversational AI mascot, visible throughout the web app by default and opened when someone wants focus coaching. It uses journal entries and focus sessions only when chosen to share, can be turned off in settings, and is planned for mobile as a later app wide step; editable memory and paid actions remain future possibilities.
+
+**Done when:** Elixer offers conversational coaching grounded only in journal entries or focus sessions the person chooses to share, explains what information it uses, and can be turned off; the spec records future mobile access, editable memory, and paid actions.
+
+- [ ] Design it (spec): `/architect Elixer AI mascot`
+
+### 69. Notes & notebooks · planned · needs a decision
+
+Create a standalone Notes page for notes about anything, separate from Journal entries and Brain dump captures. Group notes in notebooks and use labels to group them across notebooks.
+
+**Done when:** you can create and edit standalone notes on their own page, organize them in notebooks, and apply labels to group and filter notes across notebooks.
+
+- [ ] Design it (spec): `/architect notes and notebooks`
+
+### 72. Music player playlist grouping · planned · needs a decision · from spec 0025
+
+Organize music into groups. When a Spotify playlist link is added, create a group titled with the playlist title.
+
+**Done when:** adding a Spotify playlist link creates a group named from its Spotify title and users can manage the group as a music collection.
+
+- [ ] Design it (spec): `/architect music player playlist grouping` (from spec 0025)
