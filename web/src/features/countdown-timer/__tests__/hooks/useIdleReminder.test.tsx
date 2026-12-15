@@ -1,6 +1,8 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
-import toast from "react-hot-toast";
-import { startTimerCoordinator } from "@/features/countdown-timer/services/timer-coordinator";
+import {
+  dispatchTimerCommandWithResult,
+  startTimerCoordinator,
+} from "@/features/countdown-timer/services/timer-coordinator";
 import {
   createIdleStopwatchState,
   useCountdownTimerStore,
@@ -11,7 +13,35 @@ import { useSleepScheduleStore } from "@/features/sleep-schedule/stores/sleep-sc
 import useIdleReminder from "@/features/countdown-timer/hooks/useIdleReminder";
 import { vi } from "vitest";
 
-vi.mock("react-hot-toast", () => ({ default: vi.fn() }));
+type FakeNotification = {
+  title: string;
+  options: NotificationOptions;
+  onshow: ((event: Event) => void) | null;
+  onclick: ((event: Event) => void) | null;
+  closed: boolean;
+  close: () => void;
+};
+
+const notifications: FakeNotification[] = [];
+
+class NotificationStub implements FakeNotification {
+  static permission: NotificationPermission = "granted";
+  title: string;
+  options: NotificationOptions;
+  onshow: ((event: Event) => void) | null = null;
+  onclick: ((event: Event) => void) | null = null;
+  closed = false;
+
+  constructor(title: string, options: NotificationOptions) {
+    this.title = title;
+    this.options = options;
+    notifications.push(this);
+  }
+
+  close() {
+    this.closed = true;
+  }
+}
 
 const setVisibility = (visibilityState: DocumentVisibilityState) => {
   Object.defineProperty(document, "visibilityState", {
@@ -52,6 +82,7 @@ describe("useIdleReminder", () => {
       trackedIntervals: [],
       reflectionDraft: "",
       idleReminderProgress: {},
+      distractionLogs: [],
     });
     useSleepScheduleStore.setState({
       settings: {
@@ -60,7 +91,9 @@ describe("useIdleReminder", () => {
         bedTimeOverride: null,
       },
     });
-    vi.mocked(toast).mockClear();
+    notifications.length = 0;
+    NotificationStub.permission = "granted";
+    vi.stubGlobal("Notification", NotificationStub);
   });
 
   afterEach(() => {
@@ -94,85 +127,75 @@ describe("useIdleReminder", () => {
       )!.id;
   };
 
-  it("counts only visible time after returning from a hidden state", () => {
+  it("counts hidden awake time and makes one generic notification attempt", async () => {
     setVisibility("hidden");
     const intervalId = startCoordinatorAndIdleInterval();
-    renderHook(() => useIdleReminder());
+    const { result } = renderHook(() => useIdleReminder());
 
-    act(() => vi.advanceTimersByTime(60_000));
-
-    expect(
-      useSessionHistoryStore.getState().idleReminderProgress[intervalId],
-    ).toBeUndefined();
-
-    const visibleAt = Date.now();
-    setVisibility("visible");
-    act(() => document.dispatchEvent(new Event("visibilitychange")));
-    act(() => vi.advanceTimersByTime(2_000));
-
-    expect(
-      useSessionHistoryStore.getState().idleReminderProgress[intervalId],
-    ).toMatchObject({
-      accumulatedAwakeMilliseconds: 2_000,
-      accountedThrough: visibleAt + 2_000,
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
     });
-    expect(toast).not.toHaveBeenCalled();
-  });
-
-  it("shows one toast in only the tab that receives its reminder event", () => {
-    const intervalId = startCoordinatorAndIdleInterval();
-    const firstTab = renderHook(() => useIdleReminder());
-    const secondTab = renderHook(() => useIdleReminder());
-
-    act(() => vi.advanceTimersByTime(5 * 60_000));
 
     expect(
       useSessionHistoryStore.getState().idleReminderProgress[intervalId],
     ).toMatchObject({
       accumulatedAwakeMilliseconds: 5 * 60_000,
       reminded: true,
+      acknowledged: false,
+      notificationAttempted: true,
     });
-    expect(toast).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenCalledWith(
-      "You’ve been in the app without a timer for a while. Ready to start one?",
-      { id: `idle-reminder-${intervalId}` },
-    );
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({
+      title: "Elixer Focus idle reminder",
+      options: {
+        body: "You have an open idle interval. Return when you are ready to focus.",
+        tag: "idle-reminder",
+      },
+    });
+    expect(result.current.notificationPermission).toBe("granted");
 
-    act(() => vi.advanceTimersByTime(5_000));
-
-    expect(toast).toHaveBeenCalledTimes(1);
-    firstTab.unmount();
-    secondTab.unmount();
+    act(() => notifications[0]?.onshow?.(new Event("show")));
+    expect(result.current.notificationFailed).toBe(false);
   });
 
-  it("holds a toast received while hidden until the tab becomes visible", () => {
-    setVisibility("hidden");
+  it("attempts a notification once when a visible due reminder becomes hidden", async () => {
     const intervalId = startCoordinatorAndIdleInterval();
     renderHook(() => useIdleReminder());
-    act(() => vi.advanceTimersByTime(1_000));
-    setVisibility("visible");
-    act(() => document.dispatchEvent(new Event("visibilitychange")));
-    act(() => vi.advanceTimersByTime(299_000));
-    vi.setSystemTime(Date.now() + 1_000);
 
-    const progress =
-      useSessionHistoryStore.getState().idleReminderProgress[intervalId];
-    expect(progress?.accumulatedAwakeMilliseconds).toBe(299_000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+    });
 
-    setVisibility("hidden");
-    act(() => document.dispatchEvent(new Event("visibilitychange")));
     expect(
       useSessionHistoryStore.getState().idleReminderProgress[intervalId],
-    ).toMatchObject({ reminded: true });
-    expect(toast).not.toHaveBeenCalled();
+    ).toMatchObject({
+      accumulatedAwakeMilliseconds: 5 * 60_000,
+      reminded: true,
+      notificationAttempted: false,
+    });
+    expect(notifications).toHaveLength(0);
 
-    setVisibility("visible");
-    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    setVisibility("hidden");
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      await Promise.resolve();
+    });
 
-    expect(toast).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenCalledWith(
-      "You’ve been in the app without a timer for a while. Ready to start one?",
-      { id: `idle-reminder-${intervalId}` },
-    );
+    expect(
+      useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+    ).toMatchObject({ reminded: true, notificationAttempted: true });
+    expect(notifications).toHaveLength(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(notifications).toHaveLength(1);
+    await dispatchTimerCommandWithResult({
+      type: "dismiss-idle-reminder",
+      intervalId,
+    });
+    expect(
+      useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+    ).toMatchObject({ acknowledged: true });
   });
 });

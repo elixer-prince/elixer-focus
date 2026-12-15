@@ -5,6 +5,7 @@ import {
   useGetTotalFocusTime,
 } from "@/features/countdown-timer/stores/session-history-store";
 import useTrackedTimeTotalsForRanges from "@/features/countdown-timer/hooks/useTrackedTimeTotals";
+import IdleIntervals from "@/features/journal/components/DailyEntry/IdleIntervals";
 import { formatElapsedTime } from "@/utils/formatting";
 import { Badge, Button } from "@/components/ui";
 import { format } from "date-fns";
@@ -205,6 +206,8 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
           </div>
         )}
       </div>
+
+      <IdleIntervals selectedDate={selectedDate} />
 
       {/* Markdown Editor / View */}
       <div className="border-base-300 bg-base-100 rounded-lg border transition-colors duration-500">

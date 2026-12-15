@@ -322,13 +322,13 @@ Log a distraction reason during an idle period, then review recurring reasons to
 
 - [x] Design it (spec): `/architect idle distraction tracking`
       Spec: [0024](../../specs/web/0024-idle-distraction-tracking.md)
-- [ ] Build it: `/develop idle distraction tracking`
-  - [ ] Add the version 5 reason model, migration, and coordinated writes (AC-1, AC-2, AC-9)
-  - [ ] Build the shared prompt and Journal capture and summary loop (AC-2, AC-3, AC-4, AC-6, AC-9)
-  - [ ] Add Profile reason summaries, idle history, and the live browser title (AC-7, AC-8)
-  - [ ] Add hidden tab notifications and failure handling (AC-4, AC-5, AC-10)
+- [x] Build it: `/develop idle distraction tracking`
+  - [x] Add the version 5 reason model, migration, and coordinated writes (AC-1, AC-2, AC-9)
+  - [x] Build the shared prompt and Journal capture and summary loop (AC-2, AC-3, AC-4, AC-6, AC-9)
+  - [x] Add Profile reason summaries, idle history, and the live browser title (AC-7, AC-8)
+  - [x] Add hidden tab notifications and failure handling (AC-4, AC-5, AC-10)
 - [ ] Verify it: `/check verify idle distraction tracking`
-- [ ] Test it: `/test idle distraction tracking`
+- [x] Test it: `/test idle distraction tracking`
 - [ ] Review it (fresh model): `/check review idle distraction tracking`
 - [ ] Document it: `/document idle distraction tracking`
 

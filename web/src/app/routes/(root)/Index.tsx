@@ -1,15 +1,13 @@
 import CountdownTimerContainer from "@/features/countdown-timer/components/Index";
-import { useTimerRunning } from "@/features/countdown-timer/stores/countdown-store";
 import { Button } from "@/components/ui";
 import useOpenTaskDrawer from "@/features/tasks/context/useOpenTaskDrawer";
 import usePageTitle from "@/hooks/usePageTitle";
 
 const HomeRoute = () => {
   const { updatePageTitle } = usePageTitle();
-  const timerRunning = useTimerRunning();
   const openTaskDrawer = useOpenTaskDrawer();
 
-  if (!timerRunning) updatePageTitle("Elixer Focus - Home");
+  updatePageTitle("Elixer Focus - Home");
 
   return (
     <div

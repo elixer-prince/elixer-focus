@@ -31,6 +31,7 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 - Completed sessions and idle or overrun time are tracked in `session-history-store.ts`. The reflection modal opens from `lastCompletedSession` and resolves through the coordinator.
 - Range totals merge overlapping clipped idle spans and overrun spans by session type before summing, so overlapping records do not inflate reported durations.
 - Idle reminders are web only and coordinated through the timer coordinator. The persisted delay defaults to 15 minutes and is set through `set-idle-reminder-delay`; `idleReminderProgress` is keyed by the open idle interval and stores accumulated awake time and whether it has triggered. `useIdleReminder` reports only visible time, and `utils/idle-reminder.ts` excludes planned sleep while counting normally when no valid sleep plan exists. Keep reminder progress separate from raw `TrackedInterval` records and account sync, and do not request desktop notification permission.
+- Distraction reason logs are separate from `TrackedInterval` records, link to one idle interval, and allow each reason code only once per interval. Route log and reminder writes through the timer coordinator, and keep both collections local and out of account sync.
 - `CountdownEndTime` uses the active snapshot's `endsAt` while running. While paused, it estimates the end from `pausedRemainingSeconds` and current time, refreshing each minute. It follows the saved time format and includes the date when the end is on another local day.
 - In adaptive mode the Short Break reads "Derived Break" in user facing text (timer header, session switcher, end modal, notification, reflection modal) via `getSessionTypeLabel()` in `utils/session-label.ts`. The stored session type stays "Short Break" in history, sync, journal stats, and settings.
 - Stopwatch button and ring clicks go through `useStopwatchCommand()` (`hooks/useStopwatchCommand.ts`), which plays the matching click sound before dispatching: on click for start and resume, off click for pause, reset sound for stop and reset. Sounds play only in the tab that received the click, matching the countdown hooks.
@@ -48,5 +49,6 @@ Adaptive pomodoro timer: focus, short break, and long break sessions with a focu
 
 - [0005](../../../../docs/specs/web/0005-idle-session-overrun/index.md): idle and session overrun tracking.
 - [0006](../../../../docs/specs/web/0006-focus-sessions-before-long-break.md): focus sessions before a long break.
+- [0024](../../../../docs/specs/web/0024-idle-distraction-tracking.md): idle distraction tracking.
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

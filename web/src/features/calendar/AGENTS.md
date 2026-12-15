@@ -13,6 +13,8 @@ The coordinator also owns Task and Subtask writes from `web/src/features/tasks/`
 
 Use the local date helpers in `utils/calendar-date.ts` for calendar dates. Keep saved occurrence details independent from later task edits, as required by the Calendar spec.
 
+Use `useTimeFormat()` from `@/stores/date` for FullCalendar axis and event formatters and for custom time labels, so Calendar time text follows the saved preference.
+
 Calendar tests live in `__tests__/`. Run focused tests from the repository root with `npm --prefix web run test -- --run <test-file>`.
 
 ## Agent skills

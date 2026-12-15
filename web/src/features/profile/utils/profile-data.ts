@@ -1,7 +1,10 @@
 import type { CompletedSession } from "@/features/countdown-timer/types/completed-session";
 import type { TrackedInterval } from "@/features/countdown-timer/types/tracked-interval";
+import type { DistractionLog } from "@/features/countdown-timer/types/distraction-log";
 import type { Task } from "@/features/tasks/types/task";
 import { getTrackedIntervalElapsedSeconds } from "@/features/countdown-timer/utils/tracked-intervals";
+import { getDistractionReasonLabel } from "@/features/countdown-timer/utils/distraction-logs";
+import { formatElapsedTime } from "@/utils/formatting";
 import {
   calculateFocusSessionStreak,
   calculateHighestStreak,
@@ -18,7 +21,7 @@ export type ProfileStats = {
 
 export type ProfileActivity = {
   id: string;
-  kind: "session" | "task";
+  kind: "session" | "task" | "idle";
   title: string;
   detail: string;
   completedAt: number;
@@ -58,6 +61,7 @@ export const getRecentProfileActivity = (
   trackedIntervals: TrackedInterval[] = [],
   limit = 5,
   now = Date.now(),
+  distractionLogs: DistractionLog[] = [],
 ): ProfileActivity[] => {
   const overrunSecondsBySession = new Map<string, number>();
   for (const interval of trackedIntervals) {
@@ -94,7 +98,32 @@ export const getRecentProfileActivity = (
       completedAt: task.completedAt,
     }));
 
-  return [...sessionActivity, ...taskActivity]
+  const logsByInterval = new Map<string, DistractionLog[]>();
+  for (const log of distractionLogs) {
+    const intervalLogs = logsByInterval.get(log.intervalId) ?? [];
+    intervalLogs.push(log);
+    logsByInterval.set(log.intervalId, intervalLogs);
+  }
+
+  const idleActivity = trackedIntervals
+    .filter((interval) => interval.kind === "idle")
+    .map((interval) => {
+      const labels = (logsByInterval.get(interval.id) ?? []).map((log) =>
+        getDistractionReasonLabel(log.reasonCode),
+      );
+      const duration = formatElapsedTime(
+        getTrackedIntervalElapsedSeconds(interval, now),
+      );
+      return {
+        id: `idle-${interval.id}`,
+        kind: "idle" as const,
+        title: "Idle period",
+        detail: [duration, ...labels].join(" · "),
+        completedAt: interval.startedAt,
+      };
+    });
+
+  return [...sessionActivity, ...taskActivity, ...idleActivity]
     .sort((first, second) => second.completedAt - first.completedAt)
     .slice(0, limit);
 };

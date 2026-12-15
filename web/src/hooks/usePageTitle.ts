@@ -1,33 +1,60 @@
 import { formatTimeInMinutesAndSeconds } from "@/utils/formatting";
 import { useCallback } from "react";
 
+let routeTitle = "Elixer Focus - Home";
+let idleTitle: string | null = null;
+let timerTitle: string | null = null;
+
+const applyPageTitle = () => {
+  if (typeof document === "undefined") return;
+  document.title = timerTitle ?? idleTitle ?? routeTitle;
+};
+
 const usePageTitle = () => {
-  // * Locked * //
   const displayRemainingTimeInPageTitle = useCallback(
     (remainingSeconds: number, currentSessionType: string) => {
       const time = formatTimeInMinutesAndSeconds(remainingSeconds);
 
       if (currentSessionType === "Focus") {
-        document.title = `${time} - Time to focus!`;
+        timerTitle = `${time} - Time to focus!`;
       } else {
-        document.title = `${time} - Take a break!`;
+        timerTitle = `${time} - Take a break!`;
       }
+      applyPageTitle();
     },
     [],
   );
 
-  // * Locked * //
   const resetPageTitle = useCallback(() => {
-    document.title = "Elixer Focus - Home";
+    timerTitle = null;
+    applyPageTitle();
   }, []);
 
-  // * Locked * //
   const updatePageTitle = useCallback((newTitle: string = "Elixer Focus") => {
-    document.title = newTitle;
+    routeTitle = newTitle;
+    applyPageTitle();
+  }, []);
+
+  const displayIdleTimeInPageTitle = useCallback((elapsedSeconds: number) => {
+    idleTitle = `${formatTimeInMinutesAndSeconds(elapsedSeconds)} - Idle`;
+    applyPageTitle();
+  }, []);
+
+  const clearIdlePageTitle = useCallback(() => {
+    idleTitle = null;
+    applyPageTitle();
+  }, []);
+
+  const clearTimerPageTitle = useCallback(() => {
+    timerTitle = null;
+    applyPageTitle();
   }, []);
 
   return {
     displayRemainingTimeInPageTitle,
+    displayIdleTimeInPageTitle,
+    clearIdlePageTitle,
+    clearTimerPageTitle,
     resetPageTitle,
     updatePageTitle,
   };

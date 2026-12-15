@@ -29,6 +29,7 @@ describe("recent profile activity", () => {
       ],
       lastCompletedSession: null,
       reflectionDraft: "",
+      distractionLogs: [],
     });
     useTasksStore.setState({ tasks: [], taskHistory: [] });
   });

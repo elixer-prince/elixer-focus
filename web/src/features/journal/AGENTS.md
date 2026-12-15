@@ -23,6 +23,7 @@ Daily writing space: a Markdown entry per day, session stats, a focus time chart
 - Reflection notes dedupe by `sessionId`, so resolving the same session twice updates rather than duplicates.
 - Notes and session reflections may include an optional emoji, persisted as `JournalNote` metadata.
 - The Journal calendar marks dates with entry or note content and completed Focus sessions separately; show both markers when a date has both, using distinct theme-aware colors and a legend.
+- `components/DailyEntry/IdleIntervals.tsx` shows idle intervals overlapping the selected local day and their linked distraction reasons. Split durations at local midnight, and treat each selected reason as associated with the full interval overlap rather than as an additive share.
 - Journal persistence migrates the old `journal-storage` localStorage record to IndexedDB; keep the app and account sync gated until hydration finishes.
 - If IndexedDB is unavailable, the storage adapter falls back to localStorage and reports the reduced storage capacity or save failure to the user.
 - The Markdown editor is `@atomic-editor/editor`, controlled through `markdownSource` and `onMarkdownChange`. Pass a `documentId` that changes with the date to force a remount when switching days.
@@ -37,5 +38,6 @@ Daily writing space: a Markdown entry per day, session stats, a focus time chart
 ## Related specs
 
 - [0003](../../../../docs/specs/web/0003-journal.md): journal.
+- [0024](../../../../docs/specs/web/0024-idle-distraction-tracking.md): idle interval reason capture and daily summaries.
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

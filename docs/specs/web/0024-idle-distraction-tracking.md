@@ -1,7 +1,7 @@
 # 0024. Idle distraction tracking
 
 **Date**: 2026-12-15
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

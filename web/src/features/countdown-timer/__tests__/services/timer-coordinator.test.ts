@@ -1,6 +1,7 @@
 import { waitFor } from "@testing-library/react";
 import {
   dispatchTimerCommand,
+  dispatchTimerCommandWithResult,
   getTimerCoordinatorStatus,
   restoreActiveTimerSnapshot,
   subscribeToIdleReminder,
@@ -96,6 +97,7 @@ const setInitialStoreState = () => {
     trackedIntervals: [],
     reflectionDraft: "",
     idleReminderProgress: {},
+    distractionLogs: [],
   });
   useJournalStore.setState({ entries: [], notes: [] });
   useSleepScheduleStore.setState({
@@ -150,6 +152,7 @@ describe("timer coordinator", () => {
     tabId: string,
     fromAt: number,
     toAt: number,
+    isHidden = false,
   ) =>
     dispatchTimerCommand({
       type: "report-idle-reminder-time",
@@ -157,6 +160,7 @@ describe("timer coordinator", () => {
       tabId,
       fromAt,
       toAt,
+      isHidden,
     });
 
   beforeEach(() => {
@@ -1578,7 +1582,7 @@ describe("timer coordinator", () => {
     expect(useSessionHistoryStore.getState().lastCompletedSession).toBeNull();
   });
 
-  it("counts visible time with no sleep plan and triggers once per idle interval", () => {
+  it("counts awake time with no sleep plan and triggers once per idle interval", () => {
     const now = Date.now();
     useSessionStore.setState({ idleReminderDelay: 5 });
     const intervalId = startIdleReminderInterval(now - 5 * 60_000);
@@ -1599,11 +1603,13 @@ describe("timer coordinator", () => {
     expect(listener).toHaveBeenCalledWith({
       intervalId,
       targetTabId: "visible-tab",
+      attemptNotification: false,
     });
   });
 
   it("reminds during idle time after a session reflection is resolved", () => {
-    const startedAt = Date.now() - 5 * 60_000;
+    const now = Date.now();
+    const startedAt = now - 5 * 60_000 - 1_000;
     useSessionStore.setState({ idleReminderDelay: 5 });
     useSessionHistoryStore
       .getState()
@@ -1620,11 +1626,12 @@ describe("timer coordinator", () => {
     const listener = vi.fn();
     unsubscribeIdleReminder = subscribeToIdleReminder(listener);
 
-    reportIdleReminderTime(intervalId, "visible-tab", startedAt, Date.now());
+    reportIdleReminderTime(intervalId, "visible-tab", startedAt, now);
 
     expect(listener).toHaveBeenCalledWith({
       intervalId,
       targetTabId: "visible-tab",
+      attemptNotification: false,
     });
   });
 
@@ -1665,7 +1672,7 @@ describe("timer coordinator", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["running countdown", "running stopwatch", "pending reflection"])(
+  it.each(["running countdown", "running stopwatch"])(
     "does not count time during a %s",
     (ineligibleState) => {
       const now = Date.now();
@@ -1686,17 +1693,6 @@ describe("timer coordinator", () => {
             status: "running",
           },
         });
-      } else {
-        useSessionHistoryStore.setState({
-          lastCompletedSession: {
-            id: "pending-reflection",
-            sessionType: "Focus",
-            durationInSeconds: 1_500,
-            completedAt: startedAt,
-            createdAt: startedAt,
-            updatedAt: startedAt,
-          },
-        });
       }
 
       reportIdleReminderTime(intervalId, "visible-tab", startedAt, now);
@@ -1707,6 +1703,282 @@ describe("timer coordinator", () => {
         accumulatedAwakeMilliseconds: 0,
         reminded: false,
       });
+    },
+  );
+
+  it("counts idle time while a session reflection is still pending", () => {
+    const now = Date.now();
+    const startedAt = now - 5 * 60_000;
+    useSessionStore.setState({
+      idleReminderDelay: 5,
+      attributeSessionOverrun: false,
+    });
+    useSessionHistoryStore
+      .getState()
+      .completeSession("Focus", 1_500, startedAt, "pending-session", false);
+    const intervalId = useSessionHistoryStore
+      .getState()
+      .trackedIntervals.find(
+        (interval) => interval.kind === "idle" && interval.endedAt === null,
+      )!.id;
+    startFallbackCoordinator();
+    const listener = vi.fn();
+    unsubscribeIdleReminder = subscribeToIdleReminder(listener);
+
+    reportIdleReminderTime(intervalId, "visible-tab", startedAt, now);
+
+    expect(
+      useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+    ).toMatchObject({
+      accumulatedAwakeMilliseconds: 5 * 60_000,
+      reminded: true,
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("attempts one hidden notification after a visible reminder is due", () => {
+    const now = Date.now();
+    const startedAt = now - 5 * 60_000;
+    useSessionStore.setState({ idleReminderDelay: 5 });
+    const intervalId = startIdleReminderInterval(startedAt);
+    startFallbackCoordinator();
+    const listener = vi.fn();
+    unsubscribeIdleReminder = subscribeToIdleReminder(listener);
+
+    reportIdleReminderTime(intervalId, "visible-tab", startedAt, now);
+    expect(
+      useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+    ).toMatchObject({ reminded: true, notificationAttempted: false });
+    expect(listener).toHaveBeenCalledWith({
+      intervalId,
+      targetTabId: "visible-tab",
+      attemptNotification: false,
+    });
+
+    listener.mockClear();
+    dispatchTimerCommand({
+      type: "attempt-idle-reminder-notification",
+      intervalId,
+      tabId: "visible-tab",
+    });
+    dispatchTimerCommand({
+      type: "attempt-idle-reminder-notification",
+      intervalId,
+      tabId: "visible-tab",
+    });
+
+    expect(
+      useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+    ).toMatchObject({ reminded: true, notificationAttempted: true });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith({
+      intervalId,
+      targetTabId: "visible-tab",
+      attemptNotification: true,
+    });
+  });
+
+  it("saves reasons through the timer coordinator and rejects duplicate labels", async () => {
+    const intervalId = startIdleReminderInterval(Date.now());
+    startFallbackCoordinator();
+    const reasons = [{ reasonCode: "phone-social" as const, note: "Check" }];
+
+    await dispatchTimerCommandWithResult({
+      type: "save-distraction-logs",
+      intervalId,
+      reasons,
+    });
+
+    expect(
+      JSON.parse(localStorage.getItem("session-history-storage") ?? "{}").state
+        .distractionLogs,
+    ).toMatchObject([
+      { intervalId, reasonCode: "phone-social", note: "Check" },
+    ]);
+    await expect(
+      dispatchTimerCommandWithResult({
+        type: "save-distraction-logs",
+        intervalId,
+        reasons,
+      }),
+    ).rejects.toThrow("This reason is already saved for the interval.");
+    expect(useSessionHistoryStore.getState().distractionLogs).toHaveLength(1);
+  });
+
+  it("waits for owner command results in a follower tab", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: { request: () => new Promise<void>(() => undefined) },
+    });
+    stopCoordinator = startTimerCoordinator();
+    const channel = channels[0]!;
+    const snapshot = {
+      timerRunning: false,
+      timerPaused: true,
+      remainingTimeInSeconds: 1_500,
+      sessionProgressInSeconds: 0,
+      timerEndTime: null,
+      timerPausedRemainingTime: null,
+      adaptiveBreakOverride: null,
+      currentSessionType: "Focus",
+      currentSessionCount: 0,
+      activeTimerSnapshot: null,
+      stopwatchState: createIdleStopwatchState(),
+    };
+    channel.onmessage?.({
+      data: { type: "state", snapshot },
+    } as MessageEvent);
+    await waitFor(() => expect(getTimerCoordinatorStatus().ready).toBe(true));
+
+    const successfulCommand = dispatchTimerCommandWithResult({
+      type: "dismiss-idle-reminder",
+      intervalId: "idle-1",
+    });
+    await waitFor(() =>
+      expect(channel.messages.at(-1)).toMatchObject({ type: "command" }),
+    );
+    const successRequestId = (
+      channel.messages.at(-1) as { requestId: string }
+    ).requestId;
+    channel.onmessage?.({
+      data: { type: "command-result", requestId: successRequestId },
+    } as MessageEvent);
+    await expect(successfulCommand).resolves.toBeUndefined();
+
+    const failedCommand = dispatchTimerCommandWithResult({
+      type: "save-distraction-logs",
+      intervalId: "idle-1",
+      reasons: [{ reasonCode: "phone-social" }],
+    });
+    await waitFor(() =>
+      expect(channel.messages.at(-1)).toMatchObject({ type: "command" }),
+    );
+    const failureRequestId = (
+      channel.messages.at(-1) as { requestId: string }
+    ).requestId;
+    channel.onmessage?.({
+      data: {
+        type: "command-result",
+        requestId: failureRequestId,
+        error: "Storage full",
+      },
+    } as MessageEvent);
+    await expect(failedCommand).rejects.toThrow("Storage full");
+  });
+
+  it("persists a reason batch before broadcasting and rejects a duplicate tab write", async () => {
+    const intervalId = startIdleReminderInterval(Date.now());
+    await startSupportedCoordinator();
+    const channel = channels[0]!;
+    const observedPersistedLogs: unknown[][] = [];
+    const originalPostMessage = channel.postMessage.bind(channel);
+    channel.postMessage = (message) => {
+      const type = (message as { type?: string }).type;
+      if (type === "state" || type === "command-result") {
+        const persistedState = JSON.parse(
+          localStorage.getItem("session-history-storage") ?? "{}",
+        ).state;
+        if (persistedState.distractionLogs?.length) {
+          observedPersistedLogs.push(persistedState.distractionLogs);
+        }
+      }
+      originalPostMessage(message);
+    };
+
+    const command = {
+      type: "save-distraction-logs" as const,
+      intervalId,
+      reasons: [{ reasonCode: "phone-social" as const, note: "Check" }],
+    };
+    const sendOwnerCommand = (requestId: string) => {
+      channel.onmessage?.({
+        data: { type: "command", command, requestId },
+      } as MessageEvent);
+    };
+
+    sendOwnerCommand("reason-save-first");
+    await waitFor(() =>
+      expect(channel.messages).toContainEqual({
+        type: "command-result",
+        requestId: "reason-save-first",
+      }),
+    );
+
+    expect(observedPersistedLogs.length).toBeGreaterThan(0);
+    expect(useSessionHistoryStore.getState().distractionLogs).toHaveLength(1);
+
+    sendOwnerCommand("reason-save-duplicate");
+    await waitFor(() =>
+      expect(channel.messages).toContainEqual({
+        type: "command-result",
+        requestId: "reason-save-duplicate",
+        error: "This reason is already saved for the interval.",
+      }),
+    );
+    expect(useSessionHistoryStore.getState().distractionLogs).toHaveLength(1);
+  });
+
+  it.each(["pomodoro", "adaptive", "stopwatch"] as const)(
+    "starts Focus from idle without changing %s mode settings",
+    async (mode) => {
+      useSessionStore.setState({
+        timerMode: mode,
+        currentSessionType: "Short Break",
+        focusDuration: 35,
+        shortBreakDuration: 7,
+        longBreakDuration: 18,
+        sessionCountLimit: 6,
+        adaptiveBreakRatio: 0.3,
+      });
+      if (mode === "stopwatch") {
+        useCountdownTimerStore.setState({
+          stopwatchState: {
+            ...createIdleStopwatchState(),
+            status: "stopped",
+            elapsedMilliseconds: 45_000,
+          },
+        });
+      }
+      startFallbackCoordinator();
+      const intervalId = startIdleReminderInterval(Date.now() - 120_000);
+
+      await dispatchTimerCommandWithResult({ type: "start-focus-from-idle" });
+
+      const session = useSessionStore.getState();
+      const timer = useCountdownTimerStore.getState();
+      expect(session).toMatchObject({
+        timerMode: mode,
+        currentSessionType: "Focus",
+        focusDuration: 35,
+        shortBreakDuration: 7,
+        longBreakDuration: 18,
+        sessionCountLimit: 6,
+        adaptiveBreakRatio: 0.3,
+      });
+      expect(
+        useSessionHistoryStore
+          .getState()
+          .trackedIntervals.find((interval) => interval.id === intervalId)
+          ?.endedAt,
+      ).not.toBeNull();
+      expect(
+        useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+      ).toBeUndefined();
+
+      if (mode === "stopwatch") {
+        expect(timer.stopwatchState).toMatchObject({
+          status: "running",
+          elapsedMilliseconds: 0,
+        });
+      } else {
+        expect(timer).toMatchObject({
+          timerRunning: true,
+          timerPaused: false,
+          startTimeInMinutes: 35,
+          remainingTimeInSeconds: 35 * 60,
+        });
+      }
     },
   );
 
@@ -1754,6 +2026,7 @@ describe("timer coordinator", () => {
             tabId,
             fromAt,
             toAt,
+            isHidden: false,
           },
         },
       } as MessageEvent);
@@ -1780,12 +2053,13 @@ describe("timer coordinator", () => {
     expect(listener).toHaveBeenCalledWith({
       intervalId,
       targetTabId: "second-tab",
+      attemptNotification: false,
     });
     expect(
       channels[0].messages.filter(
         (message) => (message as { type?: string }).type === "state",
       ),
-    ).toHaveLength(stateMessageCount);
+    ).toHaveLength(stateMessageCount + 1);
     expect(
       channels[0].messages.filter(
         (message) => (message as { type?: string }).type === "idle-reminder",

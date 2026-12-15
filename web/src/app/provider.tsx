@@ -3,6 +3,7 @@ import ConfirmProvider from "@/components/confirm/ConfirmProvider";
 import BackgroundLayer from "@/features/backgrounds/components/BackgroundLayer";
 import BackgroundUploadStatus from "@/features/backgrounds/components/BackgroundUploadStatus";
 import TimerCoordinatorWarning from "@/features/countdown-timer/components/TimerCoordinatorWarning";
+import IdleDistractionPrompt from "@/features/countdown-timer/components/IdleDistractionPrompt";
 import MusicProvider from "@/app/providers/Music";
 import useAutoSyncTimer from "@/features/countdown-timer/hooks/useAutoSyncTimer";
 import useCountdownTimer from "@/features/countdown-timer/hooks/useCountdownTimer";
@@ -19,7 +20,7 @@ const GlobalHooks = () => {
   const coordinator = useTimerCoordinatorStatus();
   useDate();
   useCountdownTimer();
-  useIdleReminder();
+  const idleReminderNotificationStatus = useIdleReminder();
   useAutoSyncTimer();
   useAppTheme();
 
@@ -28,7 +29,11 @@ const GlobalHooks = () => {
     document.body.classList.add("app-ready");
   }, [coordinator.ready]);
 
-  return null;
+  return (
+    <IdleDistractionPrompt
+      notificationStatus={idleReminderNotificationStatus}
+    />
+  );
 };
 
 const JournalHydrationGate = ({ children }: PropsWithChildren) => {

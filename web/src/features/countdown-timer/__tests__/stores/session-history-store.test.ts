@@ -113,6 +113,7 @@ describe("session-history-store", () => {
         trackedIntervals: [],
         reflectionDraft: "stale draft",
         idleReminderProgress: {},
+        distractionLogs: [],
       });
     });
 
@@ -163,6 +164,8 @@ describe("session-history-store", () => {
         accumulatedAwakeMilliseconds: 60_000,
         accountedThrough: 2_000,
         reminded: false,
+        acknowledged: false,
+        notificationAttempted: false,
       };
 
       useSessionHistoryStore
@@ -178,6 +181,118 @@ describe("session-history-store", () => {
       expect(useSessionHistoryStore.getState().idleReminderProgress).toEqual(
         {},
       );
+    });
+
+    it("saves, edits, and removes linked distraction reasons", () => {
+      useSessionHistoryStore.getState().startIdleInterval(1_000);
+      const intervalId = useSessionHistoryStore
+        .getState()
+        .trackedIntervals.find((interval) => interval.endedAt === null)!.id;
+
+      const logs = useSessionHistoryStore
+        .getState()
+        .saveDistractionLogs(intervalId, [
+          { reasonCode: "phone-social", note: "  quick check  " },
+          { reasonCode: "low-energy", note: "   " },
+        ]);
+
+      expect(logs).toHaveLength(2);
+      expect(logs).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            intervalId,
+            reasonCode: "phone-social",
+            note: "  quick check  ",
+            userId: null,
+          }),
+          expect.objectContaining({
+            intervalId,
+            reasonCode: "low-energy",
+            note: null,
+            userId: null,
+          }),
+        ]),
+      );
+      expect(
+        useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+      ).toMatchObject({ acknowledged: true });
+
+      const edited = useSessionHistoryStore
+        .getState()
+        .editDistractionLog(logs[0]!.id, {
+          reasonCode: "web-browsing",
+          note: "Updated note",
+        });
+      expect(edited).toMatchObject({
+        intervalId,
+        reasonCode: "web-browsing",
+        note: "Updated note",
+      });
+
+      useSessionHistoryStore.getState().removeDistractionLog(logs[1]!.id);
+      expect(useSessionHistoryStore.getState().distractionLogs).toEqual([
+        edited,
+      ]);
+      expect(useSessionHistoryStore.getState().trackedIntervals).toHaveLength(
+        1,
+      );
+    });
+
+    it("rejects an invalid batch without saving any of its reasons", () => {
+      useSessionHistoryStore.getState().startIdleInterval(1_000);
+      const intervalId = useSessionHistoryStore
+        .getState()
+        .trackedIntervals.find((interval) => interval.endedAt === null)!.id;
+
+      expect(() =>
+        useSessionHistoryStore.getState().saveDistractionLogs(intervalId, [
+          { reasonCode: "web-browsing", note: "Valid" },
+          { reasonCode: "web-browsing", note: "Duplicate" },
+        ]),
+      ).toThrow("This reason is already saved for the interval.");
+      expect(useSessionHistoryStore.getState().distractionLogs).toEqual([]);
+
+      expect(() =>
+        useSessionHistoryStore.getState().saveDistractionLogs(intervalId, [
+          {
+            reasonCode: "low-energy",
+            note: "x".repeat(501),
+          },
+        ]),
+      ).toThrow("Notes must be 500 characters or fewer.");
+      expect(useSessionHistoryStore.getState().distractionLogs).toEqual([]);
+    });
+
+    it("restores unsaved reason state when local persistence fails", () => {
+      useSessionHistoryStore.getState().startIdleInterval(1_000);
+      const intervalId = useSessionHistoryStore
+        .getState()
+        .trackedIntervals.find((interval) => interval.endedAt === null)!.id;
+      const originalSetItem = Storage.prototype.setItem;
+      const setItemSpy = vi
+        .spyOn(Storage.prototype, "setItem")
+        .mockImplementation(function (this: Storage, key, value) {
+          if (key === "session-history-storage") {
+            throw new Error("Storage full");
+          }
+          return originalSetItem.call(this, key, value);
+        });
+
+      try {
+        expect(() =>
+          useSessionHistoryStore
+            .getState()
+            .saveDistractionLogs(intervalId, [
+              { reasonCode: "phone-social", note: "Keep this draft" },
+            ]),
+        ).toThrow("Storage full");
+        expect(useSessionHistoryStore.getState().distractionLogs).toEqual([]);
+        expect(
+          useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+        ).toMatchObject({ acknowledged: false });
+      } finally {
+        setItemSpy.mockRestore();
+      }
     });
   });
 
