@@ -1,10 +1,17 @@
+import NewTaskInput from "@/features/tasks/components/NewTaskInput";
 import Task from "@/features/tasks/components/Task/Index";
 import { useTasks } from "@/stores";
 import type {
   Task as TaskData,
   TaskCategory,
 } from "@/features/tasks/types/task";
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 
 type CompletionTransition = {
   status: "pending" | "exiting";
@@ -14,8 +21,13 @@ type CompletionTransition = {
 
 interface TaskListProps {
   columnCategory: TaskCategory;
+  inputShown?: boolean;
+  setInputShown?: Dispatch<SetStateAction<boolean>>;
+  placeholder?: string;
+  isDragging?: boolean;
   isSortingDisabled?: boolean;
   tasks?: TaskData[];
+  taskSurface?: "drawer" | "home" | "matrix";
   onTaskExitStart?: (id: string) => void;
   onTaskExitEnd?: (id: string, wasFocused: boolean) => void;
   onOpenSubtasks?: (taskId: string) => void;
@@ -24,8 +36,13 @@ interface TaskListProps {
 
 const TaskList = ({
   columnCategory,
+  inputShown = false,
+  setInputShown,
+  placeholder,
+  isDragging = false,
   isSortingDisabled = false,
   tasks: previewTasks,
+  taskSurface = "drawer",
   onTaskExitStart,
   onTaskExitEnd,
   onOpenSubtasks,
@@ -131,10 +148,18 @@ const TaskList = ({
 
   return (
     <ul
-      data-task-list="drawer"
+      data-task-list={taskSurface}
       tabIndex={-1}
       className="tasks-container__task-list focus-visible:outline-primary flex flex-col gap-4 overflow-auto pt-1 pr-1 pb-4 pl-4 focus-visible:outline-2 focus-visible:outline-offset-2"
     >
+      {inputShown && setInputShown && (
+        <NewTaskInput
+          columnCategory={columnCategory}
+          setInputShown={setInputShown}
+          placeholder={placeholder}
+          disabled={isDragging}
+        />
+      )}
       {tasks.map(
         (
           {
@@ -161,7 +186,7 @@ const TaskList = ({
             dueAt={dueAt}
             index={index}
             isSortingDisabled={isSortingDisabled}
-            taskSurface="drawer"
+            taskSurface={taskSurface}
             onOpenSubtasks={
               onOpenSubtasks ? () => onOpenSubtasks(id) : undefined
             }

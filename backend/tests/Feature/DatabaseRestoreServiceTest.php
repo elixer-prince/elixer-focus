@@ -22,8 +22,6 @@ class DatabaseRestoreServiceTest extends TestCase
 
     private array $temporaryPaths = [];
 
-    private AccountDeletionRestoreService $deletionRestore;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -168,10 +166,19 @@ class DatabaseRestoreServiceTest extends TestCase
         $this->assertRestoreFailure($this->service($this->objectsFor()), 'schema_migration');
     }
 
+    public function test_fails_when_pending_restore_migrations_cannot_be_applied_ac_8(): void
+    {
+        $this->mockRestoreDatabase(migrationExitCode: 1);
+
+        $this->assertRestoreFailure($this->service($this->objectsFor()), 'restore_migrations');
+    }
+
     public function test_returns_success_only_after_restore_smoke_and_migration_checks_pass_ac_8(): void
     {
         $this->mockRestoreDatabase();
-        $restore = $this->service($this->objectsFor());
+        $deletions = Mockery::mock(AccountDeletionRestoreService::class);
+        $deletions->shouldReceive('applyToRestore')->once();
+        $restore = new DatabaseRestoreService(new SecretStreamArchive, $this->objectsFor(), $deletions);
 
         $result = $restore->restore(self::BACKUP_ID);
 
@@ -181,10 +188,10 @@ class DatabaseRestoreServiceTest extends TestCase
 
     private function service(BackupObjectStore $objects): DatabaseRestoreService
     {
-        $this->deletionRestore = Mockery::mock(AccountDeletionRestoreService::class);
-        $this->deletionRestore->shouldReceive('applyToRestore')->zeroOrMoreTimes();
+        $deletions = Mockery::mock(AccountDeletionRestoreService::class);
+        $deletions->shouldReceive('applyToRestore')->zeroOrMoreTimes();
 
-        return new DatabaseRestoreService(new SecretStreamArchive, $objects, $this->deletionRestore);
+        return new DatabaseRestoreService(new SecretStreamArchive, $objects, $deletions);
     }
 
     private function objectsFor(
@@ -219,6 +226,7 @@ class DatabaseRestoreServiceTest extends TestCase
         string $migration = self::MIGRATION,
         ?string $missingTable = null,
         int $connectionCalls = 2,
+        int $migrationExitCode = 0,
     ): void {
         $connection = Mockery::mock();
         $connection->shouldReceive('selectOne')->andReturnUsing(function (string $query) use ($objects, $ready): object {
@@ -250,16 +258,21 @@ class DatabaseRestoreServiceTest extends TestCase
             $schema->shouldReceive('hasColumn')
                 ->with('users', 'deletion_pending_at')
                 ->andReturn(true);
+            if ($migration === self::MIGRATION) {
+                Artisan::shouldReceive('call')
+                    ->once()
+                    ->with('migrate', [
+                        '--database' => 'pgsql_restore',
+                        '--force' => true,
+                        '--no-interaction' => true,
+                    ])
+                    ->andReturn($migrationExitCode);
+            } else {
+                Artisan::shouldNotReceive('call');
+            }
+        } else {
+            Artisan::shouldNotReceive('call');
         }
-
-        Artisan::shouldReceive('call')
-            ->with('migrate', [
-                '--database' => 'pgsql_restore',
-                '--force' => true,
-                '--no-interaction' => true,
-            ])
-            ->zeroOrMoreTimes()
-            ->andReturn(0);
     }
 
     private function assertRestoreFailure(DatabaseRestoreService $restore, string $category): void

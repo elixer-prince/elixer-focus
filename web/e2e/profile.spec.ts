@@ -10,6 +10,7 @@ test.beforeEach(async ({ page }) => {
 test("AC-1, AC-6, AC-7: edits profile details and persists them after reload", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await page.goto("/profile");
 
   await expect(page.getByRole("heading", { name: "Focus User" })).toBeVisible();

@@ -133,18 +133,16 @@ const buildPayload = (
   const payload: Record<string, SyncEntity[]> = {};
 
   items.forEach((item) => {
+    if (!payload[item.feature]) payload[item.feature] = [];
     const entity = adjustEntityForClockSkew({ ...item.entity });
     const adapter = syncAdapters.find((a) => a.key === item.feature);
     if (adapter?.singleton) {
       delete entity.id;
-      payload[item.feature] = [entity];
-    } else {
-      if (!payload[item.feature]) payload[item.feature] = [];
-      payload[item.feature].push(entity);
     }
     if (item.idempotencyKey !== undefined) {
       entity.idempotencyKey = item.idempotencyKey;
     }
+    payload[item.feature].push(entity);
   });
 
   return payload;
@@ -356,7 +354,7 @@ const runSync = async () => {
     getSyncState().applySyncResult({
       version: response.serverVersion,
       serverTime: response.serverTime,
-      clockOffsetMs,
+      sentAt: localTimeAtSend,
       features: getAdapterKeys(),
     });
 
@@ -411,6 +409,9 @@ const runMigration = async (retryCount = 0) => {
     );
   });
 
+  const backgroundInitialSync =
+    !useBackgroundStore.getState().backgroundSyncInitialized;
+
   try {
     const initialThemeSync = !useThemeStore.getState().themeSyncInitialized;
     if (initialThemeSync) {
@@ -419,8 +420,6 @@ const runMigration = async (retryCount = 0) => {
     useThemeStore.setState({ themeSyncRequestInFlight: true });
 
     const localTimeAtSend = Date.now();
-    const backgroundInitialSync =
-      !useBackgroundStore.getState().backgroundSyncInitialized;
     const response = await postSync({
       lastSyncVersion: 0,
       ...payload,
@@ -435,7 +434,7 @@ const runMigration = async (retryCount = 0) => {
     getSyncState().applySyncResult({
       version: response.serverVersion,
       serverTime: response.serverTime,
-      clockOffsetMs,
+      sentAt: localTimeAtSend,
       features: getAdapterKeys(),
     });
     seedCaches();
@@ -612,7 +611,7 @@ const handleFollowerMessage = (message: SyncCoordinatorMessage) => {
         useSyncStore.getState().applySyncResult({
           version: message.version,
           serverTime: message.serverTime,
-          clockOffsetMs,
+          sentAt: Date.parse(message.serverTime) - clockOffsetMs,
           features: getAdapterKeys(),
         });
       })

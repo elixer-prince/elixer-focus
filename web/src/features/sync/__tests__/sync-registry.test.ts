@@ -78,6 +78,16 @@ beforeEach(() => {
     captureDraft: "",
   });
   useTasksStore.setState({ tasks: [], taskHistory: [] });
+  useBackgroundStore.setState({
+    assets: [],
+    activeBackgroundId: null,
+    createdAt: 0,
+    updatedAt: 0,
+    backgroundSyncInitialized: false,
+    previewBackgroundId: null,
+    assetErrorId: null,
+    assetError: null,
+  });
   useCountdownTimerStore.setState({
     activeTimerSnapshot: null,
     stopwatchState: createIdleStopwatchState(),
@@ -92,7 +102,6 @@ beforeEach(() => {
     themeSelectionChangedDuringSync: false,
     themeSyncNeedsPush: false,
   });
-  useBackgroundStore.getState().reset();
 });
 
 describe("brain dump sync adapter", () => {
@@ -377,84 +386,117 @@ describe("theme settings sync adapter", () => {
   });
 });
 
-describe("background sync adapters", () => {
-  it("extracts metadata only and suppresses generic asset deletion", () => {
-    useBackgroundStore.setState({
-      assets: [
-        {
-          id: "asset-1",
-          title: "Morning light",
-          mediaType: "image",
-          contentType: "image/png",
-          sizeBytes: 1024,
-          createdAt: Date.parse("2026-12-06T00:00:00.000Z"),
-          updatedAt: Date.parse("2026-12-06T01:00:00.000Z"),
-        },
-      ],
-    });
+describe("custom background sync adapters", () => {
+  it("extracts background asset metadata and skips generic tombstone enqueueing", () => {
+    const asset = {
+      id: "asset-local",
+      title: "Local background",
+      mediaType: "image" as const,
+      contentType: "image/png",
+      sizeBytes: 123,
+      createdAt: Date.parse("2026-12-06T00:00:00.000Z"),
+      updatedAt: Date.parse("2026-12-06T01:00:00.000Z"),
+    };
+    useBackgroundStore.setState({ assets: [asset] });
 
     expect(backgroundAssetsAdapter.skipDeletes).toBe(true);
     expect(backgroundAssetsAdapter.extract()).toEqual([
       {
-        id: "asset-1",
-        title: "Morning light",
-        mediaType: "image",
-        contentType: "image/png",
-        sizeBytes: 1024,
+        id: asset.id,
+        title: asset.title,
+        mediaType: asset.mediaType,
+        contentType: asset.contentType,
+        sizeBytes: asset.sizeBytes,
         createdAt: "2026-12-06T00:00:00.000Z",
         updatedAt: "2026-12-06T01:00:00.000Z",
       },
     ]);
   });
 
-  it("replaces stale local assets on first reconciliation and applies later tombstones", () => {
-    const remoteAsset = {
-      id: "asset-remote",
-      title: "Account image",
-      mediaType: "image",
-      contentType: "image/webp",
-      sizeBytes: 2048,
-      createdAt: "2026-12-06T00:00:00.000Z",
-      updatedAt: "2026-12-06T01:00:00.000Z",
-    };
+  it("replaces local assets with the server list during initial reconciliation", () => {
     useBackgroundStore.setState({
       assets: [
         {
-          id: "stale-local",
-          title: "Stale image",
+          id: "asset-stale",
+          title: "Stale local background",
           mediaType: "image",
           contentType: "image/png",
           sizeBytes: 100,
-          createdAt: 1,
-          updatedAt: 1,
+          createdAt: 1_000,
+          updatedAt: 2_000,
         },
       ],
       backgroundSyncInitialized: false,
     });
 
-    backgroundAssetsAdapter.apply([remoteAsset]);
-
-    expect(useBackgroundStore.getState().assets).toMatchObject([
-      { id: "asset-remote", title: "Account image" },
-    ]);
-
-    useBackgroundStore.setState({ backgroundSyncInitialized: true });
     backgroundAssetsAdapter.apply([
-      { id: "asset-remote", deletedAt: "2026-12-06T02:00:00.000Z" },
+      {
+        id: "asset-remote",
+        title: "Remote background",
+        mediaType: "image",
+        contentType: "image/png",
+        sizeBytes: 456,
+        createdAt: "2026-12-06T02:00:00.000Z",
+        updatedAt: "2026-12-06T03:00:00.000Z",
+      },
     ]);
 
-    expect(useBackgroundStore.getState().assets).toEqual([]);
+    expect(useBackgroundStore.getState().assets).toEqual([
+      {
+        id: "asset-remote",
+        title: "Remote background",
+        mediaType: "image",
+        contentType: "image/png",
+        sizeBytes: 456,
+        createdAt: Date.parse("2026-12-06T02:00:00.000Z"),
+        updatedAt: Date.parse("2026-12-06T03:00:00.000Z"),
+      },
+    ]);
   });
 
-  it("clears a local selection when the server has no initial settings row", () => {
+  it("merges remote assets and clears settings when initial sync has no row", () => {
+    const localAsset = {
+      id: "asset-local",
+      title: "Local background",
+      mediaType: "image" as const,
+      contentType: "image/png",
+      sizeBytes: 123,
+      createdAt: 1_000,
+      updatedAt: 2_000,
+    };
     useBackgroundStore.setState({
-      activeBackgroundId: "stale-local",
+      assets: [localAsset],
+      backgroundSyncInitialized: true,
+      activeBackgroundId: "asset-local",
       createdAt: 1_000,
       updatedAt: 2_000,
     });
 
+    backgroundAssetsAdapter.apply([
+      {
+        id: "asset-remote",
+        title: "Remote background",
+        mediaType: "video",
+        contentType: "video/mp4",
+        sizeBytes: 456,
+        createdAt: "2026-12-06T02:00:00.000Z",
+        updatedAt: "2026-12-06T03:00:00.000Z",
+      },
+      { id: "asset-local", deletedAt: "2026-12-06T04:00:00.000Z" },
+    ]);
     backgroundSettingsAdapter.apply([]);
 
+    expect(useBackgroundStore.getState().assets).toEqual([
+      {
+        id: "asset-remote",
+        title: "Remote background",
+        mediaType: "video",
+        contentType: "video/mp4",
+        sizeBytes: 456,
+        createdAt: Date.parse("2026-12-06T02:00:00.000Z"),
+        updatedAt: Date.parse("2026-12-06T03:00:00.000Z"),
+      },
+    ]);
     expect(useBackgroundStore.getState()).toMatchObject({
       activeBackgroundId: null,
       createdAt: 0,

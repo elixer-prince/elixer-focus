@@ -1,13 +1,13 @@
-import { MdMoreVert } from "react-icons/md";
-
 const DropdownToggle = () => {
   return (
     <button
-      aria-label="Music options"
+      type="button"
+      aria-label="Switch song options"
+      aria-haspopup="true"
       tabIndex={0}
       className="dropdown-toggle btn btn-ghost btn-circle btn-sm"
     >
-      <MdMoreVert aria-hidden="true" size={24} />
+      Switch Song
     </button>
   );
 };

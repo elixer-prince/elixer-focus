@@ -46,7 +46,7 @@ interface TaskProps {
   updatedAt: number;
   dueAt?: number;
   isSortingDisabled?: boolean;
-  taskSurface?: "archive" | "drawer";
+  taskSurface?: "archive" | "drawer" | "home" | "matrix";
   completionTransition?: TaskCompletionTransition;
   onOpenSubtasks?: () => void;
   onMoveCategory?: (id: string, category: TaskCategory) => void;

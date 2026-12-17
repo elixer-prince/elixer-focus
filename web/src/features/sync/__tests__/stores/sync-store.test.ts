@@ -29,9 +29,7 @@ describe("sync store persistence", () => {
 
   it("persists queued mutations but not volatile syncing state (AC-8)", () => {
     const item = createOutboxItem();
-    const state = useSyncStore.getState();
-
-    state.enqueue([item]);
+    useSyncStore.getState().enqueue([item]);
     useSyncStore.getState().setSyncing(true);
 
     const persisted = JSON.parse(localStorage.getItem("sync-storage") ?? "{}");
@@ -57,17 +55,18 @@ describe("sync store persistence", () => {
 
   it("marks completed features synced while keeping queued features pending (AC-8)", () => {
     useSyncStore.getState().enqueue([createOutboxItem()]);
+    const serverTime = "2026-12-10T10:00:00.000Z";
 
     useSyncStore.getState().applySyncResult({
       version: 4,
-      serverTime: "2026-12-10T10:00:00.000Z",
-      clockOffsetMs: 500,
+      serverTime,
+      sentAt: Date.parse(serverTime) - 500,
       features: ["tasks", "journal"],
     });
 
     expect(useSyncStore.getState()).toMatchObject({
       lastSyncVersion: 4,
-      lastSyncedAt: Date.parse("2026-12-10T10:00:00.000Z"),
+      lastSyncedAt: Date.parse(serverTime),
       clockOffsetMs: 500,
       status: "pending",
       featureStatus: { tasks: "pending", journal: "synced" },

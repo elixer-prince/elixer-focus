@@ -81,15 +81,11 @@ Five layout components define the app structure:
 
 ### CSS Custom Properties
 
-Shared layout and spacing properties live in `web/src/app/index.css`; its values are authoritative and shell geometry stays consistent across color themes:
+The layout uses CSS custom properties for dimensions:
 
-- `--navbar-height` — main navigation bar height
-- `--sidebar-width` — responsive desktop sidebar width
-- `--sidebar-inset-inline` — sidebar content inset
-- `--sidebar-link-stack-gap` — gap between navigation links
-- `--sidebar-player-inline-inset` — player inset in the desktop sidebar
-- `--music-player-height` — floating music player height
-- `--navbar-content-padding` — navbar content padding
+- `--navbar-height: 5rem` — main navigation bar height
+- `--sidebar-width: 14rem` — sidebar width when open
+- `--music-player-height: 4rem` — floating music player height
 
 ### Responsive Behavior
 
@@ -208,7 +204,7 @@ The app uses the Roboto font family, defined via the TailwindCSS v4 `@theme` blo
 
 ## Spacing
 
-Spacing and layout dimensions use CSS custom properties defined centrally in `web/src/app/index.css`. The navbar, sidebar, and music player geometry stays consistent across color themes, while mobile keeps the existing drawer and floating player.
+Spacing and layout dimensions use CSS custom properties defined in the layout components. The navbar, sidebar, and music player heights are centralized so changes propagate consistently.
 
 ## Error Handling
 
@@ -234,9 +230,9 @@ The task matrix uses `@dnd-kit/react` v9 with `@dnd-kit/helpers`:
 - Handler signatures use `Parameters<DragOverEvent>[0]` and `Parameters<DragEndEvent>[0]`
 - Task reordering uses the pattern: `groupByCategory` → `move` → `flattenTasks`
 
-## Background Timer Behavior
+## Browser Throttle Prevention
 
-Browsers can throttle or suspend timer tabs in the background, and a web app cannot reliably prevent this with a Web Audio oscillator. The previous oscillator approach caused audible noise without establishing reliable wakefulness, so do not restore it as a keep awake workaround. The timer recovers from its saved end time when the tab becomes active again, but an end alert may be delayed while the page is suspended.
+The countdown timer uses the Web Audio API via the `usePreventTabThrottling` hook to play a nearly silent oscillator (0.001 volume, 220 Hz) while the timer runs. This keeps the tab exempt from browser throttling in background tabs and power-saving modes, so `setInterval` fires normally and the end beep plays automatically.
 
 ## Desktop Notifications
 

@@ -14,18 +14,16 @@ Floating YouTube based music player for the focus timer. It plays a list of reco
 | `utils/conversion.ts`     | `getVideoId` parses a YouTube URL down to its `v=` id                                              |
 | `utils/playback.ts`       | `playVideo` and `pauseVideo` wrappers around the player ref                                        |
 | `contexts/Context.ts`     | Player refs shared across the player components                                                    |
+| `components/Index.tsx`    | Sidebar, floating, or hidden placement for the shared player                                       |
 | `components/`             | Player UI: MusicSwitcher, PlayButton, PauseButton, Volume Controls                                 |
 
 ## Conventions
 
 - Default songs live in `data/default-songs.ts`. The store merge appends any missing defaults on restore, so adding a default extends existing users playlists instead of replacing them.
 - Only custom songs (`isCustom`) can be removed. `setChosenSongId` throws when the id is not in the song list.
-- The store persists under `music-player-storage` at version 11. `partialize` drops `musicPaused` and `showVolumeSlider` so playback always starts paused and the slider starts closed.
+- The store persists under `music-player-storage` at version 10. `partialize` drops `musicPaused` and `showVolumeSlider` so playback always starts paused and the slider starts closed.
 - Custom songs are added from a YouTube URL. `getVideoId` extracts the `v=` id and duplicates are ignored.
-- The single player instance can move between floating and sidebar placement. The sidebar card stays hidden while collapsed and appears near the end of the opening transition, without pausing playback.
-- Keep the full current track title available on hover when the visible label is truncated.
-- Align the music dropdown toward the screen center in sidebar placement and to the right in floating placement so its options remain on screen.
-- Keep the song list vertically scrollable and non-wrapping so every playlist entry stays accessible.
+- `AppShell` selects sidebar, floating, or hidden placement. Sidebar collapse hides the player card during the layout transition without stopping playback.
 
 ## Gotchas
 

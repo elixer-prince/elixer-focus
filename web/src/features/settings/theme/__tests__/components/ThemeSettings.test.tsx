@@ -3,10 +3,6 @@ import userEvent from "@testing-library/user-event";
 import ThemeSettings from "@/features/settings/theme/components/Index";
 import { vi } from "vitest";
 
-vi.mock("@/features/backgrounds/components/CustomBackgroundsSection", () => ({
-  default: () => null,
-}));
-
 vi.mock("@/stores/theme", () => ({
   useCurrentTheme: () => "dark",
   useSetCurrentTheme: () => vi.fn(),

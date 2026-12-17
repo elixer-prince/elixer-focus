@@ -1,5 +1,4 @@
 import { allThemes, type ThemeInfo } from "@/config/themes";
-import CustomBackgroundsSection from "@/features/backgrounds/components/CustomBackgroundsSection";
 import ThemeLabel from "@/features/settings/theme/components/ThemeLabel";
 import { useState } from "react";
 import toast from "react-hot-toast";
@@ -104,8 +103,6 @@ const ThemeSettings = () => {
           ))}
         </>
       )}
-
-      <CustomBackgroundsSection />
     </section>
   );
 };

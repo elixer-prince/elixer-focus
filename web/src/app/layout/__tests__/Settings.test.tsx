@@ -70,13 +70,4 @@ describe("SettingsLayout", () => {
     // Sidebar should be present (it renders a nav element)
     expect(document.querySelector("nav")).toBeInTheDocument();
   });
-
-  it("uses the shared desktop width for the settings sidebar and content", () => {
-    renderSettings();
-
-    expect(
-      screen.getByRole("navigation", { name: "Settings navigation" }),
-    ).toHaveClass("sm:w-(--sidebar-width)");
-    expect(screen.getByRole("main")).toHaveClass("sm:ml-(--sidebar-width)");
-  });
 });

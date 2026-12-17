@@ -32,9 +32,6 @@ vi.mock("react-hot-toast", () => ({
 vi.mock("@/features/calendar/services/calendar-coordinator", () => ({
   startCalendarCoordinator: () => () => {},
 }));
-vi.mock("@/features/tasks/components/TaskDrawer/Index", () => ({
-  default: () => null,
-}));
 vi.mock("@/stores", () => ({
   startBrainDumpCoordinator: () => () => {},
   startSleepScheduleCoordinator: () => () => {},

@@ -18,9 +18,9 @@ import { useLayoutEffect, type PropsWithChildren } from "react";
 
 const GlobalHooks = () => {
   const coordinator = useTimerCoordinatorStatus();
+  const idleReminderNotificationStatus = useIdleReminder();
   useDate();
   useCountdownTimer();
-  const idleReminderNotificationStatus = useIdleReminder();
   useAutoSyncTimer();
   useAppTheme();
 

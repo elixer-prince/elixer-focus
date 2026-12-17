@@ -43,8 +43,8 @@ const Option = ({ id, title, isRecommended, isCustom }: OptionProps) => {
   };
 
   return (
-    <li className="menu-item relative w-full min-w-0">
-      <label aria-label={`Switch to '${title}'`} className="w-full min-w-0">
+    <li className="menu-item relative min-w-0">
+      <label aria-label={`Switch to '${title}'`}>
         <input
           className="radio radio-primary radio-sm"
           name="song-choice"
@@ -53,7 +53,7 @@ const Option = ({ id, title, isRecommended, isCustom }: OptionProps) => {
           checked={chosenSongId === id}
         />
         <div
-          className={`flex min-w-0 flex-wrap items-center gap-1 ${chosenSongId === id ? "font-bold" : ""}`}
+          className={`flex flex-wrap items-center gap-1 ${chosenSongId === id ? "font-bold" : ""}`}
         >
           {isRecommended && (
             <span className="badge badge-sm badge-secondary badge-soft">

@@ -271,7 +271,7 @@ describe("full sync cycle", () => {
     useSyncStore.getState().applySyncResult({
       version: 5,
       serverTime: "2026-12-06T00:00:00.000Z",
-      clockOffsetMs: 0,
+      sentAt: 0,
       features: ["tasks"],
     });
     useTasksStore.setState({ tasks: [baseTask], taskHistory: [] });
@@ -301,7 +301,7 @@ describe("offline queue flush", () => {
     useSyncStore.getState().applySyncResult({
       version: 5,
       serverTime: "2026-12-06T00:00:00.000Z",
-      clockOffsetMs: 0,
+      sentAt: 0,
       features: ["tasks"],
     });
     useTasksStore.setState({ tasks: [baseTask], taskHistory: [] });
@@ -336,7 +336,7 @@ describe("singleton upsert", () => {
     useSyncStore.getState().applySyncResult({
       version: 8,
       serverTime: "2026-12-06T00:00:00.000Z",
-      clockOffsetMs: 0,
+      sentAt: 0,
       features: ["timerSettings"],
     });
 
@@ -369,8 +369,7 @@ describe("singleton upsert", () => {
     const call = findSyncCall(8);
     expect(call).toBeDefined();
     const timerSettings = call?.[1]?.timerSettings as
-      | Record<string, unknown>[]
-      | undefined;
+      Record<string, unknown>[] | undefined;
     expect(Array.isArray(timerSettings)).toBe(true);
     expect(timerSettings?.[0]?.id).toBeUndefined();
   });
@@ -381,7 +380,7 @@ describe("clock skew", () => {
     useSyncStore.getState().applySyncResult({
       version: 9,
       serverTime: "2026-12-06T00:00:00.000Z",
-      clockOffsetMs: 0,
+      sentAt: 0,
       features: ["tasks"],
     });
     useTasksStore.setState({ tasks: [baseTask], taskHistory: [] });
@@ -408,7 +407,7 @@ describe("clock skew", () => {
     useSyncStore.getState().applySyncResult({
       version: 5,
       serverTime: "2026-12-06T00:01:00.000Z",
-      clockOffsetMs: 60_000,
+      sentAt: Date.parse("2026-12-06T00:00:00.000Z"),
       features: ["tasks"],
     });
     useTasksStore.setState({ tasks: [baseTask], taskHistory: [] });

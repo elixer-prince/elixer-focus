@@ -24,9 +24,9 @@ The mobile page links were brought into line with desktop navigation in spec 000
 
 - **AC-1**: On mobile, the hamburger opens a fixed side drawer that slides in from the left over part of the page. The drawer is out of the document flow, the page layout does not shift, and the drawer does not cover the full screen. A backdrop dims and blocks the page area outside the drawer.
 - **AC-2**: The top bar remains `5rem` tall while the drawer is open. The drawer begins below the top bar, extends to the bottom of the viewport, and uses a responsive width of `min(18rem, 68vw)`, leaving part of the page visible beside it. Page scrolling is locked while the drawer is open, and prior overflow styles are restored when it closes or the viewport reaches the desktop breakpoint.
-- **AC-3**: The drawer shows the same page links, labels, destinations, and order as desktop navigation: Home (`/`), Journal (`/my/journal`), Brain dump (`/my/brain-dump`), Calendar (`/my/calendar`), and Profile (`/my/profile`). The active page is visibly identified. Selecting a link navigates to its route and closes the drawer. Task management is opened from Home or Calendar and is not a navigation link.
+- **AC-3**: The drawer shows the same page links, labels, destinations, and order as desktop navigation: Home (`/`), Journal (`/my/journal`), Brain dump (`/my/brain-dump`), Calendar (`/my/calendar`), Tasks (`/my/tasks`), and Profile (`/my/profile`). The active page is visibly identified. Selecting a link navigates to its route and closes the drawer.
 - **AC-4**: The hamburger exposes its expanded state and the drawer it controls to assistive technology. Escape and a click outside close the drawer, with focus returned to the hamburger when Escape closes it. Keyboard users can reach and activate every link, focus is visible, and the drawer motion is reduced or removed when the user requests reduced motion.
-- **AC-5**: The drawer uses the current theme and design system. It uses the shared `defaultLinks` destinations in AC-3, changes only the mobile navigation presentation, and is hidden at the existing desktop breakpoint. Route definitions, desktop sidebar layout, settings link, and music player remain outside this change.
+- **AC-5**: The drawer uses the current theme and design system. This presentation change leaves route definitions, the desktop sidebar, settings link, and music player unchanged. It uses the canonical page destinations in AC-3 and is not shown at the existing desktop breakpoint.
 
 ## Options considered
 
@@ -91,41 +91,41 @@ There is no new data model. The open state remains the existing transient `navba
 
 **State transitions**:
 
-| Current state | Event                                                      | Result                                                                                                               |
-| ------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Closed        | Activate hamburger                                         | Drawer slides in and the backdrop appears; page position and top bar height stay unchanged, and scrolling is locked. |
-| Open          | Activate hamburger, press Escape, or activate the backdrop | Drawer closes; page position stays unchanged and prior overflow styles are restored.                                 |
-| Open          | Activate a page link                                       | The route changes and the drawer closes.                                                                             |
+| Current state | Event | Result |
+| --- | --- | --- |
+| Closed | Activate hamburger | Drawer slides in and the backdrop appears; page position and top bar height stay unchanged, and scrolling is locked. |
+| Open | Activate hamburger, press Escape, or activate the backdrop | Drawer closes; page position stays unchanged and prior overflow styles are restored. |
+| Open | Activate a page link | The route changes and the drawer closes. |
 
 **API surface**:
 
 There are no HTTP endpoints. The navigation uses the existing local state and React Router links.
 
-| Local surface     | Inputs                    | Result                                                | Auth                      | Errors                  |
-| ----------------- | ------------------------- | ----------------------------------------------------- | ------------------------- | ----------------------- |
-| Toggle navigation | Hamburger activation      | Updates `navbarIsOpen`                                | None                      | None                    |
-| Close navigation  | Escape or click outside   | Sets `navbarIsOpen` to false                          | None                      | None                    |
-| Open page         | Existing link destination | Navigates to the selected route and closes the drawer | Existing app access rules | Existing route handling |
+| Local surface | Inputs | Result | Auth | Errors |
+| --- | --- | --- | --- | --- |
+| Toggle navigation | Hamburger activation | Updates `navbarIsOpen` | None | None |
+| Close navigation | Escape or click outside | Sets `navbarIsOpen` to false | None | None |
+| Open page | Existing link destination | Navigates to the selected route and closes the drawer | Existing app access rules | Existing route handling |
 
 **Value sourcing**:
 
-| Action                        | Value produced or displayed                              | Source                                                                                                 |
-| ----------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Render page links             | Link labels, routes, icons, and order                    | `defaultLinks`, shared by desktop and mobile navigation                                                |
-| Render open or closed state   | Whether the drawer is shown                              | Existing `navbarIsOpen` Zustand state                                                                  |
-| Keep header height            | Top bar height of `5rem`                                 | Existing `--navbar-height` CSS custom property                                                         |
-| Dim and close outside content | Backdrop visibility and click action                     | `MobileNavigationBackdrop` shared by the main and settings mobile drawers                              |
-| Lock page scrolling           | Body and document overflow while open                    | `MobileNavigationBackdrop`, which restores prior overflow styles on close or desktop breakpoint change |
-| Highlight current page        | Active route                                             | React Router `NavLink` state                                                                           |
-| Show the mobile drawer        | Mobile breakpoint                                        | Existing Tailwind `md` breakpoint                                                                      |
-| Reduce drawer motion          | Motion preference                                        | Browser `prefers-reduced-motion` setting                                                               |
-| Style the drawer              | Theme colors, surface, border, and active link treatment | `docs/design.md` and existing navigation styles                                                        |
+| Action | Value produced or displayed | Source |
+| --- | --- | --- |
+| Render page links | Link labels, routes, icons, and order | `defaultLinks`, shared by desktop and mobile navigation |
+| Render open or closed state | Whether the drawer is shown | Existing `navbarIsOpen` Zustand state |
+| Keep header height | Top bar height of `5rem` | Existing `--navbar-height` CSS custom property |
+| Dim and close outside content | Backdrop visibility and click action | `MobileNavigationBackdrop` shared by the main and settings mobile drawers |
+| Lock page scrolling | Body and document overflow while open | `MobileNavigationBackdrop`, which restores prior overflow styles on close or desktop breakpoint change |
+| Highlight current page | Active route | React Router `NavLink` state |
+| Show the mobile drawer | Mobile breakpoint | Existing Tailwind `md` breakpoint |
+| Reduce drawer motion | Motion preference | Browser `prefers-reduced-motion` setting |
+| Style the drawer | Theme colors, surface, border, and active link treatment | `docs/design.md` and existing navigation styles |
 
 **Key invariants**:
 
 - Opening or closing the drawer never changes the page position or document flow.
 - The top bar stays `5rem` tall and the drawer stays below it.
-- Mobile and desktop use the same five page links in the same order. Task management is opened from Home or Calendar and is not a navigation link.
+- Mobile and desktop use the same six page links in the same order.
 - The drawer remains partial; the backdrop dims and blocks interaction with the page area outside it and locks scrolling while open. The navigation is not a dialog and does not trap focus.
 - The hamburger uses `aria-expanded` and `aria-controls`; the drawer is a labelled navigation landmark with semantic links.
 - Route definitions and desktop navigation behavior are outside this presentation change. The drawer uses the canonical destinations in AC-3 from the shared `defaultLinks` definition.

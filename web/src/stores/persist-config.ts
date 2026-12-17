@@ -43,7 +43,7 @@ export function createPersistOptions<T>(params: {
   name: string;
   version: number;
   partialize?: (state: T) => Partial<T>;
-  migrate: (state: unknown, version: number) => T;
+  migrate?: (state: unknown, version: number) => T;
 }) {
   const { name, version, partialize, migrate } = params;
 
@@ -52,7 +52,7 @@ export function createPersistOptions<T>(params: {
     version,
     storage: localStorageStorage,
     ...(partialize && { partialize }),
-    migrate,
+    ...(migrate && { migrate }),
   } as const;
 }
 

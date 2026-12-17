@@ -19,6 +19,7 @@ import usePageTitle from "@/hooks/usePageTitle";
 import { getCurrentTimestamp } from "@/utils/date";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MdOutlineLightbulb } from "react-icons/md";
+import { useTimerRunning } from "@/features/countdown-timer/stores/countdown-store";
 
 const DELETE_PREVIEW_LENGTH = 160;
 
@@ -37,6 +38,7 @@ const BrainDumpPage = () => {
   const crossTabSupported = useBrainDumpCrossTabSupported();
   const { showError } = useErrorToast();
   const { updatePageTitle } = usePageTitle();
+  const timerRunning = useTimerRunning();
   const [searchQuery, setSearchQuery] = useState("");
   const [editingDrafts, setEditingDrafts] = useState<
     Record<string, ThoughtDraft>
@@ -57,8 +59,8 @@ const BrainDumpPage = () => {
   };
 
   useEffect(() => {
-    updatePageTitle("Elixer Focus - Brain dump");
-  }, [updatePageTitle]);
+    if (!timerRunning) updatePageTitle("Elixer Focus - Brain dump");
+  }, [timerRunning, updatePageTitle]);
 
   useEffect(
     () => () => {

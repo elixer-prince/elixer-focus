@@ -1,6 +1,6 @@
 # Scope: Elixer Focus System (backend)
 
-Laravel API backend. The existing default skeleton is Laravel 12.35.0, but its API foundation should target Laravel 13 before auth or persistence moves server side.
+Laravel 13 API for account access, task sync, and production data services. SQLite remains the local test database, with PostgreSQL for production.
 
 **Build approach:** Skateboard (MVP first; ship the thinnest usable whole, then grow).
 **Workflow:** Prototype (just /develop, no separate verify or test steps). Fastest path for infrastructure work. Project default level of rigor.
@@ -14,9 +14,9 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 1   | Laravel API foundation     | Foundation  | done        |
 | 4   | Railway feature test environment | Foundation | done |
 | 2   | Auth API (tokens)          | Slice 1     | done        |
+| 6   | Account deletion API       | Slice 1     | done        |
 | 3   | Task sync API              | Slice 2     | done    |
 | 5   | Background asset storage   | Slice 2     | in-progress |
-| 6   | Account deletion API       | Slice 1     | done        |
 
 ## Foundations
 
@@ -69,19 +69,17 @@ code in `backend/`
 
 ### 6. Account deletion API · done
 
-Let an authenticated account owner permanently delete their account and active server data through the API. Keep the account blocked while deletion retries, and prevent backup recovery from restoring it.
+Let an authenticated account owner permanently delete their account and active server data. Keep the account blocked while deletion retries, and prevent backup recovery from restoring it.
 
 **Done when:** the owner can delete only their own account, cleanup completes and the completion email is queued, and a restored older backup cannot bring the account back.
 
-**Spec**: [0003](../../specs/backend/0003-account-deletion/index.md)
-
 - [x] Design it (spec): `/architect account deletion: define the deletion contract and safeguards`
 - [x] Build it: `/develop implement account deletion endpoint`
-  - [x] Add the guarded endpoint, durable intent, and pending account state (AC-1 to AC-5, AC-8, AC-13)
-  - [x] Complete media and database cleanup, retries, audit, and email (AC-6 to AC-9, AC-12)
-  - [x] Apply deletion records during restore and prune them only when safe (AC-10 to AC-11, AC-13)
+  - [x] Add the guarded endpoint, durable intent, and pending account state
+  - [x] Complete media and database cleanup, retries, audit, and email
+  - [x] Apply deletion records during restore and prune them only when safe
 
-code in `backend/`
+The feature was previously marked done. Its spec and implementation files are absent from the current working tree.
 
 ## Slice 2: sync
 
@@ -97,15 +95,13 @@ Persist and sync tasks server-side.
 
 ### 5. Background asset storage · in-progress
 
-Provide private server storage and account scoped APIs for custom background media, including verified asset metadata, cleanup, account purge, and sync integration. The backend implementation and tests exist; production R2 setup and the hosted schema migration remain pending.
+Provide private server storage and account scoped APIs for custom background media, including verified asset metadata, cleanup, account purge, and sync integration. The earlier implementation was awaiting production storage setup and the hosted schema migration.
 
 **Done when:** the private bucket and exact CORS origins are configured, the background tables are applied after the hosted Auth API gate, and the deployed API verifies upload, ownership, deletion, and cleanup behavior.
 
-**Spec**: [0020](../../specs/web/0020-custom-page-backgrounds/index.md)
-
 - [ ] Complete production setup: `/develop background asset storage`
 
-code in `backend/app/Services/Backgrounds/`, `backend/app/Http/Controllers/Api/BackgroundAssetController.php`, `backend/app/Jobs/Backgrounds/`, `backend/app/Console/Commands/CleanupBackgroundObjects.php`, and `backend/database/migrations/`
+The feature was previously in progress. Its spec and implementation files are absent from the current working tree.
 
 ## Deferred
 

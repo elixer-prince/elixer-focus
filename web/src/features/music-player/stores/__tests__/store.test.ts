@@ -18,21 +18,6 @@ beforeEach(() => {
   resetState();
 });
 
-describe("initial state", () => {
-  it("uses the separate default playlist when no playlist is persisted", async () => {
-    localStorage.clear();
-    vi.resetModules();
-
-    const { useMusicPlayerStore: freshStore } = await import("../store");
-    const { defaultSongs: freshDefaultSongs } = await import(
-      "../../data/default-songs"
-    );
-
-    expect(freshStore.getState().songs).toEqual(freshDefaultSongs);
-    expect(freshStore.getState().chosenSongId).toBe(freshDefaultSongs[0].id);
-  });
-});
-
 describe("setVolume", () => {
   it("clamps volume to 0..100", () => {
     useMusicPlayerStore.getState().setVolume(120);

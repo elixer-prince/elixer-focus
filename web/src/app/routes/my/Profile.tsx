@@ -1,15 +1,18 @@
 import CharacterStats from "@/features/profile/components/CharacterStats";
+import DistractionSummary from "@/features/profile/components/DistractionSummary";
 import ProfileBadges from "@/features/profile/components/ProfileBadges";
 import ProfileHeader from "@/features/profile/components/ProfileHeader";
 import ProfileStats from "@/features/profile/components/ProfileStats";
 import ProfileTheme from "@/features/profile/components/ProfileTheme";
-import DistractionSummary from "@/features/profile/components/DistractionSummary";
 import RecentActivity from "@/features/profile/components/RecentActivity";
+import { useTimerRunning } from "@/features/countdown-timer/stores/countdown-store";
 import usePageTitle from "@/hooks/usePageTitle";
 
 const ProfileRoute = () => {
   const { updatePageTitle } = usePageTitle();
-  updatePageTitle("Elixer Focus - Profile");
+  const timerRunning = useTimerRunning();
+
+  if (!timerRunning) updatePageTitle("Elixer Focus - Profile");
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-8 max-sm:px-4">

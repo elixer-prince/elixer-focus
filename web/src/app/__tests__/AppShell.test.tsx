@@ -6,9 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, Link, RouterProvider } from "react-router";
 
 vi.mock("@/features/music-player/components/Index", async () => {
-  const { useSidebarLayout } = await import(
-    "@/app/layout/SidebarLayoutContext"
-  );
+  const { useSidebarLayout } =
+    await import("@/app/layout/SidebarLayoutContext");
 
   const MockMusicPlayer = ({
     placement,

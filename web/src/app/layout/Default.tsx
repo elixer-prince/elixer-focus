@@ -70,7 +70,6 @@ const DefaultLayout = () => {
           <Outlet />
         </TaskDrawerProvider>
       </main>
-
       <TaskDrawer isOpen={isTaskDrawerOpen} onClose={closeTaskDrawer} />
     </>
   );

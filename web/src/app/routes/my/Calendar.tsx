@@ -102,9 +102,9 @@ const getTimeFormatOptions = (timeFormat: TimeFormat) => ({
 });
 
 const formatCalendarTime = (date: Date, timeFormat: TimeFormat) =>
-  new Intl.DateTimeFormat(undefined, getTimeFormatOptions(timeFormat)).format(
-    date,
-  );
+  new Intl.DateTimeFormat(undefined, getTimeFormatOptions(timeFormat))
+    .format(date)
+    .replace(/\b(am|pm)\b/i, (period) => period.toUpperCase());
 
 const formatLocalTime = (time: string, timeFormat: TimeFormat) => {
   const [hours, minutes] = time.split(":").map(Number);
@@ -1475,8 +1475,7 @@ const CalendarRoute = () => {
                       onChange={(event) =>
                         setMonthlyMode(
                           event.currentTarget.value as
-                            | "dayOfMonth"
-                            | "weekdayOrdinal",
+                            "dayOfMonth" | "weekdayOrdinal",
                         )
                       }
                     >
@@ -1691,9 +1690,7 @@ const CalendarRoute = () => {
                       onChange={(event) =>
                         setDeleteScope(
                           event.currentTarget.value as
-                            | "occurrence"
-                            | "future"
-                            | "series",
+                            "occurrence" | "future" | "series",
                         )
                       }
                     >

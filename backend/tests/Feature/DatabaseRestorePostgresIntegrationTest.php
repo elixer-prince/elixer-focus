@@ -29,6 +29,7 @@ class DatabaseRestorePostgresIntegrationTest extends TestCase
 {
     private const USER_OBJECTS_SQL = "select count(*) as count from (select n.oid from pg_catalog.pg_namespace n where n.nspname not in ('pg_catalog', 'information_schema', 'public') and n.nspname not like 'pg_%' union all select c.oid from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'S', 'f') union all select p.oid from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' union all select t.oid from pg_catalog.pg_type t join pg_catalog.pg_namespace n on n.oid = t.typnamespace where n.nspname = 'public' and t.typtype <> 'p') as user_objects";
 
+
     private array $temporaryPaths = [];
 
     public function test_restores_a_disposable_postgresql_dump_with_account_suppression_and_retention_ac_8_ac_10_ac_11(): void
@@ -105,11 +106,9 @@ class DatabaseRestorePostgresIntegrationTest extends TestCase
             $key = base64_decode(config('backup.encryption_key'), true);
             (new SecretStreamArchive)->encryptFile($archivePath, $encryptedPath, $key);
             $backupId = 'c2a00000-0000-4000-8000-000000000020';
-            $objects = new BackupObjectStore;
-            $artifactKey = $objects->archiveKey($backupId);
+            $artifactKey = 'restore-integration/archives/'.$backupId.'.dump.enc';
             $sizeBytes = filesize($encryptedPath);
             $digest = hash_file('sha256', $encryptedPath);
-            $schemaMigration = DB::connection('pgsql_backup')->table('migrations')->orderByDesc('id')->value('migration');
             $manifest = [
                 'backup_id' => $backupId,
                 'completed_at' => CarbonImmutable::now('UTC')->toIso8601String(),
@@ -117,7 +116,10 @@ class DatabaseRestorePostgresIntegrationTest extends TestCase
                 'sha256' => $digest,
                 'size_bytes' => $sizeBytes,
                 'source_environment' => 'testing',
-                'schema_migration' => $schemaMigration,
+                'schema_migration' => DB::connection('pgsql_backup')
+                    ->table('migrations')
+                    ->orderByDesc('id')
+                    ->value('migration'),
                 'manifest_version' => 1,
                 'encryption_algorithm' => 'sodium_crypto_secretstream_xchacha20poly1305',
                 'encryption_key_id' => 'integration-key-v1',
@@ -144,7 +146,8 @@ class DatabaseRestorePostgresIntegrationTest extends TestCase
                 new SecretStreamArchive,
                 $objects,
                 app(AccountDeletionRestoreService::class),
-            ))->restore($backupId);
+            ))
+                ->restore($backupId);
 
             $this->assertSame($backupId, $result->backupId);
             $this->assertSame($sizeBytes, $result->sizeBytes);

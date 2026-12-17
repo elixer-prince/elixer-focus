@@ -25,13 +25,13 @@ describe("application routes", () => {
       ),
     ).toBe(true);
   });
-
   it("registers all personal pages under the default app layout", () => {
     const personalPaths = [
       "/my/profile",
       "/my/journal",
       "/my/brain-dump",
       "/my/calendar",
+      "/my/tasks",
     ];
 
     personalPaths.forEach((pathname) => {
@@ -47,25 +47,13 @@ describe("application routes", () => {
     ["/profile", "/my/profile"],
     ["/journal", "/my/journal"],
     ["/calendar", "/my/calendar"],
+    ["/tasks", "/my/tasks"],
     ["/my", "/my/profile"],
   ])("replaces %s with %s", (pathname, destination) => {
     expect(getMatchedRoute(pathname)?.element).toEqual(
       createElement(Navigate, { to: destination, replace: true }),
     );
   });
-
-  it.each(["/my/tasks", "/tasks"])(
-    "replaces %s with the timer and a one time drawer open flag",
-    (pathname) => {
-      expect(getMatchedRoute(pathname)?.element).toEqual(
-        createElement(Navigate, {
-          to: "/",
-          replace: true,
-          state: { openTaskDrawer: true },
-        }),
-      );
-    },
-  );
 
   it("renders the existing not found page for unknown personal paths", () => {
     expect(getMatchedRoute("/my/unknown")?.element).toEqual(

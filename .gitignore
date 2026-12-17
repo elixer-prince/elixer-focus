@@ -11,3 +11,5 @@ node_modules
 .junie/mcp
 # macOS system files
 .DS_Store
+# Keep reviews from git as they are just agent checks
+docs/reviews

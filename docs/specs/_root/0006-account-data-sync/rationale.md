@@ -152,12 +152,6 @@ The field remains optional for older clients and nullable for rows created befor
 
 The saved `stopwatch` mode also uses the existing `timer_settings.timer_mode` string column. The client already owns the allowed settings values and the server maps that field without a database enum or additional validation, so no migration or new server behavior is needed for the mode value. (basis: AC-42, `backend/database/migrations/2026_12_06_000000_create_sync_tables.php`, and the existing timer settings adapter)
 
-## Background sync extension (2026-12-14)
-
-Background titles and the active choice extend the existing account sync endpoint. Each browser needs a one time full collection reconciliation even when its global sync cursor has already advanced, so the web coordinator sends `backgroundInitialSync` until it has applied both the asset collection and singleton setting. Normal title and selection changes then use the existing outbox and client timestamp last write wins flow. This avoids a second account sync path and keeps file transfer outside the sync payload. (basis: spec 0020 AC-9, `web/src/features/sync/services/sync-coordinator.ts`, `web/src/features/sync/services/sync-registry.ts`, and `backend/app/Services/SyncService.php`)
-
-The server accepts only title changes for an existing live, owner scoped asset. Upload completion owns asset creation and verified media fields; the dedicated delete endpoint owns tombstones after R2 deletion. The active selection can reference only a live asset owned by the account. The browser persists metadata and the initialization marker, never media bytes, object keys, or signed URLs. (basis: spec 0020 AC-9 and AC-10, `backend/app/Http/Controllers/Api/SyncController.php`, `backend/app/Services/SyncService.php`, and `web/src/features/backgrounds/stores/background-store.ts`)
-
 ## References
 
 **Project sources** (verifiable, in this repo):
@@ -172,13 +166,8 @@ The server accepts only title changes for an existing live, owner scoped asset. 
 - `web/src/features/sync/services/sync-registry.ts` and `app/services/sync/sync-registry.ts`: current client adapter coverage
 - `web/src/features/sync/services/sync-coordinator.ts`: initial migration and incremental outbox behavior
 - `web/src/stores/theme.ts` and `web/src/config/themes.ts`: selected theme persistence and supported theme registry
-- `docs/specs/web/0020-custom-page-backgrounds/index.md`: private media lifecycle and background sync contract
-- `web/src/features/backgrounds/stores/background-store.ts`: persisted background metadata and local reset behavior
-- `web/src/features/sync/services/sync-registry.ts` and `web/src/features/sync/services/sync-coordinator.ts`: background adapters and per browser initial reconciliation
 - `web/src/features/settings/theme/AGENTS.md` and `web/src/features/sync/AGENTS.md`: theme and sync area conventions
 - `backend/app/Services/SyncService.php`: server feature mapping and singleton upsert behavior
-- `backend/app/Http/Controllers/Api/SyncController.php`: accepted background payload fields and validation
-- `backend/tests/Feature/BackgroundSyncTest.php`: owner scoped metadata sync and initial reconciliation coverage
 - `backend/database/migrations/2026_12_07_000000_add_synced_at_to_sync_tables.php`: server cursor column and backfill
 - `backend/app/Http/Controllers/Api/AuthController.php`: token issuance with abilities
 

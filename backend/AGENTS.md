@@ -13,10 +13,17 @@ The Laravel application in this workspace provides the PHP API for the web and m
 | `routes/web.php`                                         | Current web routes and the root JSON response                      |
 | `routes/api.php`                                         | Public health endpoint and gated Auth API routes                   |
 | `app/Http/Controllers/Api/AuthController.php`            | Registration, login, password recovery, current user, and logout   |
-| `app/Http/Controllers/Api/AccountDeletionController.php` | Owner only account deletion endpoint                               |
-| `app/Services/AccountDeletionService.php`                | Durable deletion intent, pending state, and finalization           |
-| `app/Services/AccountDeletionRestoreService.php`         | Applies deletion suppression before restore verification           |
-| `app/Services/AccountDeletionRetentionService.php`       | Prunes intents only after safe verified backup coverage            |
+| `app/Http/Controllers/Api/AccountDeletionController.php` | Authenticated account deletion requests                            |
+| `app/Services/AccountDeletionService.php`                | Pending state and durable deletion intent                          |
+| `app/Services/AccountDeletionIntentStore.php`            | Private R2 deletion intent persistence                             |
+| `app/Services/AccountDeletionJobDispatcher.php`          | Delayed account finalization dispatch                              |
+| `app/Services/AccountDeletionReconciler.php`             | Reconcile durable intents and recover queued finalization          |
+| `app/Services/AccountDeletionFinalizer.php`              | Delayed media purge and account hard deletion                      |
+| `app/Services/AccountDeletionRestoreService.php`         | Suppression of deleted accounts during database restore            |
+| `app/Services/AccountDeletionRetentionService.php`       | Safe retention pruning for deletion intents                        |
+| `app/Http/Middleware/EnsureAccountNotPending.php`        | Reject authenticated API access while deletion is pending          |
+| `app/Jobs/AccountDeletion/FinalizeAccountDeletion.php`   | Delayed account deletion finalization job                          |
+| `app/Console/Commands/ReconcileAccountDeletions.php`     | Recover deletion intents that were not queued                      |
 | `app/Http/Controllers/Api/SystemTickController.php`      | Protected queue and scheduler trigger                              |
 | `app/Console/Commands/BackupDatabase.php`                | Scheduled and manual encrypted PostgreSQL backups                  |
 | `app/Console/Commands/RestoreDatabaseBackup.php`         | Operator restore with archive and target validation                |
@@ -30,6 +37,7 @@ The Laravel application in this workspace provides the PHP API for the web and m
 | `routes/console.php`                                     | Daily backup and auth cleanup/retention schedules                  |
 | `app/Http/Controllers/ApiResponse.php`                   | Helpers for the shared API response envelope                       |
 | `config/database.php`                                    | SQLite and PostgreSQL runtime and migration connections            |
+| `config/filesystems.php`                                 | Private backup and background R2 disks                             |
 | `config/backup.php`                                      | Backup source, storage, encryption, retry, and retention settings  |
 | `phpunit.xml`                                            | PHPUnit suites and in memory SQLite test configuration             |
 | `tests/Feature/DatabaseConfigurationTest.php`            | Database connection defaults and TLS requirements                  |
@@ -43,6 +51,7 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - Keep `POST /api/system/tick` limited to its configured bearer secret, a shared database cache lock, a bounded database queue drain, and Laravel's fixed `schedule:run`; never accept caller supplied commands.
 - Keep version 1 archive framing and manifest fields aligned with the [backup and recovery spec](../docs/specs/_root/0004-account-data-backup-recovery/index.md); do not change either without a format decision.
 - Restore only into a new empty direct PostgreSQL target, and require checksum, key version, migration, and smoke checks before any cutover. Follow the [backup and recovery runbook](../docs/runbooks/account-data-backup-recovery.md).
+- Account deletion records an intent and marks access pending before dispatch. Finalization waits ten minutes, purges account media, then hard deletes; restore applies pending migrations and deletion suppression before final verification. Prune completed intents only when verified backup history makes older restores unsafe.
 - Keep the API routes, `CORS_ALLOWED_ORIGINS` allowlist, and Sanctum bearer authentication aligned with the [API foundation spec](../docs/specs/backend/0001-laravel-api-foundation/index.md) and [Auth API spec](../docs/specs/backend/0002-auth-api/index.md). Browser cookie authentication is deferred until a shared domain or verified same origin proxy is available.
 - Render signed action URLs literally in plain text email templates so Blade does not escape query separators; keep HTML email output escaped.
 
@@ -58,10 +67,8 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - On PostgreSQL, `insertGetId` compiles to `returning "id"`; tables whose key column is not `id` (for example `sync_versions.version`) must pass the column name as the second argument. SQLite tests cannot catch this grammar difference; `tests/Feature/SyncPostgresIntegrationTest.php` covers the sync path when `SYNC_PGSQL_TEST_URL` points at a disposable database.
 - `SyncController` decodes the sync payload from the raw request body (`$request->getContent()`), not the input bag: the global `ConvertEmptyStringsToNull` middleware rewrites `""` to `null`, which violates NOT NULL columns such as `journal_entries.content`. Service-level `SyncService` tests bypass middleware, so only HTTP feature tests (for example `SyncApiTest`) cover this path.
 - Incremental sync pull is a server stamped change feed: `SyncService` sets `synced_at` on every upsert and `pull()` filters `synced_at > versionTimestamp`. `updated_at`/`deleted_at` stay client owned for last write wins; never filter pull on them, or rows written after a client's cursor with an older client timestamp (late offline flushes, first sign in migration) become invisible to every other device.
-- Compare client `updatedAt` values at full timestamp precision for last write wins; truncating to seconds can let a stale same second update replace a newer edit.
 - Active countdown state uses the user owned `active_timers` singleton under the `activeTimer` wire key. Keep it separate from timer settings and history; its field map and state constraints are defined in spec 0006.
 - `theme_settings` is a per user singleton. Requests carrying `initialSync` return an existing row regardless of the pull cursor and insert the local theme only when no row exists; the `user_id` primary key handles concurrent initialization and account deletion cascades.
-- Account deletion keeps its irreversible intent in private R2, blocks pending users through retries, applies suppression before restore verification, and prunes intents only after newer verified backup coverage makes it safe.
 - `composer test` clears Laravel's configuration before running the PHPUnit suite.
 
 ## Agent skills
@@ -83,7 +90,7 @@ MCP servers: `Cloudflare Docs MCP` (recommended)
 - [Auth API](../docs/specs/backend/0002-auth-api/index.md)
 - [Production database](../docs/specs/_root/0003-production-database/index.md)
 - [Account data backup and recovery](../docs/specs/_root/0004-account-data-backup-recovery/index.md)
-- [Account data sync](../docs/specs/_root/0006-account-data-sync/index.md)
 - [Account deletion](../docs/specs/backend/0003-account-deletion/index.md)
+- [Account data sync](../docs/specs/_root/0006-account-data-sync/index.md)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

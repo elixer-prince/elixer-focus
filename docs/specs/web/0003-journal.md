@@ -5,7 +5,7 @@
 
 ## Summary
 
-The Journal is a daily writing space for Elixer Focus users to reflect on their day alongside their focus session data. Each day gets one main entry with a Markdown editor, plus optional quick notes and session reflections. A calendar view shows which days have content, and stats like focus time charts, streaks, and session breakdowns provide context. Data lives in IndexedDB for local browser use, with migration from the legacy localStorage record and a localStorage fallback when IndexedDB is unavailable.
+The Journal is a daily writing space for Elixer Focus users to reflect on their day alongside their focus session data. Each day gets one main entry with a Markdown editor, plus optional quick notes and session reflections. A calendar view shows which days have content, and stats like focus time charts, streaks, and session breakdowns provide context. Data lives in localStorage for now, designed for future backend sync when accounts are added.
 
 ## Context
 
@@ -32,9 +32,8 @@ Elixer Focus already tracks completed focus sessions with type, duration, and ti
 - **AC-7**: After a focus session ends, a modal dialog prompts the user to write a session reflection tied to that session. The prompt is triggered by an event from the countdown timer store.
 - **AC-8**: A focus time bar chart shows daily focus time for the current week, using Chart.js.
 - **AC-9**: A streak counter shows consecutive local calendar days with at least one focus session, counting backward from the most recent local day with a focus session.
-- **AC-10**: All journal data (entries and notes) is persisted in IndexedDB via Zustand and survives page reload; existing `journal-storage` localStorage data is retained until its IndexedDB copy succeeds.
+- **AC-10**: All journal data (entries and notes) is persisted in localStorage via Zustand and survives page reload.
 - **AC-11**: The data model includes userId and updatedAt fields on all entities to support future backend sync.
-- **AC-12**: Journal hydration completes before app content and account sync can mutate Journal state; if IndexedDB fails, the user is informed and the app falls back to localStorage where possible.
 
 ## Options considered
 
@@ -136,29 +135,29 @@ Not applicable. Entries and notes are created, updated, and read with no state m
 
 No backend API for the initial implementation. All operations are local store actions. The following actions are defined for the Zustand journal store, designed to map to future API endpoints:
 
-| Action         | Method   | Key inputs                                                    | Key outputs               | Auth         | Key errors                  |
-| -------------- | -------- | ------------------------------------------------------------- | ------------------------- | ------------ | --------------------------- |
-| getEntryByDate | GET      | date: string (req)                                            | DailyEntry or null        | none (local) | entry not found             |
-| saveEntry      | POST/PUT | date, content (req)                                           | DailyEntry                | none (local) | validation error            |
-| getNotesByDate | GET      | date: string (req)                                            | JournalNote[]             | none (local) | date not found              |
-| createNote     | POST     | dailyEntryId, title, content, noteType (req), sessionId (opt) | JournalNote               | none (local) | validation error            |
-| updateNote     | PUT      | noteId, title (opt), content (opt) (req at least one)         | JournalNote               | none (local) | not found, validation error |
-| deleteNote     | DELETE   | noteId: string (req)                                          | void                      | none (local) | not found                   |
-| getStreak      | GET      | none                                                          | number (consecutive days) | none (local) | none                        |
+| Action | Method | Key inputs | Key outputs | Auth | Key errors |
+|---|---|---|---|---|---|
+| getEntryByDate | GET | date: string (req) | DailyEntry or null | none (local) | entry not found |
+| saveEntry | POST/PUT | date, content (req) | DailyEntry | none (local) | validation error |
+| getNotesByDate | GET | date: string (req) | JournalNote[] | none (local) | date not found |
+| createNote | POST | dailyEntryId, title, content, noteType (req), sessionId (opt) | JournalNote | none (local) | validation error |
+| updateNote | PUT | noteId, title (opt), content (opt) (req at least one) | JournalNote | none (local) | not found, validation error |
+| deleteNote | DELETE | noteId: string (req) | void | none (local) | not found |
+| getStreak | GET | none | number (consecutive days) | none (local) | none |
 
 **Value sourcing** (every value each action produces, computes, or displays names where it comes from):
 
-| Action                    | Value produced or displayed | Source                                                                                                                                        |
-| ------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Open daily entry          | Markdown content            | DailyEntry.content column                                                                                                                     |
-| Open daily entry          | Focus time for day          | Derived from CompletedSession via getSessionsByDay()                                                                                          |
-| Open daily entry          | Session count by type       | Derived from CompletedSession via getSessionCountsByType()                                                                                    |
-| Calendar view             | Entry presence dots         | DailyEntry.date existence check                                                                                                               |
-| Calendar view             | Note presence dots          | JournalNote.dailyEntryId existence check                                                                                                      |
-| Focus time chart          | Daily focus time bars       | Derived from CompletedSession via getTotalFocusTime() per day                                                                                 |
-| Streak counter            | Consecutive day count       | Derived from completed Focus session timestamps, grouped by local calendar day in `calculateFocusSessionStreak()` (`web/src/utils/streak.ts`) |
-| Session reflection prompt | Session type and duration   | CompletedSession.sessionType and durationInSeconds from the just completed session                                                            |
-| New note creation         | Default dailyEntryId        | Current viewed day's DailyEntry.id                                                                                                            |
+| Action | Value produced or displayed | Source |
+|---|---|---|
+| Open daily entry | Markdown content | DailyEntry.content column |
+| Open daily entry | Focus time for day | Derived from CompletedSession via getSessionsByDay() |
+| Open daily entry | Session count by type | Derived from CompletedSession via getSessionCountsByType() |
+| Calendar view | Entry presence dots | DailyEntry.date existence check |
+| Calendar view | Note presence dots | JournalNote.dailyEntryId existence check |
+| Focus time chart | Daily focus time bars | Derived from CompletedSession via getTotalFocusTime() per day |
+| Streak counter | Consecutive day count | Derived from completed Focus session timestamps, grouped by local calendar day in `calculateFocusSessionStreak()` (`web/src/utils/streak.ts`) |
+| Session reflection prompt | Session type and duration | CompletedSession.sessionType and durationInSeconds from the just completed session |
+| New note creation | Default dailyEntryId | Current viewed day's DailyEntry.id |
 
 **Key invariants**:
 
@@ -184,7 +183,6 @@ None. No new environment variables or third party credentials are needed.
 - Happy path: user views the focus time chart, sees bars for the current week, verifies AC-8
 - Happy path: user views streak counter, sees correct consecutive day count, verifies AC-9
 - Failure case: user reloads page, journal data persists and re renders correctly, verifies AC-10
-- Failure case: existing localStorage journal data is migrated only after its IndexedDB write succeeds; unavailable storage reports a warning and preserves a readable fallback, verifies AC-10 and AC-12
 - Edge case: user opens a day with no entry, an empty entry is created and shown, verifies AC-2
 - Edge case: user deletes a note, the note is removed and the daily entry remains, verifies AC-6
 - Edge case: user edits a note inline, changes are saved and the note list updates, verifies AC-6
@@ -200,7 +198,6 @@ None. No new environment variables or third party credentials are needed.
 7. [x] Build the focus time bar chart component using Chart.js with colors derived from CSS variables to match the active DaisyUI theme, showing weekly data derived from session history, satisfies **AC-8**
 8. [x] Build the streak counter using `calculateFocusSessionStreak()` to count consecutive local calendar days with Focus sessions, starting from the most recent local day with a Focus session, satisfies **AC-9**
 9. [x] Wire the Journal route to replace the placeholder, integrate all components, satisfies **AC-1**, **AC-2**
-10. [x] Move journal persistence to IndexedDB, migrate existing localStorage data safely, report storage fallback failures, and wait for hydration before app content and account sync, satisfies **AC-10**, **AC-12**
 
 ## Consequences
 
@@ -216,7 +213,7 @@ None. No new environment variables or third party credentials are needed.
 - `@atomic-editor/editor` adds approximately 60 kb gzipped with CodeMirror 6 peers
 - Chart.js adds another approximately 70 kb gzipped
 - Calendar component adds complexity to the route layout
-- Browser storage quotas vary; IndexedDB provides more room than localStorage but is not unlimited, and storage failures may require a localStorage fallback
+- Local storage has size limits (approximately 5 MB), which could constrain long term journaling with rich media
 
 **Neutral**:
 

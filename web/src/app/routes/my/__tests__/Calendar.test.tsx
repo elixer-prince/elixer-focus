@@ -614,7 +614,6 @@ describe("Calendar route", () => {
       ],
       recoveryEntries: [],
     });
-
     render(<CalendarRoute />);
 
     const calendar = screen.getByTestId("day-calendar");

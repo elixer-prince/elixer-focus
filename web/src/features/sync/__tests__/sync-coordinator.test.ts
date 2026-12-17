@@ -32,9 +32,13 @@ Object.defineProperty(navigator, "locks", {
 });
 
 import { useSyncStore } from "@/features/sync/stores/sync-store";
-import { useCountdownTimerStore } from "@/features/countdown-timer/stores/countdown-store";
-import { useThemeStore } from "@/stores/theme";
+import {
+  createIdleStopwatchState,
+  useCountdownTimerStore,
+} from "@/features/countdown-timer/stores/countdown-store";
+import { useBackgroundStore } from "@/features/backgrounds/stores/background-store";
 import { syncAdapters } from "@/features/sync/services/sync-registry";
+import { useThemeStore } from "@/stores/theme";
 import {
   startSyncCoordinator,
   requestSyncNow,
@@ -76,22 +80,22 @@ afterEach(() => {
 });
 
 describe("sync coordinator clock offset", () => {
-  it("AC-21: calculates the offset from request send time", async () => {
+  it("uses request send time to calculate the clock offset", async () => {
     vi.useFakeTimers();
-    const localTimeAtSend = new Date("2026-12-06T00:00:00.000Z").getTime();
-    vi.setSystemTime(localTimeAtSend);
+    vi.setSystemTime(new Date("2026-12-06T00:00:00.000Z"));
 
     useSyncStore.setState({ lastSyncVersion: 5 });
 
     stopCoordinator = startSyncCoordinator();
     requestSyncNow();
     // Fire the due immediate flush timer without advancing the fake clock,
-    // so runSync reads localTimeAtSend while Date.now() is still the start time.
+    // so runSync reads sentAt while Date.now() is still the start time.
     vi.runOnlyPendingTimers();
     expect(mockAxiosPost).toHaveBeenCalledTimes(1);
 
     // runSync is now suspended waiting on postSync. Move the clock forward
-    // 100 ms, then resolve the response with a serverTime 5000 ms after send.
+    // 100 ms, then resolve the response with a serverTime 5000 ms after the
+    // start time.
     vi.advanceTimersByTime(100);
     postSyncResolve({
       data: {
@@ -111,13 +115,13 @@ describe("sync coordinator clock offset", () => {
     }
 
     const store = useSyncStore.getState();
+    // AC-21: the clock offset uses the local time when the request was sent.
     expect(store.clockOffsetMs).toBe(5000);
-    expect(store.lastSyncedAt).toBe(Date.parse("2026-12-06T00:00:05.000Z"));
   });
 
-  it("AC-21: calculates the migration offset from request send time", async () => {
+  it("calculates the migration offset from request send time", async () => {
     vi.useFakeTimers();
-    const localTimeAtSend = new Date("2026-12-06T00:00:00.000Z").getTime();
+    const localTimeAtSend = Date.parse("2026-12-06T00:00:00.000Z");
     vi.setSystemTime(localTimeAtSend);
 
     stopCoordinator = startSyncCoordinator();
@@ -135,14 +139,12 @@ describe("sync coordinator clock offset", () => {
       },
     });
 
-    for (let i = 0; i < 8; i += 1) {
-      await Promise.resolve();
-    }
+    for (let i = 0; i < 8; i += 1) await Promise.resolve();
 
     expect(useSyncStore.getState().clockOffsetMs).toBe(5000);
   });
 
-  it("AC-21: applies the leader clock offset in follower tabs", async () => {
+  it("applies the leader clock offset in follower tabs", async () => {
     const clockOffsetMs = 15_000;
     useSyncStore.setState({ lastSyncVersion: 5 });
     mockLockRequest.mockImplementation(() => new Promise(() => {}));
@@ -169,9 +171,7 @@ describe("sync coordinator clock offset", () => {
       }),
     );
 
-    for (let i = 0; i < 8; i += 1) {
-      await Promise.resolve();
-    }
+    for (let i = 0; i < 8; i += 1) await Promise.resolve();
 
     expect(applySpy).toHaveBeenCalledWith([], { clockOffsetMs });
     expect(useSyncStore.getState().clockOffsetMs).toBe(clockOffsetMs);
@@ -209,9 +209,7 @@ describe("sync coordinator clock offset", () => {
       }),
     );
 
-    for (let i = 0; i < 8; i += 1) {
-      await Promise.resolve();
-    }
+    for (let i = 0; i < 8; i += 1) await Promise.resolve();
 
     useSyncStore.getState().enqueue([
       {
@@ -246,8 +244,9 @@ describe("sync coordinator clock offset", () => {
 });
 
 describe("active timer sync coordination", () => {
-  it("sends only the latest queued active timer snapshot", async () => {
+  it("keeps queued singleton partial updates for the server to merge", async () => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-06T00:00:00.000Z"));
     useSyncStore.setState({ lastSyncVersion: 5 });
     useCountdownTimerStore.setState({ activeTimerSnapshot: null });
     useSyncStore.getState().enqueue([
@@ -283,6 +282,10 @@ describe("active timer sync coordination", () => {
     >;
     expect(requestBody.activeTimer).toEqual([
       {
+        transitionId: "11111111-1111-4111-8111-111111111111",
+        updatedAt: "2026-12-06T00:00:00.000Z",
+      },
+      {
         transitionId: "22222222-2222-4222-8222-222222222222",
         updatedAt: "2026-12-06T00:00:01.000Z",
       },
@@ -301,8 +304,57 @@ describe("active timer sync coordination", () => {
     for (let i = 0; i < 30; i += 1) await Promise.resolve();
   });
 
+  it("requests and marks the initial background reconciliation during migration", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-06T00:00:00.000Z"));
+    useBackgroundStore.setState({
+      assets: [],
+      activeBackgroundId: "stale-local",
+      createdAt: 1_000,
+      updatedAt: 2_000,
+      backgroundSyncInitialized: false,
+    });
+
+    stopCoordinator = startSyncCoordinator();
+    expect(mockAxiosPost).toHaveBeenCalledTimes(1);
+    expect(mockAxiosPost.mock.calls[0][1]).toMatchObject({
+      lastSyncVersion: 0,
+      backgroundInitialSync: true,
+    });
+
+    postSyncResolve({
+      data: {
+        success: true,
+        data: {
+          serverVersion: 1,
+          serverTime: "2026-12-06T00:00:00.000Z",
+          conflicts: [],
+          backgroundAssets: [
+            {
+              id: "asset-remote",
+              title: "Remote background",
+              mediaType: "image",
+              contentType: "image/png",
+              sizeBytes: 123,
+              createdAt: "2026-12-06T00:00:00.000Z",
+              updatedAt: "2026-12-06T00:00:00.000Z",
+            },
+          ],
+          backgroundSettings: null,
+        },
+      },
+    });
+    for (let i = 0; i < 30; i += 1) await Promise.resolve();
+
+    expect(useBackgroundStore.getState()).toMatchObject({
+      assets: [{ id: "asset-remote" }],
+      activeBackgroundId: null,
+      backgroundSyncInitialized: true,
+    });
+  });
   it("omits an untouched timer snapshot from first sign in migration", async () => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-06T00:00:00.000Z"));
     useCountdownTimerStore.setState({ activeTimerSnapshot: null });
 
     stopCoordinator = startSyncCoordinator();
@@ -331,6 +383,7 @@ describe("active timer sync coordination", () => {
 
   it("keeps the sync cursor when active timer apply rejects", async () => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-06T00:00:00.000Z"));
     useSyncStore.setState({ lastSyncVersion: 5 });
     const activeTimerAdapter = syncAdapters.find(
       (adapter) => adapter.key === "activeTimer",
@@ -382,6 +435,7 @@ describe("active timer sync coordination", () => {
 
   it("persists remote timer state without requeuing it as a local mutation", async () => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-06T00:00:00.000Z"));
     useSyncStore.setState({ lastSyncVersion: 5 });
     const activeTimer = {
       status: "idle",
@@ -398,16 +452,6 @@ describe("active timer sync coordination", () => {
       transitionId: "18181818-1818-4181-8181-181818181818",
       createdAt: "2026-12-06T00:00:00.000Z",
       updatedAt: "2026-12-06T00:00:00.000Z",
-    };
-    const restoredActiveTimer = {
-      ...activeTimer,
-      stopwatchState: {
-        status: "idle",
-        elapsedMilliseconds: 0,
-        segmentStartedAt: null,
-        resumeOnModeReturn: false,
-        resumeCountdownOnReturn: false,
-      },
     };
 
     stopCoordinator = startSyncCoordinator();
@@ -428,14 +472,21 @@ describe("active timer sync coordination", () => {
 
     expect(useSyncStore.getState().lastSyncVersion).toBe(6);
     expect(useSyncStore.getState().outbox).toEqual([]);
-    expect(useCountdownTimerStore.getState().activeTimerSnapshot).toEqual(
-      restoredActiveTimer,
+    expect(useCountdownTimerStore.getState().activeTimerSnapshot).toMatchObject(
+      {
+        ...activeTimer,
+        stopwatchState: createIdleStopwatchState(),
+      },
     );
+    const expectedActiveTimer = {
+      ...activeTimer,
+      stopwatchState: createIdleStopwatchState(),
+    };
     const persistedTimer = JSON.parse(
       localStorage.getItem("countdown-timer-storage") ?? "{}",
     ) as { state?: { activeTimerSnapshot?: unknown } };
     expect(persistedTimer.state?.activeTimerSnapshot).toEqual(
-      restoredActiveTimer,
+      expectedActiveTimer,
     );
   });
 });

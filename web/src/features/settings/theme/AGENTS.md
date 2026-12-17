@@ -2,7 +2,7 @@
 
 ## Overview
 
-Settings page for picking the app wide color theme and managing custom still or video backgrounds. Built in color themes remain separate from the account synced background collection.
+Settings page for picking the app wide visual theme. It lists every theme as a selectable preview card, grouped into default and premium sets, with a search filter. The choice is saved automatically and applied across all pages.
 
 ## Key files
 
@@ -17,7 +17,6 @@ Settings page for picking the app wide color theme and managing custom still or 
 - Themes are not hardcoded here. They come from `allThemes` in `web/src/config/themes.ts`, the single source of truth. Add a theme there and in the DaisyUI theme files, and it shows up on this page.
 - The page groups themes by `category`: `premium` themes go under Premium, everything else under Default.
 - Selecting a card calls `useSetCurrentTheme` from `@/stores/theme`, which persists and applies the theme app wide. The `toast.success` in `Index.tsx` is display only and does not apply anything.
-- Keep custom media separate from `allThemes` and `currentTheme`. The background collection and active asset are owned by `@/features/backgrounds` and its sync adapter.
 - Search filters themes by label, case insensitive.
 
 ## Gotchas

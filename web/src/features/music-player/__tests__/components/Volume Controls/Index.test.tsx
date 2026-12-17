@@ -59,14 +59,7 @@ describe("Volume Controls", () => {
 
     const slider = screen.getByRole("slider", { name: /volume slider/i });
     expect(slider).toBeVisible();
-    expect(slider).toHaveClass("range-vertical", "h-full", "w-auto");
-    expect(
-      screen.getByRole("region", { name: /volume controls/i }),
-    ).toHaveClass("dropdown-center");
-    expect(screen.getByLabelText("Volume slider popover")).toHaveClass(
-      "h-(--music-player-volume-popover-height)",
-      "w-fit",
-    );
+    expect(slider).toHaveClass("w-32", "shrink-0");
   });
 
   it("should hide the volume slider when disabled", () => {

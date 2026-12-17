@@ -5,7 +5,7 @@
 
 ## Summary
 
-The Brain dump page gives you a quick place to write unstructured thoughts when you feel overwhelmed. Thoughts stay separate from dated Journal notes and Tasks, and remain local for guests. When you are signed in, the web sync adapter sends saved thoughts through the shared account sync endpoint and persists pulled thoughts locally. The list shows the most recently edited thought first, and Brain dump appears in both desktop and mobile navigation without redesigning the mobile menu.
+The Brain dump page gives you a quick place to write unstructured thoughts when you feel overwhelmed. Thoughts stay separate from dated Journal notes and Tasks, and remain local for guests. When you are signed in, the web sync adapter sends saved thoughts through the shared account sync endpoint and persists pulled thoughts locally. The list shows the most recently edited thought first, and the page adds its links to mobile navigation without redesigning the mobile menu.
 
 ## Requirements
 
@@ -18,7 +18,7 @@ The Brain dump page gives you a quick place to write unstructured thoughts when 
 **Acceptance criteria** (the contract, each criterion is IDed and independently checkable):
 
 - **AC-1**: Opening `/my/brain-dump` in the default app layout shows a page titled `Brain dump`, followed by the helper text `Capture what's on your mind. Sort it out later.`, the capture form, search when thoughts exist, and the saved thought list. The page uses the current design system and works at mobile and desktop widths.
-- **AC-2**: Desktop and mobile navigation show the same page links in the same order: Home (`/`), Journal (`/my/journal`), Brain dump (`/my/brain-dump`), Calendar (`/my/calendar`), and Profile (`/my/profile`). Brain dump appears after Journal. The Tasks page link is omitted as specified in [spec 0012](../0012-personal-url-structure.md); task management remains available through the Home and Calendar drawer controls. The mobile menu otherwise keeps its current appearance and behavior.
+- **AC-2**: Desktop and mobile navigation show the same page links in the same order: Home (`/`), Journal (`/my/journal`), Brain dump (`/my/brain-dump`), Calendar (`/my/calendar`), Tasks (`/my/tasks`), and Profile (`/my/profile`). Brain dump appears after Journal. The mobile menu otherwise keeps its current appearance and behavior.
 - **AC-3**: Each saved thought is an independent `BrainDumpThought` with a unique ID, plain text content, creation and update timestamps, a latest mutation ID, and nullable `userId`. Records persist in a versioned Zustand store in the current browser profile and survive reloads. The local `userId` remains null. When signed in, the web account sync adapter sends saved thoughts through the shared sync endpoint; guest use remains local and does not require an account.
 - **AC-4**: The capture form has one multiline plain text field and an explicit Add button. Enter inserts a line break. The saved value is trimmed at its edges, keeps internal spaces and line breaks, has no per thought length limit, and cannot be empty or whitespace only. Duplicate text is allowed. A successful Add creates one thought, clears and refocuses the field, clears an active search, and makes the new thought visible at the top. A failed save keeps the draft available.
 - **AC-5**: The list loads all saved thoughts without pagination, shows full content and a relative creation time, and sorts by `updatedAt` descending (most recently edited first), with ties broken by `createdAt` descending and then by `id` descending. Editing a thought moves it to the top of the list. With no saved thoughts, the page shows short guidance below the capture form.
@@ -145,7 +145,7 @@ Guest thoughts are private to the current browser profile. Signed in web thought
 - Storage behavior: simulate localStorage read, parse, and write errors; confirm the read error blocks writes without replacing stored data, while write errors preserve the draft and do not appear saved; verifies **AC-11** and **AC-12**.
 - Fallback behavior: disable Web Locks or `BroadcastChannel`; confirm the inline single tab notice appears and one tab remains usable; verifies **AC-13**.
 - Account sync: apply a server thought update, reload from local storage, and confirm the thought remains active and the capture draft is unchanged. Force local storage to fail during apply and confirm the old store state remains, the sync reports failure, and a later pull retries the update; verifies **AC-3**, **AC-6**, and **AC-15**.
-- Navigation and accessibility: verify the desktop and mobile lists have the same routes and order, include Brain dump, omit the Tasks page link, and the page opens at `/my/brain-dump`; verify fields, feedback, dialogs, and actions work with keyboard and assistive technology; verifies **AC-1**, **AC-2**, and **AC-14**.
+- Navigation and accessibility: verify the desktop and mobile lists have the same routes and order, the page opens at `/my/brain-dump`, and fields, feedback, dialogs, and actions work with keyboard and assistive technology; verifies **AC-1**, **AC-2**, and **AC-14**.
 
 ## Build plan
 

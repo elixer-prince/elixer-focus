@@ -48,7 +48,7 @@ export type SyncStore = {
   applySyncResult: (params: {
     version: number;
     serverTime: string;
-    clockOffsetMs: number;
+    sentAt: number;
     features: string[];
   }) => void;
   setError: (error: SyncError) => void;
@@ -89,16 +89,17 @@ export const useSyncStore = create<SyncStore>()(
         set((state) => {
           state.isSyncing = isSyncing;
         }),
-      applySyncResult: ({ version, serverTime, clockOffsetMs, features }) => {
-        if (Math.abs(clockOffsetMs) > SKEW_WARNING_THRESHOLD_MS) {
+      applySyncResult: ({ version, serverTime, sentAt, features }) => {
+        const offset = Date.parse(serverTime) - sentAt;
+        if (Math.abs(offset) > SKEW_WARNING_THRESHOLD_MS) {
           console.warn(
-            `Clock skew of ${Math.round(clockOffsetMs / 1000)}s detected; adjusting sync timestamps.`,
+            `Clock skew of ${Math.round(offset / 1000)}s detected; adjusting sync timestamps.`,
           );
         }
         set((state) => {
           state.lastSyncVersion = version;
           state.lastSyncedAt = Date.parse(serverTime);
-          state.clockOffsetMs = clockOffsetMs;
+          state.clockOffsetMs = offset;
           state.lastError = null;
           state.isSyncing = false;
           state.status = state.outbox.length > 0 ? "pending" : "synced";

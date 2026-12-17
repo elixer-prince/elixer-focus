@@ -50,13 +50,13 @@ describe("sync store", () => {
   });
 
   it("AC-6, AC-21: applies the sync result, version, and clock offset", () => {
-    const clockOffsetMs = 5000;
+    const sentAt = Date.parse("2026-12-06T00:00:00.000Z");
     const serverTime = "2026-12-06T00:00:05.000Z";
 
     useSyncStore.getState().applySyncResult({
       version: 7,
       serverTime,
-      clockOffsetMs,
+      sentAt,
       features: ["tasks"],
     });
 
@@ -73,7 +73,7 @@ describe("sync store", () => {
     useSyncStore.getState().applySyncResult({
       version: 8,
       serverTime: "2026-12-06T00:02:00.000Z",
-      clockOffsetMs: 120_000,
+      sentAt: Date.parse("2026-12-06T00:00:00.000Z"),
       features: ["tasks"],
     });
 
@@ -87,7 +87,7 @@ describe("sync store", () => {
     useSyncStore.getState().applySyncResult({
       version: 8,
       serverTime: "2026-12-06T00:00:20.000Z",
-      clockOffsetMs: 20_000,
+      sentAt: Date.parse("2026-12-06T00:00:00.000Z"),
       features: ["tasks"],
     });
 
@@ -119,7 +119,7 @@ describe("sync store", () => {
     useSyncStore.getState().applySyncResult({
       version: 3,
       serverTime: "2026-12-06T00:00:00.000Z",
-      clockOffsetMs: 0,
+      sentAt: 0,
       features: ["tasks"],
     });
 

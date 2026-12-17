@@ -2,6 +2,7 @@ import { useSidebarLayout } from "@/app/layout/SidebarLayoutContext";
 import MusicSwitcher from "@/features/music-player/components/MusicSwitcher/Index";
 import PauseButton from "@/features/music-player/components/PauseButton";
 import PlayButton from "@/features/music-player/components/PlayButton";
+import ProgressDisplay from "@/features/music-player/components/ProgressDisplay";
 import VolumeControls from "@/features/music-player/components/Volume Controls/Index";
 import useMusicPlayer from "@/features/music-player/hooks/useMusicPlayer";
 import useMusicPlayerContext from "@/features/music-player/hooks/useMusicPlayerContext";
@@ -51,9 +52,7 @@ const MusicPlayer = ({ placement = "floating", theme }: MusicPlayerProps) => {
           >
             {chosenSong?.title ?? "Music"}
           </p>
-          <p className="text-base-content/60 text-xs">
-            {musicPaused ? "Paused" : "Playing"}
-          </p>
+          <ProgressDisplay />
         </div>
 
         <div>

@@ -32,10 +32,10 @@ const ToggleButton = () => {
     >
       {/* Volume Toggle Icon */}
       <VolumeIcon
-        role="img"
         aria-label="Toggle volume controls"
         className="cursor-pointer"
-        size={24}
+        role="img"
+        size={28}
       />
     </button>
   );

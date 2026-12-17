@@ -16,7 +16,7 @@ Signed in users manage private image and video backgrounds from Theme settings. 
 | `stores/background-store.ts`              | Persisted asset metadata, active selection, and initial sync marker |
 | `stores/background-upload-store.ts`       | Transient upload draft and progress state                           |
 | `../sync/services/sync-registry.ts`       | Background metadata and selection adapters                          |
-| `../../app/layout/AppShell.tsx`           | Shared background layer placement                                   |
+| `../../app/provider.tsx`                  | App wide background layer placement                                 |
 
 ## Commands
 
