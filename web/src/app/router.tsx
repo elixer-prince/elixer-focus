@@ -6,7 +6,6 @@ import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import HomeRoute from "@/app/routes/(root)/Index";
 import JournalRoute from "@/app/routes/my/Journal";
 import ProfileRoute from "@/app/routes/my/Profile";
-import TasksRoute from "@/app/routes/my/Tasks";
 import NotFoundRoute from "@/app/routes/404";
 import LoginRoute from "@/app/routes/auth/Login";
 import SignUpRoute from "@/app/routes/auth/SignUp";
@@ -100,7 +99,9 @@ const appRoutes: RouteObject[] = [
           },
           {
             path: "tasks",
-            element: <TasksRoute />,
+            element: (
+              <Navigate to="/" replace state={{ openTaskDrawer: true }} />
+            ),
           },
           {
             path: "*",
@@ -122,7 +123,7 @@ const appRoutes: RouteObject[] = [
       },
       {
         path: "tasks",
-        element: <Navigate to="/my/tasks" replace />,
+        element: <Navigate to="/" replace state={{ openTaskDrawer: true }} />,
       },
     ],
   },

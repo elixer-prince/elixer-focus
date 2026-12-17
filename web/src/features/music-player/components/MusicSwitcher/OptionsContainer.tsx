@@ -49,7 +49,7 @@ const OptionsContainer = () => {
     <div className="dropdown-content w-72">
       <ul
         tabIndex={-1}
-        className="music-list menu bg-base-100 rounded-box max-h-72 w-full overflow-y-auto p-2 shadow-sm"
+        className="music-list menu bg-base-100 rounded-box max-h-72 w-full flex-nowrap overflow-x-hidden overflow-y-auto p-2 shadow-sm"
       >
         {[...songs]
           .sort((a, b) => {

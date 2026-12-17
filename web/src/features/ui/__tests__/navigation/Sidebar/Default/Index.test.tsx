@@ -14,7 +14,6 @@ describe("Default Sidebar", () => {
     );
   const links = [
     { path: "/", label: "Home" },
-    { path: "/my/tasks", label: "Tasks" },
     { path: "/my/profile", label: "Profile" },
     // { path: "/journal", label: "Journal" },
   ];
@@ -35,6 +34,9 @@ describe("Default Sidebar", () => {
       expect(linkElement).toBeInTheDocument();
       expect(linkElement).toHaveAttribute("href", path);
     });
+    expect(
+      screen.queryByRole("link", { name: "Tasks" }),
+    ).not.toBeInTheDocument();
   });
 
   it("should collapse and expand the sidebar", () => {

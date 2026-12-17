@@ -72,7 +72,7 @@ const renderAt = (
           { path: "reset-password", element: <ResetPasswordRoute /> },
         ],
       },
-      { path: "/my/tasks", element: <p>Public tasks page</p> },
+      { path: "/my/calendar", element: <p>Public calendar page</p> },
       { path: "/", element: <p>Public home page</p> },
     ],
     { initialEntries: [initialEntry] },
@@ -240,19 +240,19 @@ describe("web auth routes", () => {
   it("returns a successful login to its internal origin page", async () => {
     renderAt({
       pathname: "/auth/login",
-      state: { from: { pathname: "/my/tasks" } },
+      state: { from: { pathname: "/my/calendar" } },
     });
 
     fillLogin();
 
-    expect(await screen.findByText("Public tasks page")).toBeInTheDocument();
+    expect(await screen.findByText("Public calendar page")).toBeInTheDocument();
     expect(localStorage.getItem(ACCESS_TOKEN_KEY)).toBe("issued-token");
   });
 
   it("preserves the original page through signup and back to sign in", async () => {
     renderAt({
       pathname: "/auth/login",
-      state: { from: { pathname: "/my/tasks" } },
+      state: { from: { pathname: "/my/calendar" } },
     });
 
     fireEvent.click(screen.getByRole("link", { name: "Create an account" }));
@@ -274,7 +274,7 @@ describe("web auth routes", () => {
 
     fillLogin();
 
-    expect(await screen.findByText("Public tasks page")).toBeInTheDocument();
+    expect(await screen.findByText("Public calendar page")).toBeInTheDocument();
   }, 15000);
 
   it("requests password recovery without losing the entered address on failure", async () => {

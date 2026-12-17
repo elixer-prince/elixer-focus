@@ -31,7 +31,6 @@ describe("application routes", () => {
       "/my/journal",
       "/my/brain-dump",
       "/my/calendar",
-      "/my/tasks",
     ];
 
     personalPaths.forEach((pathname) => {
@@ -47,7 +46,6 @@ describe("application routes", () => {
     ["/profile", "/my/profile"],
     ["/journal", "/my/journal"],
     ["/calendar", "/my/calendar"],
-    ["/tasks", "/my/tasks"],
     ["/my", "/my/profile"],
   ])("replaces %s with %s", (pathname, destination) => {
     expect(getMatchedRoute(pathname)?.element).toEqual(
@@ -60,6 +58,19 @@ describe("application routes", () => {
       createElement(NotFoundRoute),
     );
   });
+
+  it.each(["/my/tasks", "/tasks"])(
+    "opens the shared task drawer from the %s legacy route",
+    (pathname) => {
+      expect(getMatchedRoute(pathname)?.element).toEqual(
+        createElement(Navigate, {
+          to: "/",
+          replace: true,
+          state: { openTaskDrawer: true },
+        }),
+      );
+    },
+  );
 
   it("registers the temporary API connection check under the app layout", () => {
     const matches = matchRoutes(router.routes, "/connection-check");
