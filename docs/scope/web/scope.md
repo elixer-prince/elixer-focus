@@ -47,7 +47,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 50  | Settings page redesign             | Slice 2 (settings)    | done        |
 | 61  | Settings route modal presentation  | Slice 2 (settings)    | in-progress |
 | 35  | Music player custom playlist       | Slice 2 (settings)    | done        |
-| 36  | Music player progress display      | Slice 2 (settings)    | done        |
+| 36  | Music player progress display      | Slice 2 (settings)    | dropped     |
 | 40  | Music player song validation       | Slice 2 (settings)    | done        |
 | 41  | Music player default song fix      | Slice 2 (settings)    | done        |
 | 42  | Music player live stream fix       | Slice 2 (settings)    | done        |
@@ -513,13 +513,11 @@ Let users add their own YouTube links as favorites. A text input in the MusicSwi
 
 code in `web/src/features/music-player/`
 
-### 36. Music player progress display · done
+### 36. Music player progress display · dropped
 
-Add a thin progress bar to the floating player that reads currentTime and duration from the YouTube player. Shows current position and time remaining.
+The progress bar was removed to match the published music player. The player shows whether music is Playing or Paused instead of track progress and remaining time.
 
-**Done when:** floating player displays a progress bar with current time and duration.
-
-- [x] Build it: `/develop music player progress display`
+This feature is no longer part of the current player design.
 
 ### 40. Music player song validation · done
 
@@ -742,17 +740,17 @@ Use the forthcoming mobile reference image to redesign the mobile sidebar and de
 
 ### 49. Personal URL structure · done · from spec 0012
 
-Move personal pages such as Journal and Profile into the `/my/` route group, coordinated with the new `/my/brain-dump` path. Decide the full page list and behavior for existing URLs before changing them.
+Keep Profile, Journal, Brain dump, and Calendar under `/my/`. Tasks remain in the shared drawer on Home, and the old `/tasks` and `/my/tasks` URLs redirect to Home and open that drawer.
 
-**Done when:** the agreed personal pages use `/my/` paths and any behavior for their existing URLs is defined and verified.
+**Done when:** the four personal pages use their canonical `/my/` paths, old personal URLs redirect correctly, task URLs open the shared drawer, and navigation has no separate Tasks link.
 
 - [x] Design it (spec): `/architect personal URL structure`
       Spec: [0012](../../specs/web/0012-personal-url-structure.md)
 - [x] Build it: `/develop personal URL structure`
-  - [x] Add canonical personal routes and old path redirects, then test matching and route boundaries (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7, AC-8, AC-9)
-  - [x] Point shared desktop and mobile navigation to the canonical paths (AC-4)
+  - [x] Add canonical routes for personal pages and redirects for old personal and task URLs, with Home drawer access (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7, AC-8, AC-9)
+  - [x] Point shared desktop and mobile navigation to the canonical personal paths, without a Tasks link (AC-4)
 
-code in `web/src/app/router.tsx`, `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`, `web/src/app/__tests__/router.test.ts`, and `web/src/features/ui/navigation/__tests__/page-links.test.tsx`
+code in `web/src/app/router.tsx`, `web/src/app/layout/Default.tsx`, `web/src/app/routes/(root)/Index.tsx`, `web/src/features/tasks/components/TaskDrawer/Index.tsx`, `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`, `web/src/app/__tests__/router.test.ts`, and `web/src/features/ui/navigation/__tests__/page-links.test.tsx`
 
 ### 19. Subtasks (nested) · done
 
@@ -767,11 +765,11 @@ Tasks can contain subtasks, and subtasks can contain their own subtasks, forming
   - [x] Add inline editing and confirmed subtree deletion, including Task deletion cleanup (AC-3, AC-5, AC-7)
   - [x] Add keyboard and pointer sibling reordering with concurrent move handling (AC-6, AC-8)
 
-code in `web/src/features/tasks/components/Task/SubtaskChecklist.tsx`, `web/src/features/tasks/stores/subtasks-store.ts`, `web/src/features/tasks/utils/subtask-tree.ts`, `web/src/features/calendar/services/calendar-coordinator.ts`, and `web/src/app/routes/my/Tasks.tsx`
+code in `web/src/features/tasks/components/Task/SubtaskChecklist.tsx`, `web/src/features/tasks/components/TaskDrawer/Index.tsx`, `web/src/features/tasks/stores/subtasks-store.ts`, `web/src/features/tasks/utils/subtask-tree.ts`, and `web/src/features/calendar/services/calendar-coordinator.ts`
 
 ### 37. Task search and filtering · done
 
-Add a search input in the TaskPageHeader that filters tasks by title or description across all quadrants. Helps users find specific tasks as the matrix grows.
+Add a search input in the shared task drawer that filters tasks by title, description, or subtask across the categories. Helps users find specific tasks as the list grows.
 
 **Done when:** user can type a search query and see only matching tasks across all columns.
 
@@ -790,7 +788,7 @@ Add a slide out animation when a task is completed. Move completed tasks to a co
   - [x] Add reduced motion animation, keyboard disclosure, and focus handoff (AC-8)
   - [x] Add regression coverage for Calendar independence, coordinator errors, and updates across tabs (AC-6, AC-9)
 
-code in `web/src/features/tasks/utils/task-archive.ts`, `web/src/features/tasks/components/TaskArchive.tsx`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, `web/src/app/routes/my/Tasks.tsx`, `web/src/app/routes/(root)/Index.tsx`, and `web/e2e/tasks.spec.ts`
+code in `web/src/features/tasks/utils/task-archive.ts`, `web/src/features/tasks/components/TaskArchive.tsx`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, `web/src/features/tasks/components/TaskDrawer/Index.tsx`, `web/src/app/routes/(root)/Index.tsx`, and `web/e2e/tasks.spec.ts`
 
 ### 39. Task due dates and priority · done
 
@@ -805,7 +803,7 @@ Add an optional due date field to the Task type with visual indicators (e.g., re
   - [x] Add local deadline editing and active card indicators (AC-2, AC-4, AC-5, AC-6)
   - [x] Add temporary due date sorting and preserve manual order (AC-7, AC-8)
 
-code in `web/src/features/tasks/types/task.ts`, `web/src/features/tasks/utils/task-due-date.ts`, `web/src/features/tasks/stores/tasks-store.ts`, `web/src/features/calendar/services/calendar-coordinator.ts`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, `web/src/features/tasks/components/TaskPageHeader.tsx`, and `web/src/app/routes/my/Tasks.tsx`
+code in `web/src/features/tasks/types/task.ts`, `web/src/features/tasks/utils/task-due-date.ts`, `web/src/features/tasks/stores/tasks-store.ts`, `web/src/features/calendar/services/calendar-coordinator.ts`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, and `web/src/features/tasks/components/TaskDrawer/Index.tsx`
 
 ### 71. Event and task reminders · planned · needs a decision
 
