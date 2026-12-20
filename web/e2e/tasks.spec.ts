@@ -1,4 +1,4 @@
-import { test, expect, type Locator } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 
 // boundingBox() is document relative while page.mouse uses viewport
 // coordinates, so centers must come from getBoundingClientRect() instead.
@@ -11,151 +11,110 @@ const viewportCenter = (locator: Locator) =>
     };
   });
 
+const openTaskDrawer = async (page: Page) => {
+  await page.getByRole("button", { name: "Open tasks" }).click();
+  const drawer = page.getByRole("dialog", { name: "Tasks" });
+  await expect(drawer).toBeVisible();
+  return drawer;
+};
+
+const createTask = async (page: Page, title: string) => {
+  const input = page.getByRole("textbox", { name: "New task title" });
+  await input.fill(title);
+  await input.press("Enter");
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
+};
+
 // Clear persisted tasks storage before each test to ensure isolation
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.evaluate(() => {
     localStorage.removeItem("tasks-storage");
   });
 });
 
-test("tasks page renders all five columns", async ({ page }) => {
-  await page.goto("/tasks");
+test("legacy tasks route opens the drawer with all five categories", async ({
+  page,
+}) => {
+  await page.goto("/tasks", { waitUntil: "domcontentloaded" });
 
-  const columns = page.locator("article.tasks-container");
-  await expect(columns).toHaveCount(5);
+  const drawer = page.getByRole("dialog", { name: "Tasks" });
+  await expect(drawer).toBeVisible();
 
-  await expect(page.getByText("Uncategorised")).toBeVisible();
-  await expect(page.getByText("Urgent and Important")).toBeVisible();
-  await expect(page.getByText("Not Urgent but Important")).toBeVisible();
-  await expect(page.getByText("Urgent but Not Important")).toBeVisible();
-  await expect(page.getByText("Not Urgent nor Important")).toBeVisible();
+  const categories = [
+    "Urgent and Important",
+    "Not Urgent but Important",
+    "Urgent but Not Important",
+    "Not Urgent nor Important",
+    "Uncategorised",
+  ];
+  const categoryTabs = drawer
+    .getByRole("tablist", { name: "Task categories" })
+    .getByRole("tab");
+  await expect(categoryTabs).toHaveCount(categories.length);
+  for (const category of categories) {
+    await expect(
+      drawer.getByRole("tab", { name: category, exact: true }),
+    ).toBeVisible();
+  }
+  await expect(
+    drawer.getByRole("tab", { name: "Uncategorised" }),
+  ).toHaveAttribute("aria-selected", "true");
 });
 
-test("can add a task and see it in a column", async ({ page }) => {
-  await page.goto("/tasks");
+test("can add a task to a category", async ({ page }) => {
+  const drawer = await openTaskDrawer(page);
+  await drawer.getByRole("tab", { name: "Urgent and Important" }).click();
+  await createTask(page, "Test task for drag and drop");
 
-  const urgentColumn = page.getByText("Urgent and Important").first();
-  const addButton = urgentColumn
-    .locator("..")
-    .locator("button")
-    .filter({ hasText: /add task/i });
-  await addButton.click();
-
-  const input = page.getByPlaceholder("Finish assignment due in an hour...");
-  await expect(input).toBeVisible();
-  await input.fill("Test task for drag and drop");
-  await input.press("Enter");
-
-  await expect(page.getByText("Test task for drag and drop")).toBeVisible();
+  await expect(drawer.getByRole("tabpanel")).toContainText(
+    "Test task for drag and drop",
+  );
 });
 
-test("can add multiple tasks to a column", async ({ page }) => {
-  await page.goto("/tasks");
+test("can add multiple tasks to a category", async ({ page }) => {
+  const drawer = await openTaskDrawer(page);
+  await drawer.getByRole("tab", { name: "Urgent and Important" }).click();
+  await createTask(page, "First task");
+  await createTask(page, "Second task");
 
-  const urgentColumn = page.getByText("Urgent and Important").first();
-  const addButton = urgentColumn
-    .locator("..")
-    .locator("button")
-    .filter({ hasText: /add task/i });
-
-  // Add first task
-  await addButton.click();
-  const input1 = page.getByPlaceholder("Finish assignment due in an hour...");
-  await expect(input1).toBeVisible();
-  await input1.fill("First task");
-  await input1.press("Enter");
-
-  // Add second task
-  await addButton.click();
-  const input2 = page.getByPlaceholder("Finish assignment due in an hour...");
-  await expect(input2).toBeVisible();
-  await input2.fill("Second task");
-  await input2.press("Enter");
-
-  await expect(page.getByText("First task")).toBeVisible();
-  await expect(page.getByText("Second task")).toBeVisible();
+  await expect(drawer.getByRole("tabpanel")).toContainText("First task");
+  await expect(drawer.getByRole("tabpanel")).toContainText("Second task");
 });
 
-test("tasks are draggable (drag handles present)", async ({ page }) => {
-  await page.goto("/tasks");
+test("tasks have drag handles", async ({ page }) => {
+  const drawer = await openTaskDrawer(page);
+  await createTask(page, "Draggable task");
 
-  const urgentColumn = page.getByText("Urgent and Important").first();
-  const addButton = urgentColumn
-    .locator("..")
-    .locator("button")
-    .filter({ hasText: /add task/i });
-  await addButton.click();
-
-  const input = page.getByPlaceholder("Finish assignment due in an hour...");
-  await expect(input).toBeVisible();
-  await input.fill("Draggable task");
-  await input.press("Enter");
-
-  await expect(page.getByText("Draggable task")).toBeVisible();
-
-  // Drag the task from the urgent-important column to the uncategorised column
-  const urgentArticle = page.locator("article").filter({
-    has: page.getByText("Urgent and Important"),
-  });
-  const uncategorisedArticle = page.locator("article").filter({
-    has: page.getByText("Uncategorised"),
-  });
-  const taskElement = urgentArticle.locator("li.task").filter({
+  const task = drawer.getByRole("listitem").filter({
     hasText: "Draggable task",
   });
-  const dragHandle = taskElement.locator('[aria-label="Drag to reorder"]');
-  const dropTarget = uncategorisedArticle.locator("ul").first();
-
-  const targetCenter = await viewportCenter(dropTarget);
-  // hover() waits for a stable bounding box before returning, so the
-  // pointer down lands on the handle even while the page is still settling
-  await dragHandle.hover();
-  await page.mouse.down();
-  await page.mouse.move(targetCenter.x, targetCenter.y, {
-    steps: 12,
-  });
-  await page.mouse.up();
-
-  // Verify the task is no longer in the source column and is present in the destination
-  await expect(urgentArticle.getByText("Draggable task")).not.toBeVisible();
   await expect(
-    uncategorisedArticle.getByText("Draggable task").first(),
+    task.getByRole("button", { name: "Drag to reorder" }),
   ).toBeVisible();
 });
 
-test("task page header is visible", async ({ page }) => {
-  await page.goto("/tasks");
-
-  // The task page should render the header with the "Your Tasks" title
-  await expect(page.getByRole("heading", { name: "Your Tasks" })).toBeVisible();
+test("task drawer header is visible", async ({ page }) => {
+  const drawer = await openTaskDrawer(page);
+  await expect(
+    drawer.getByRole("heading", { name: "Tasks", exact: true }),
+  ).toBeVisible();
 });
 
 test("task creation stays disabled during a pointer drag and resumes after cancel", async ({
   page,
 }) => {
-  await page.goto("/tasks");
-  const header = page.getByRole("textbox", {
-    name: "Uncategorised task input",
-  });
-  const create = page.getByRole("button", { name: "Create task" });
-  await header.fill("First task");
-  await header.press("Enter");
-  await header.fill("Second task");
-  await create.click();
-  await header.fill("Header draft");
+  const drawer = await openTaskDrawer(page);
+  const input = page.getByRole("textbox", { name: "New task title" });
+  await createTask(page, "First task");
+  await createTask(page, "Second task");
+  const create = page.getByRole("button", { name: "Add task", exact: true });
+  await input.fill("Header draft");
 
-  const urgentColumn = page.locator("article").filter({
-    has: page.getByRole("heading", { name: "Urgent and Important Tasks" }),
-  });
-  await urgentColumn.getByRole("button", { name: "Add task" }).click();
-  const columnInput = urgentColumn.getByRole("textbox");
-  await columnInput.fill("Column draft");
-
-  const tasks = page.locator("li.task:not([aria-hidden=true])");
+  const tasks = drawer.getByRole("listitem");
   const source = tasks.filter({ hasText: "Second task" });
   const target = tasks.filter({ hasText: "First task" });
-  const sourceHandle = source.locator('[aria-label="Drag to reorder"]');
+  const sourceHandle = source.getByRole("button", { name: "Drag to reorder" });
   const end = await viewportCenter(target);
   await sourceHandle.hover();
   await page.mouse.down();
@@ -165,39 +124,31 @@ test("task creation stays disabled during a pointer drag and resumes after cance
 
   await expect(source).toHaveAttribute("data-dragging", "true");
   await expect(tasks.first()).toContainText("First task");
-  await expect(header).toBeDisabled();
+  await expect(input).toBeDisabled();
   await expect(create).toBeDisabled();
-  await expect(columnInput).toBeDisabled();
   await expect(tasks).toHaveCount(2);
 
   await page.keyboard.press("Escape");
   await page.mouse.up();
 
   await expect(tasks.first()).toContainText("Second task");
-  await expect(header).toBeEnabled();
+  await expect(input).toBeEnabled();
   await expect(create).toBeEnabled();
-  await expect(columnInput).toBeEnabled();
-  await expect(header).toHaveValue("Header draft");
-  await expect(columnInput).toHaveValue("Column draft");
-  await create.click();
-  await columnInput.press("Enter");
-  await expect(tasks).toHaveCount(4);
+  await expect(input).toHaveValue("Header draft");
+  await input.press("Enter");
+  await expect(tasks).toHaveCount(3);
 });
 
 for (const key of ["Space", "Enter"]) {
   test(`can reorder tasks with ${key} and the arrow keys`, async ({ page }) => {
-    await page.goto("/tasks");
-    const header = page.getByRole("textbox", {
-      name: "Uncategorised task input",
-    });
-    await header.fill("First task");
-    await header.press("Enter");
-    await header.fill("Second task");
-    await header.press("Enter");
+    const drawer = await openTaskDrawer(page);
+    const input = page.getByRole("textbox", { name: "New task title" });
+    await createTask(page, "First task");
+    await createTask(page, "Second task");
 
-    const tasks = page.locator("li.task:not([aria-hidden=true])");
+    const tasks = drawer.getByRole("listitem");
     const source = tasks.filter({ hasText: "Second task" });
-    const dragHandle = source.getByLabel("Drag to reorder");
+    const dragHandle = source.getByRole("button", { name: "Drag to reorder" });
     await dragHandle.focus();
     await expect(dragHandle).toBeFocused();
     await page.keyboard.press(key);
@@ -208,20 +159,16 @@ for (const key of ["Space", "Enter"]) {
 
     await expect(source).toHaveAttribute("data-dragging", "false");
     await expect(tasks.last()).toContainText("Second task");
-    await expect(header).toBeEnabled();
+    await expect(input).toBeEnabled();
   });
 }
 
 test("AC-1, AC-3, AC-5, AC-8: completes and reopens a task from the archive", async ({
   page,
 }) => {
-  await page.goto("/my/tasks");
+  await openTaskDrawer(page);
   const taskTitle = "Complete and reopen this task";
-  const taskInput = page.getByRole("textbox", {
-    name: "Uncategorised task input",
-  });
-  await taskInput.fill(taskTitle);
-  await taskInput.press("Enter");
+  await createTask(page, taskTitle);
 
   const completeCheckbox = page.getByRole("checkbox", {
     name: `Complete ${taskTitle}`,
@@ -247,13 +194,9 @@ test("AC-1, AC-3, AC-5, AC-8: completes and reopens a task from the archive", as
 test("AC-9: keeps an active task visible when its coordinator write fails", async ({
   page,
 }) => {
-  await page.goto("/my/tasks");
+  await openTaskDrawer(page);
   const taskTitle = "Keep this task active";
-  const taskInput = page.getByRole("textbox", {
-    name: "Uncategorised task input",
-  });
-  await taskInput.fill(taskTitle);
-  await taskInput.press("Enter");
+  await createTask(page, taskTitle);
 
   const completeCheckbox = page.getByRole("checkbox", {
     name: `Complete ${taskTitle}`,
@@ -274,7 +217,4 @@ test("AC-9: keeps an active task visible when its coordinator write fails", asyn
   ).toBeVisible();
   await expect(completeCheckbox).toBeVisible();
   await expect(completeCheckbox).not.toBeChecked();
-  await expect(
-    page.getByRole("button", { name: /Completed Tasks/ }),
-  ).toHaveCount(0);
 });
