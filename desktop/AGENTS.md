@@ -24,6 +24,8 @@ npm run desktop:test:e2e
 
 Production build and packaging commands require `VITE_BASE_API_URL` to be set to the deployed HTTPS API origin, without an `/api` path. E2E tests should run after packaging; they use the AppImage when present and otherwise use the unpacked Linux app.
 
+During a release, `semantic-release` runs `scripts/prepare-appimage-release.mjs` with its resolved version. The script updates the desktop version and builds a matching AppImage before the GitHub plugin attaches the artifact from `desktop/release/`.
+
 ## Architecture and security
 
 - Bundle `web/dist`; do not create a second renderer UI.
@@ -46,5 +48,6 @@ Production build and packaging commands require `VITE_BASE_API_URL` to be set to
 ## Related guidance
 
 - [Desktop foundation spec](../docs/specs/desktop/0001-electron-desktop-foundation/index.md)
+- [AppImage release publishing spec](../docs/specs/desktop/0002-appimage-release-publishing/index.md)
 
 _Drafted by /sync from the introducing change, worth a quick human pass._

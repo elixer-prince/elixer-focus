@@ -12,6 +12,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | # | Feature | Phase | Status |
 |---|---------|-------|--------|
 | 1 | Electron desktop foundation | Foundation | done |
+| 2 | AppImage release publishing | Release | in-progress |
 
 ## Foundations
 
@@ -29,3 +30,19 @@ Package the existing focus workflow as a Linux desktop app. Keep the first slice
   - [x] Packaged renderer, API, CORS, and isolated profile, satisfies AC-2, AC-3, and AC-4
   - [x] Linux AppImage, smoke tests, and browser capability notes, satisfies AC-1 through AC-6
 - [x] Verify it: `/check verify electron desktop foundation`
+
+## Release publishing
+
+### 2. AppImage release publishing · in-progress
+
+Publish the Linux AppImage on the same GitHub release as the web release, using the exact semantic release version.
+
+**Done when:** releases from `main`, `alpha`, and `beta` build and attach the matching AppImage before publication; pushes without a release skip packaging, and a packaging failure blocks publication.
+
+- [x] Design it (spec): `/architect AppImage release publishing`
+- **Spec**: [0002](../../specs/desktop/0002-appimage-release-publishing/index.md)
+- **Code**: [desktop](../../../desktop/) and [release workflow](../../../.github/workflows/release.yaml)
+- [ ] Build it: `/develop AppImage release publishing`
+  - [x] Add the version handoff, API URL configuration, AppImage build, and asset attachment to the semantic-release flow, satisfies **AC-1**, **AC-2**, **AC-3**, and **AC-5**.
+  - [ ] Verify stable and prerelease releases, no release builds, and packaging failure blocking publication, satisfies **AC-1**, **AC-2**, **AC-3**, and **AC-4**.
+- [ ] Verify it: `/check verify AppImage release publishing`
