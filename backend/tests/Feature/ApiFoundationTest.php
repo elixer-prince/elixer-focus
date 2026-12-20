@@ -44,16 +44,19 @@ class ApiFoundationTest extends TestCase
             ]);
     }
 
-    public function test_cors_configuration_uses_exact_origins_methods_and_headers_without_credentials(): void
+    public function test_ac_3_cors_configuration_uses_exact_origins_methods_and_headers_without_credentials(): void
     {
-        $this->assertSame(['http://localhost:5173', 'https://alpha.example'], config('cors.allowed_origins'));
+        $this->assertSame(
+            ['http://localhost:5173', 'https://alpha.example', 'app://elixer-focus'],
+            config('cors.allowed_origins'),
+        );
         $this->assertSame(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], config('cors.allowed_methods'));
         $this->assertSame(['Accept', 'Authorization', 'Content-Type', 'X-Requested-With'], config('cors.allowed_headers'));
         $this->assertSame([], config('cors.allowed_origins_patterns'));
         $this->assertFalse(config('cors.supports_credentials'));
     }
 
-    public function test_cors_preflight_allows_each_configured_origin(): void
+    public function test_ac_3_cors_preflight_allows_each_configured_origin(): void
     {
         foreach (config('cors.allowed_origins') as $origin) {
             $response = $this->withHeaders([
@@ -73,14 +76,16 @@ class ApiFoundationTest extends TestCase
         }
     }
 
-    public function test_cors_preflight_does_not_allow_an_unlisted_origin(): void
+    public function test_ac_3_cors_preflight_does_not_allow_an_unlisted_origin(): void
     {
-        $response = $this->withHeaders([
-            'Origin' => 'https://unlisted.example',
-            'Access-Control-Request-Method' => 'POST',
-            'Access-Control-Request-Headers' => 'Authorization,Content-Type',
-        ])->options('/api/health');
+        foreach (['https://unlisted.example', 'app://other-focus-app'] as $origin) {
+            $response = $this->withHeaders([
+                'Origin' => $origin,
+                'Access-Control-Request-Method' => 'POST',
+                'Access-Control-Request-Headers' => 'Authorization,Content-Type',
+            ])->options('/api/health');
 
-        $this->assertNull($response->headers->get('Access-Control-Allow-Origin'));
+            $this->assertNull($response->headers->get('Access-Control-Allow-Origin'));
+        }
     }
 }

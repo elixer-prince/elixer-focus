@@ -1,0 +1,32 @@
+{
+  "name": "@elixer-focus/desktop",
+  "version": "0.0.0",
+  "description": "Linux desktop app for Elixer Focus",
+  "author": "Daniel J. Leith (Elixer Prince)",
+  "desktopName": "elixer-focus",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "dev": "concurrently --kill-others --success last \"npm:dev:web\" \"npm:dev:electron\"",
+    "dev:web": "npm run dev --workspace=elixer-focus-web -- --host 127.0.0.1 --strictPort",
+    "dev:electron": "npm run build:main && wait-on http://127.0.0.1:5173 && electron .",
+    "build:main": "tsc --project tsconfig.json",
+    "build:renderer": "node scripts/require-api-url.mjs && npm run build --workspace=elixer-focus-web",
+    "build": "npm run build:main && npm run build:renderer",
+    "test": "vitest run",
+    "test:e2e": "playwright test --config=e2e/playwright.config.ts",
+    "package:linux": "npm run build && electron-builder --linux AppImage"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "^24.6.0",
+    "concurrently": "^10.1.0",
+    "electron": "45.8.1",
+    "electron-builder": "^26.18.0",
+    "playwright": "1.66.0",
+    "typescript": "~5.9.3",
+    "vitest": "4.1.12",
+    "wait-on": "^9.5.1"
+  }
+}

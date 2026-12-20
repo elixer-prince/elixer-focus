@@ -4,9 +4,10 @@ This file provides guidance to agents when working with code in this repository.
 
 ## Project Structure
 
-This is a monorepo with 3 applications and a shared TypeScript package:
+This is a monorepo with 4 applications and a shared TypeScript package:
 
 - `web/` - React 19 + Vite web app (primary focus)
+- `desktop/` - Electron desktop shell for the existing web renderer
 - `app/` - Expo (React Native) mobile app
 - `backend/` - Laravel 13 PHP API
 - `packages/shared/` - platform neutral task, timer, and utility code
@@ -39,6 +40,11 @@ npm run test            # Run shared package and web tests
 npm run test:shared     # Run shared package tests only
 npm run test:web        # Run web tests only
 npm run test:backend    # Run backend tests
+npm run desktop:dev     # Run the Vite renderer and Electron shell
+npm run desktop:build   # Build desktop main process and renderer; requires VITE_BASE_API_URL
+npm run desktop:test    # Run Electron main process and protocol tests
+npm run desktop:package:linux # Build the Linux AppImage; requires VITE_BASE_API_URL
+npm run desktop:test:e2e # Run packaged Electron smoke tests after packaging
 npm run format          # Prettier write all files
 npm run format:check    # Prettier check all files
 ```
@@ -219,3 +225,4 @@ Installing skills: always name one skill per command, `npx skills add <owner>/<r
 - [packages/shared/AGENTS.md](packages/shared/AGENTS.md): Shared package exports, commands, and platform boundaries.
 - [backend/app/Services/Backgrounds/AGENTS.md](backend/app/Services/Backgrounds/AGENTS.md): Private background storage, content verification, cleanup, and purge conventions.
 - [backend/AGENTS.md](backend/AGENTS.md): Laravel API workspace, database configuration, response envelope, and backend testing conventions.
+- [desktop/AGENTS.md](desktop/AGENTS.md): Electron shell security, custom protocol, packaged renderer, and desktop smoke tests.

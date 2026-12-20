@@ -63,6 +63,13 @@
       "source": "jsmastery-pro/skills",
       "sourceType": "github"
     },
+    "electron-development": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "02ba6a92bea1d26edccad270cec7cfb6a626026e5ded69b9816548650561b89c",
+      "skillPath": "electron-development/SKILL.md",
+      "source": "Mindrally/skills",
+      "sourceType": "github"
+    },
     "email-best-practices": {
       "commit": "7135798c12daeed1ac05b0f3be6377188b2f24bd",
       "computedHash": "9618340453f52b03987949227de251a953af1d47bf505975fce1f55032fb3451",
