@@ -104,7 +104,7 @@ No new API endpoint is introduced. Production requests use the configured Larave
 
 ## Follow-up
 
-- [ ] Configure the deployed backend `CORS_ALLOWED_ORIGINS` value to include `app://elixer-focus` before distributing the AppImage.
+- [x] Configure the deployed backend `CORS_ALLOWED_ORIGINS` value to include `app://elixer-focus` before distributing the AppImage; live preflight confirmed the desktop origin is allowed and unlisted origins are rejected.
 - [ ] Document that local only browser data is not migrated into the desktop profile.
 - [ ] Revisit native desktop timer and notification behavior only if browser background throttling or notification limits are unacceptable after the first release.
 

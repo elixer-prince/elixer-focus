@@ -33,7 +33,7 @@ Production build and packaging commands require `VITE_BASE_API_URL` to be set to
 - Allow only the packaged app origin or the configured Vite development origin for in app navigation. Open only external `http` and `https` links in the system browser.
 - Electron `localStorage` and IndexedDB belong to its own persistent profile. Do not import browser data or change the existing web persistence adapters.
 - Existing account data continues through the Laravel bearer API. The exact `app://elixer-focus` origin must be in deployed `CORS_ALLOWED_ORIGINS`; preserve the approved web origins and do not use a wildcard.
-- Background timer throttling and Web Notification API limits still apply. See `README.md` for the user facing limitations and deployment follow up.
+- Background timer throttling and Web Notification API limits still apply. See `README.md` for the user facing limitations.
 - The first package is Linux AppImage only.
 
 ## Agent skills

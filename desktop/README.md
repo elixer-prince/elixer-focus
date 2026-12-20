@@ -16,7 +16,7 @@ VITE_BASE_API_URL=https://elixer-focus-api.onrender.com npm run desktop:package:
 
 The AppImage and unpacked app are written under `desktop/release/`. The packaged renderer uses the API origin at build time.
 
-Before distribution, add the exact origin `app://elixer-focus` to the Render `CORS_ALLOWED_ORIGINS` value. Preserve the existing approved origins and do not use a wildcard. The current Render value is managed outside this repository, and the live preflight has not yet returned `Access-Control-Allow-Origin` for the desktop origin.
+The Render `CORS_ALLOWED_ORIGINS` value includes the exact origin `app://elixer-focus` alongside the existing approved origins, without a wildcard. A live preflight confirmed that this origin is allowed and an unlisted origin is rejected. The Render value is managed outside this repository.
 
 ## Browser capability limits
 
