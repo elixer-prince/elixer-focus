@@ -39,7 +39,9 @@ describe("default page navigation", () => {
       </MemoryRouter>,
     );
     expect(
-      renderedLinks(screen.getByRole("navigation", { name: "Main navigation" })),
+      renderedLinks(
+        screen.getByRole("navigation", { name: "Main navigation" }),
+      ),
     ).toEqual(expectedLinks);
     desktop.unmount();
 

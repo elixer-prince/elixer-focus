@@ -1475,7 +1475,8 @@ const CalendarRoute = () => {
                       onChange={(event) =>
                         setMonthlyMode(
                           event.currentTarget.value as
-                            "dayOfMonth" | "weekdayOrdinal",
+                            | "dayOfMonth"
+                            | "weekdayOrdinal",
                         )
                       }
                     >
@@ -1690,7 +1691,9 @@ const CalendarRoute = () => {
                       onChange={(event) =>
                         setDeleteScope(
                           event.currentTarget.value as
-                            "occurrence" | "future" | "series",
+                            | "occurrence"
+                            | "future"
+                            | "series",
                         )
                       }
                     >

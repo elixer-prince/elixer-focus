@@ -369,7 +369,8 @@ describe("singleton upsert", () => {
     const call = findSyncCall(8);
     expect(call).toBeDefined();
     const timerSettings = call?.[1]?.timerSettings as
-      Record<string, unknown>[] | undefined;
+      | Record<string, unknown>[]
+      | undefined;
     expect(Array.isArray(timerSettings)).toBe(true);
     expect(timerSettings?.[0]?.id).toBeUndefined();
   });

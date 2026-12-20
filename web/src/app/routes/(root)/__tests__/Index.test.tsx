@@ -55,5 +55,4 @@ describe("Home page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open tasks" }));
     expect(mockOpenTaskDrawer).toHaveBeenCalledOnce();
   });
-
 });

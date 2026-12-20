@@ -6,17 +6,17 @@ The Tasks feature owns the Eisenhower task matrix, task editing, nested checklis
 
 ## Key files
 
-| File                                                         | Owns                                                                         |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `web/src/app/routes/(root)/Index.tsx`                        | Home timer and button that opens the shared task drawer                       |
-| `components/TaskDrawer/Index.tsx`                            | Shared task drawer, search, sorting, nested checklists, and archive          |
-| `context/TaskDrawerProvider.tsx`, `useOpenTaskDrawer.ts`     | Opens the layout owned drawer from nested routes                             |
-| `stores/tasks-store.ts`                                      | Web task persistence adapter and task actions                                |
-| `stores/subtasks-store.ts`                                   | Separate subtask persistence adapter and subtask actions                     |
-| `components/Task/Index.tsx`                                  | Shared task card, editing, due date display, and completion behavior         |
-| `components/Task/SubtaskChecklist.tsx`                       | Nested checklist controls and subtask interaction                            |
-| `components/TaskArchive.tsx`                                 | Completed task archive and reopen behavior                                   |
-| `web/src/features/calendar/services/calendar-coordinator.ts` | Serialized task and subtask writes, persistence, and cross tab updates       |
+| File                                                         | Owns                                                                   |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `web/src/app/routes/(root)/Index.tsx`                        | Home timer and button that opens the shared task drawer                |
+| `components/TaskDrawer/Index.tsx`                            | Shared task drawer, search, sorting, nested checklists, and archive    |
+| `context/TaskDrawerProvider.tsx`, `useOpenTaskDrawer.ts`     | Opens the layout owned drawer from nested routes                       |
+| `stores/tasks-store.ts`                                      | Web task persistence adapter and task actions                          |
+| `stores/subtasks-store.ts`                                   | Separate subtask persistence adapter and subtask actions               |
+| `components/Task/Index.tsx`                                  | Shared task card, editing, due date display, and completion behavior   |
+| `components/Task/SubtaskChecklist.tsx`                       | Nested checklist controls and subtask interaction                      |
+| `components/TaskArchive.tsx`                                 | Completed task archive and reopen behavior                             |
+| `web/src/features/calendar/services/calendar-coordinator.ts` | Serialized task and subtask writes, persistence, and cross tab updates |
 
 ## Commands
 

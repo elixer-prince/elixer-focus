@@ -5,13 +5,7 @@ import MusicPlayer, {
   type MusicPlayerPlacement,
 } from "@/features/music-player/components/Index";
 import { useMusicPaused } from "@/features/music-player/stores/store";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Mock } from "vitest";
 
