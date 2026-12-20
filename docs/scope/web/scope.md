@@ -309,7 +309,7 @@ Log a distraction reason during an idle period, then review recurring reasons to
 - [ ] Review it (fresh model): `/check review idle distraction tracking`
 - [x] Document it: `/document idle distraction tracking`
 
-The current working tree removes the reason logging components and the original spec. The idle reminder timing code remains, so the prior in progress status is retained for review.
+Reason logging remains implemented, but the original feature spec is absent from the working tree. The fresh model review remains open, so the feature stays in progress.
 
 ### 6. Music player · existing
 
@@ -495,6 +495,7 @@ Explore a route backed settings modal while keeping the existing settings URLs. 
 **Done when:** settings can open over the previously viewed page without losing their current URLs, browser history behavior is defined, and direct navigation and refresh behavior are specified.
 
 - [x] Design it (spec): `/architect settings route modal presentation`
+- **Spec**: [0023](../../specs/web/0023-settings-route-modal.md)
 - [ ] Build it: `/develop settings route modal presentation`
   - [ ] Capture the app location and add the Timer dialog route while retaining direct route fallback
   - [ ] Reuse the settings visual shell across all four routes with desktop and mobile layouts
@@ -505,7 +506,7 @@ Explore a route backed settings modal while keeping the existing settings URLs. 
 - [ ] Review it (fresh model): `/check review settings route modal presentation`
 - [ ] Document it: `/document settings route modal presentation`
 
-The original design spec is absent from the current working tree. The current settings routes remain direct page routes.
+The current settings routes remain direct page routes.
 
 ### 35. Music player custom playlist · done
 
@@ -605,6 +606,7 @@ Let users create and manage personal Markdown Journal templates, with fixed prom
 **Done when:** users can create and choose a reusable template, prompt, or blank start for an empty daily entry, then continue editing and saving it as Markdown without changing existing entries.
 
 - [x] Design it (spec): `/architect journal entry templates`
+- **Spec**: [0022](../../specs/web/0022-journal-entry-templates.md)
 - [ ] Build it: `/develop journal entry templates`
   - [ ] Add template records, entry choice state, and a safe Journal migration
   - [ ] Ship the create and apply path from Journal header to Markdown editor
@@ -615,7 +617,7 @@ Let users create and manage personal Markdown Journal templates, with fixed prom
 - [ ] Review it (fresh model): `/check review journal entry templates`
 - [ ] Document it: `/document journal entry templates`
 
-The original design spec is absent from the current working tree. No template implementation is present in the current Journal source.
+No template implementation is present in the current Journal source.
 
 ### 64. Journal editor size review · planned
 
