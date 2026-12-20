@@ -22,7 +22,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ### 1. Laravel API foundation · done
 
-Use Laravel 13 for the API foundation, upgrading the existing Laravel 12.35.0 skeleton with the official 13.x upgrade guide. Confirm PHP 8.3 or later and Composer dependency compatibility before building endpoints. The backend is a default skeleton with no API routes in routes/api.php (file does not exist), no API controllers beyond the base Controller.php, and no Sanctum or Passport for token auth. The scope says auth is in progress on the web side, but the backend has nothing to authenticate against yet. This includes creating routes/api.php with the API route prefix, adding Laravel Sanctum for SPA token auth (lighter than Passport, fits the stack), wiring up bootstrap/app.php to load API routes with CORS middleware, adding the users migration password reset and email fields if not present, and creating a health check endpoint (/api/health) for CI verification.
+Provide a Laravel 13 API foundation with API routes, response envelopes, Sanctum bearer authentication, configured CORS, and a health endpoint. Keep schema changes safe for persistent production databases.
 
 **Done when:** API runs on Laravel 13 with compatible PHP and dependencies, routes load, CORS is configured, Sanctum is installed for token auth, and /api/health returns a response.
 
@@ -79,7 +79,9 @@ Let an authenticated account owner permanently delete their account and active s
   - [x] Complete media and database cleanup, retries, audit, and email
   - [x] Apply deletion records during restore and prune them only when safe
 
-The feature was previously marked done. Its spec and implementation files are absent from the current working tree.
+**Spec**: [0003](../../specs/backend/0003-account-deletion/index.md)
+
+code in `backend/app/Http/Controllers/Api/AccountDeletionController.php` and `backend/app/Services/AccountDeletionService.php`
 
 ## Slice 2: sync
 
@@ -101,7 +103,9 @@ Provide private server storage and account scoped APIs for custom background med
 
 - [ ] Complete production setup: `/develop background asset storage`
 
-The feature was previously in progress. Its spec and implementation files are absent from the current working tree.
+**Spec**: [0020](../../specs/web/0020-custom-page-backgrounds/index.md), shared with web feature 62
+
+code in `backend/app/Http/Controllers/Api/BackgroundAssetController.php` and `backend/app/Services/Backgrounds/`
 
 ## Deferred
 

@@ -265,7 +265,9 @@ Refine the desktop web shell with a full height sidebar that can switch to an ic
 - [x] Review it (fresh model): `/check review app shell layout redesign`
 - [x] Document it: `/document app shell layout redesign`
 
-The original implementation and spec are absent from the current working tree. This row preserves the prior completion history.
+**Spec**: [0019](../../specs/web/0019-app-shell-layout-redesign/index.md)
+
+code in `web/src/app/layout/`
 
 ## Slice 1: core focus loop (MVP)
 
@@ -414,7 +416,9 @@ Let users add and use their own still or live backgrounds across app pages, alon
 - [x] Review it (fresh model): `/check review custom page backgrounds`
 - [x] Document it: `/document custom page backgrounds`
 
-The original implementation and spec are absent from the current working tree. This row preserves the prior completion history.
+**Spec**: [0020](../../specs/web/0020-custom-page-backgrounds/index.md), shared with backend feature 5
+
+code in `web/src/features/backgrounds/`, `web/src/app/layout/AppShell.tsx`, and `backend/app/Services/Backgrounds/`
 
 ### 53. Time format settings · done
 
