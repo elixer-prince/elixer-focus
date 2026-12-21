@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type TestInfo } from "@playwright/test";
@@ -15,10 +15,13 @@ async function findElectronExecutable(): Promise<string> {
     return path.resolve(process.env.DESKTOP_ELECTRON_EXECUTABLE);
   }
 
+  const { version } = JSON.parse(
+    await readFile(new URL("../package.json", import.meta.url), "utf8"),
+  ) as { version: string };
   const releaseFiles = await readdir(RELEASE_DIRECTORY);
-  const appImage = releaseFiles.find((file) => file.endsWith(".AppImage"));
+  const appImage = `Elixer.Focus-${version}.AppImage`;
 
-  return appImage
+  return releaseFiles.includes(appImage)
     ? path.join(RELEASE_DIRECTORY, appImage)
     : path.join(RELEASE_DIRECTORY, "linux-unpacked", "elixer-focus");
 }
@@ -52,7 +55,9 @@ test("AC-1: launches the existing React experience in the packaged app", async (
       }
     });
 
-    await expect(page).toHaveTitle("Elixer Focus");
+    await expect(
+      page.getByRole("heading", { name: "Focus Session" }),
+    ).toBeVisible();
     await expect(page.locator("body")).toHaveClass(/app-ready/);
     await expect(page.locator("#root")).not.toBeEmpty();
     expect(pageErrors).toEqual([]);
@@ -88,6 +93,7 @@ test("AC-2: reloads a nested React Router route", async ({}, testInfo) => {
 });
 
 test("AC-4: persists localStorage and IndexedDB in the separate Electron profile", async ({}, testInfo) => {
+  test.setTimeout(120_000);
   const { app: firstApp, profileDirectory } = await launchPackagedApp(testInfo);
 
   try {

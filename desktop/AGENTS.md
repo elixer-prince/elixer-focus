@@ -24,7 +24,7 @@ npm run desktop:package:linux
 npm run desktop:test:e2e
 ```
 
-Production build and packaging commands require `VITE_BASE_API_URL` to be set to the deployed HTTPS API origin, without an `/api` path. E2E tests should run after packaging; they use the AppImage when present and otherwise use the unpacked Linux app.
+Production build and packaging commands require `VITE_BASE_API_URL` to be set to the deployed HTTPS API origin, without an `/api` path. E2E tests should run after packaging; they use the AppImage matching the desktop package version when present and otherwise use the unpacked Linux app.
 
 During a release, `semantic-release` runs `scripts/prepare-appimage-release.mjs` with its resolved version. The script updates the desktop version and builds a matching AppImage before the GitHub plugin attaches the artifact from `desktop/release/`.
 The Linux packaging script passes `--publish never`; `semantic-release` is the only publisher of the release asset. `desktop/electron-builder.yml` configures the generic updater feed and channel metadata, and the release workflow deploys a channel manifest after its AppImage asset is published.
