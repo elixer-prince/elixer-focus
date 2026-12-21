@@ -31,6 +31,7 @@ function createRuntime(isPackaged = false) {
   });
   const app = {
     isPackaged,
+    getVersion: vi.fn(() => "1.0.0"),
     whenReady: vi.fn(() => {
       startupOrder.push("ready");
       return Promise.resolve();
@@ -44,6 +45,14 @@ function createRuntime(isPackaged = false) {
   };
   const net = { fetch: vi.fn() };
   const shell = { openExternal: vi.fn().mockResolvedValue(undefined) };
+  const Menu = {
+    buildFromTemplate: vi.fn(() => ({})),
+    setApplicationMenu: vi.fn(),
+  };
+  const dialog = {
+    showMessageBox: vi.fn().mockResolvedValue({ response: 1 }),
+  };
+  const autoUpdater = { on: vi.fn() };
 
   return {
     startupOrder,
@@ -58,6 +67,9 @@ function createRuntime(isPackaged = false) {
       net,
       protocol,
       shell,
+      Menu,
+      dialog,
+      autoUpdater,
     } as unknown as DesktopRuntime,
   };
 }

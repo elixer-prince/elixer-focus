@@ -9,9 +9,22 @@ const builderConfig = readFileSync(
 const linuxConfig = builderConfig.match(
   /(?:^|\n)linux:\n((?:[ \t].*(?:\n|$))*)/,
 )?.[1];
+const desktopPackage = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+) as { scripts: { "package:linux": string } };
 
 describe("electron-builder configuration", () => {
-  it("disables automatic publishing for Linux packages", () => {
-    expect(linuxConfig).toMatch(/^  publish: null$/m);
+  it("generates channel metadata without enabling automatic publishing", () => {
+    expect(builderConfig).toMatch(/^publish:\n  provider: generic$/m);
+    expect(builderConfig).toContain(
+      "url: https://elixer-prince.github.io/elixer-focus/updates/",
+    );
+    expect(builderConfig).toMatch(
+      /^generateUpdatesFilesForAllChannels: true$/m,
+    );
+    expect(linuxConfig).not.toMatch(/^  publish: null$/m);
+    expect(desktopPackage.scripts["package:linux"]).toContain(
+      "--publish never",
+    );
   });
 });

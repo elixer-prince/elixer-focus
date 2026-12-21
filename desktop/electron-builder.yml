@@ -1,6 +1,10 @@
 appId: com.elixerfocus.desktop
 productName: Elixer Focus
 executableName: elixer-focus
+publish:
+  provider: generic
+  url: https://elixer-prince.github.io/elixer-focus/updates/
+generateUpdatesFilesForAllChannels: true
 directories:
   output: release
 files:
@@ -13,6 +17,5 @@ extraResources:
 linux:
   target:
     - AppImage
-  publish: null
   syncDesktopName: true
   category: Utility

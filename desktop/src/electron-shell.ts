@@ -2,6 +2,8 @@ import { realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { setupDesktopAutoUpdates } from "./auto-updates.js";
+
 export const APP_SCHEME = "app";
 export const APP_HOST = "elixer-focus";
 export const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`;
@@ -12,11 +14,15 @@ export type DesktopRuntime = {
   net: typeof import("electron").net;
   protocol: typeof import("electron").protocol;
   shell: typeof import("electron").shell;
+  Menu: typeof import("electron").Menu;
+  dialog: typeof import("electron").dialog;
+  autoUpdater: typeof import("electron-updater").autoUpdater;
 };
 
 type DesktopOptions = {
   developmentServerUrl: string;
   rendererDirectory: string;
+  appImagePath?: string;
 };
 
 export function resolveRendererFilePath(
@@ -240,5 +246,14 @@ export function startDesktopApp(
     await window.loadURL(
       runtime.app.isPackaged ? `${APP_ORIGIN}/` : options.developmentServerUrl,
     );
+
+    setupDesktopAutoUpdates({
+      app: runtime.app,
+      Menu: runtime.Menu,
+      dialog: runtime.dialog,
+      shell: runtime.shell,
+      updater: runtime.autoUpdater,
+      appImagePath: options.appImagePath,
+    });
   });
 }

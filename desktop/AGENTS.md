@@ -49,12 +49,13 @@ The Linux packaging script passes `--publish never`; `semantic-release` is the o
 - [desktop-updates-electron-updater](../.agents/skills/desktop-updates-electron-updater/): `agents-inc/skills`, AppImage update channels, release feeds, download, and installation patterns.
 - [electron-builder](../.agents/skills/electron-builder/): `pedronauck/skills`, packaging, signing, targets, and publishing guidance (Snyk flagged high risk; review before use).
 - `Declined: electron-dev and electron-release skills (Snyk flagged Critical risk)`
-- `MCP servers: Electron MCP (recommended)`
+- `Declined: Agent Skill and MCP discovery for electron-updater and @semantic-release/exec`
+- `Declined: YawLabs Electron MCP`
 
 ## Related guidance
 
 - [Desktop foundation spec](../docs/specs/desktop/0001-electron-desktop-foundation/index.md)
 - [AppImage release publishing spec](../docs/specs/desktop/0002-appimage-release-publishing/index.md)
-- [Electron AppImage auto updates spec](../docs/specs/desktop/0003-electron-appimage-auto-updates.md)
+- [Electron AppImage auto updates spec](../docs/specs/desktop/0003-electron-appimage-auto-updates/index.md)
 
 _Drafted by /sync from the introducing change, worth a quick human pass._

@@ -57,7 +57,7 @@ Enable automatic updates for user writable Linux AppImages while preserving the 
 **Done when:** a packaged AppImage checks, downloads, and installs updates from only its own channel, provides a manual check and deferred restart, and retains local data; the first updater enabled release is documented as a manual upgrade.
 
 - [x] Design it (spec): `/architect electron AppImage auto updates`
-- **Spec**: [0003](../../specs/desktop/0003-electron-appimage-auto-updates.md)
+- **Spec**: [0003](../../specs/desktop/0003-electron-appimage-auto-updates/index.md)
 - **Code**: [desktop](../../../desktop/) and [release workflow](../../../.github/workflows/release.yaml)
 - [ ] Build it: `/develop electron AppImage auto updates`
   - [x] Add the main process updater and channel selection, satisfies **AC-1** and **AC-2**.
