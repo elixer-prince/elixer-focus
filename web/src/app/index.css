@@ -74,6 +74,10 @@
   display: none !important;
 }
 
+.music-player[data-placement="sidebar"] {
+  pointer-events: none;
+}
+
 .music-player:not([hidden]) {
   width: min(
     var(--music-player-floating-max-width),
@@ -86,6 +90,7 @@
 
 @variant md {
   .music-player[data-placement="sidebar"] {
+    pointer-events: auto;
     z-index: 40;
     right: auto;
     bottom: var(--sidebar-player-bottom-inset);

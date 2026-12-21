@@ -18,7 +18,7 @@ const PlayButton = () => {
     // Play Button
     <button
       aria-label="Play music button"
-      className="border-base-content/50 hover:bg-base-content/10 flex size-11 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+      className="border-base-content/50 hover:bg-base-content/10 pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
       onClick={() => {
         setMusicPaused(false);
 

@@ -589,11 +589,12 @@ Daily writing space with Markdown editor, session stats, calendar navigation, an
   - [x] Focus time chart with Chart.js and theme-aware colors (AC-8)
   - [x] Streak counter component (AC-9)
   - [x] Wire Journal route, integrate all components (AC-1, AC-2)
+  - [x] Double click on the read only preview enters editing without toggling back (AC-12)
 - [x] Verify it: `/check verify journal`
 - [x] Test it: `/test journal`
 - [x] Sync (record conventions): `/sync`
 
-code in `web/src/app/routes/my/Journal.tsx`
+code in `web/src/app/routes/my/Journal.tsx`, `web/src/features/journal/components/DailyEntry/Index.tsx`, `web/src/features/journal/components/DailyEntry/__tests__/DailyEntry.test.tsx`
 
 ### 63. Journal entry templates · in-progress
 

@@ -57,9 +57,30 @@ describe("Music Player", () => {
   it("should keep the selected placement on the player", () => {
     render(<MusicPlayerMock placement="sidebar" />);
 
+    const player = screen.getByRole("article", { name: /music player/i });
+    expect(player).toHaveAttribute("data-placement", "sidebar");
+    expect(player).not.toHaveClass("pointer-events-none");
+  });
+
+  it("lets floating player controls receive pointer events through the shell", () => {
+    (useMusicPaused as Mock).mockReturnValue(true);
+    render(<MusicPlayerMock />);
+
+    const player = screen.getByRole("article", { name: /music player/i });
+    expect(player).toHaveClass("pointer-events-none");
     expect(
-      screen.getByRole("article", { name: /music player/i }),
-    ).toHaveAttribute("data-placement", "sidebar");
+      screen.getByRole("button", { name: "Play music button" }),
+    ).toHaveClass("pointer-events-auto");
+    expect(
+      screen
+        .getByRole("button", { name: "Toggle volume controls" })
+        .closest("section"),
+    ).toHaveClass("pointer-events-auto");
+    expect(
+      screen
+        .getByRole("button", { name: "Music settings" })
+        .closest(".music-switcher"),
+    ).toHaveClass("pointer-events-auto");
   });
 
   it("should not render the play button when not paused", () => {

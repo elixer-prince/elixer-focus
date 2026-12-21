@@ -8,15 +8,26 @@ import useTrackedTimeTotalsForRanges from "@/features/countdown-timer/hooks/useT
 import IdleIntervals from "@/features/journal/components/DailyEntry/IdleIntervals";
 import { formatElapsedTime } from "@/utils/formatting";
 import { Badge, Button } from "@/components/ui";
+import { EditorSelection } from "@codemirror/state";
 import { markdownLanguage } from "@codemirror/lang-markdown";
+import { EditorView } from "@codemirror/view";
 import { format } from "date-fns";
-import { AtomicCodeMirrorEditor } from "@atomic-editor/editor";
+import {
+  AtomicCodeMirrorEditor,
+  type AtomicCodeMirrorEditorHandle,
+} from "@atomic-editor/editor";
 import "@atomic-editor/editor/styles.css";
 import {
   findObsidianCommentRanges,
   obsidianCommentHighlight,
 } from "./obsidian-comment-highlight";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import {
   MdEdit,
   MdExpandLess,
@@ -27,9 +38,59 @@ type DailyEntryViewProps = {
   selectedDate: Date;
 };
 
+type PendingDoubleClick = {
+  clientX: number;
+  clientY: number;
+  editorScrollTop: number;
+  position: number | null;
+  scrollX: number;
+  scrollY: number;
+};
+
 const editorExtensions = [obsidianCommentHighlight];
 
-const stripMarkdownComments = (markdown: string) => {
+type MappedText = {
+  text: string;
+  sourcePositions: number[];
+};
+
+const sliceMappedText = (text: MappedText, from: number, to: number) => ({
+  text: text.text.slice(from, to),
+  sourcePositions: text.sourcePositions.slice(from, to),
+});
+
+const concatMappedText = (...parts: MappedText[]): MappedText => ({
+  text: parts.map((part) => part.text).join(""),
+  sourcePositions: parts.flatMap((part) => part.sourcePositions),
+});
+
+const repeatMappedText = (text: MappedText, count: number): MappedText => ({
+  text: text.text.repeat(count),
+  sourcePositions: Array.from(
+    { length: count },
+    () => text.sourcePositions,
+  ).flat(),
+});
+
+const mapViewPositionToSource = (
+  viewPosition: number,
+  sourcePositions: number[],
+  sourceLength: number,
+) => {
+  const boundedPosition = Math.max(
+    0,
+    Math.min(viewPosition, sourcePositions.length),
+  );
+  const sourcePosition =
+    sourcePositions[boundedPosition] ??
+    (sourcePositions.at(-1) !== undefined
+      ? sourcePositions.at(-1)! + 1
+      : sourceLength);
+
+  return Math.max(0, Math.min(sourcePosition, sourceLength));
+};
+
+const stripMarkdownComments = (markdown: string): MappedText => {
   const commentRanges: { from: number; to: number }[] = [];
   const codeRanges: { from: number; to: number }[] = [];
 
@@ -67,19 +128,54 @@ const stripMarkdownComments = (markdown: string) => {
   let placeholder = "\0";
   while (markdown.includes(placeholder)) placeholder += "\0";
 
+  const contentParts: MappedText[] = [];
   let cursor = 0;
-  let contentWithPlaceholders = "";
   for (const { from, to } of mergedCommentRanges) {
-    contentWithPlaceholders += markdown.slice(cursor, from) + placeholder;
+    contentParts.push({
+      text: markdown.slice(cursor, from),
+      sourcePositions: Array.from(
+        { length: from - cursor },
+        (_, index) => cursor + index,
+      ),
+    });
+    contentParts.push({
+      text: placeholder,
+      sourcePositions: Array.from({ length: placeholder.length }, () => from),
+    });
     cursor = to;
   }
-  contentWithPlaceholders += markdown.slice(cursor);
+  contentParts.push({
+    text: markdown.slice(cursor),
+    sourcePositions: Array.from(
+      { length: markdown.length - cursor },
+      (_, index) => cursor + index,
+    ),
+  });
+  const contentWithPlaceholders = concatMappedText(...contentParts);
 
-  const lines = contentWithPlaceholders.split(/(\r\n|\n|\r)/);
-  const lineRows = [];
-  for (let index = 0; index < lines.length; index += 2) {
-    lineRows.push({ line: lines[index], separator: lines[index + 1] ?? "" });
+  const lineRows: { line: MappedText; separator: MappedText }[] = [];
+  const lineSeparator = /\r\n|\n|\r/g;
+  let lineStart = 0;
+  let match: RegExpExecArray | null;
+  while ((match = lineSeparator.exec(contentWithPlaceholders.text)) !== null) {
+    lineRows.push({
+      line: sliceMappedText(contentWithPlaceholders, lineStart, match.index),
+      separator: sliceMappedText(
+        contentWithPlaceholders,
+        match.index,
+        match.index + match[0].length,
+      ),
+    });
+    lineStart = match.index + match[0].length;
   }
+  lineRows.push({
+    line: sliceMappedText(
+      contentWithPlaceholders,
+      lineStart,
+      contentWithPlaceholders.text.length,
+    ),
+    separator: { text: "", sourcePositions: [] },
+  });
 
   const isCommentOnlyLine = (line: string) =>
     line.includes(placeholder) &&
@@ -88,8 +184,8 @@ const stripMarkdownComments = (markdown: string) => {
   const visibleRows: typeof lineRows = [];
   for (let index = 0; index < lineRows.length; ) {
     if (
-      !isBlankLine(lineRows[index].line) &&
-      !isCommentOnlyLine(lineRows[index].line)
+      !isBlankLine(lineRows[index].line.text) &&
+      !isCommentOnlyLine(lineRows[index].line.text)
     ) {
       visibleRows.push(lineRows[index]);
       index += 1;
@@ -101,10 +197,11 @@ const stripMarkdownComments = (markdown: string) => {
     let hasBlankLine = false;
     while (
       end < lineRows.length &&
-      (isBlankLine(lineRows[end].line) || isCommentOnlyLine(lineRows[end].line))
+      (isBlankLine(lineRows[end].line.text) ||
+        isCommentOnlyLine(lineRows[end].line.text))
     ) {
-      hasComment ||= isCommentOnlyLine(lineRows[end].line);
-      hasBlankLine ||= isBlankLine(lineRows[end].line);
+      hasComment ||= isCommentOnlyLine(lineRows[end].line.text);
+      hasBlankLine ||= isBlankLine(lineRows[end].line.text);
       end += 1;
     }
 
@@ -117,53 +214,93 @@ const stripMarkdownComments = (markdown: string) => {
     const previousRow = visibleRows[visibleRows.length - 1];
     const nextRow = lineRows[end];
     if (previousRow && nextRow) {
-      const lineBreak =
-        previousRow.separator ||
-        lineRows.slice(index, end).find((row) => row.separator)?.separator ||
-        nextRow.separator ||
-        "\n";
-      previousRow.separator = lineBreak.repeat(hasBlankLine ? 2 : 1);
+      const lineBreak = (previousRow.separator.text && previousRow.separator) ||
+        lineRows.slice(index, end).find((row) => row.separator.text)
+          ?.separator ||
+        (nextRow.separator.text && nextRow.separator) || {
+          text: "\n",
+          sourcePositions: [nextRow.line.sourcePositions[0] ?? markdown.length],
+        };
+      previousRow.separator = repeatMappedText(lineBreak, hasBlankLine ? 2 : 1);
     } else if (previousRow) {
-      previousRow.separator = "";
+      previousRow.separator = { text: "", sourcePositions: [] };
     }
     index = end;
   }
 
-  const contentWithoutCommentLines = visibleRows
-    .map(({ line, separator }) => line + separator)
-    .join("");
+  const contentWithoutCommentLines = concatMappedText(
+    ...visibleRows.flatMap(({ line, separator }) => [line, separator]),
+  );
+  const commentParts: MappedText[] = [];
+  let partStart = 0;
+  let commentPosition = contentWithoutCommentLines.text.indexOf(placeholder);
+  while (commentPosition !== -1) {
+    commentParts.push(
+      sliceMappedText(contentWithoutCommentLines, partStart, commentPosition),
+    );
+    partStart = commentPosition + placeholder.length;
+    commentPosition = contentWithoutCommentLines.text.indexOf(
+      placeholder,
+      partStart,
+    );
+  }
+  commentParts.push(
+    sliceMappedText(
+      contentWithoutCommentLines,
+      partStart,
+      contentWithoutCommentLines.text.length,
+    ),
+  );
 
-  return contentWithoutCommentLines
-    .split(placeholder)
-    .reduce((content, part, index) => {
-      if (index === 0) return part;
+  let content = commentParts[0] ?? { text: "", sourcePositions: [] };
+  for (const part of commentParts.slice(1)) {
+    const leftWhitespace = content.text.match(/[ \t]+$/)?.[0] ?? "";
+    const rightWhitespace = part.text.match(/^[ \t]+/)?.[0] ?? "";
+    const beforeComment = sliceMappedText(
+      content,
+      0,
+      content.text.length - leftWhitespace.length,
+    );
+    const afterComment = sliceMappedText(
+      part,
+      rightWhitespace.length,
+      part.text.length,
+    );
+    const hasTextBefore =
+      beforeComment.text.length > 0 && !/[\r\n]$/.test(beforeComment.text);
+    const hasTextAfter =
+      afterComment.text.length > 0 && !/^[\r\n]/.test(afterComment.text);
+    const separator =
+      hasTextBefore &&
+      hasTextAfter &&
+      (leftWhitespace.length > 0 || rightWhitespace.length > 0)
+        ? {
+            text: " ",
+            sourcePositions: [
+              afterComment.sourcePositions[0] ??
+                beforeComment.sourcePositions.at(-1) ??
+                markdown.length,
+            ],
+          }
+        : { text: "", sourcePositions: [] };
 
-      const leftWhitespace = content.match(/[ \t]+$/)?.[0] ?? "";
-      const rightWhitespace = part.match(/^[ \t]+/)?.[0] ?? "";
-      const beforeComment = content.slice(
-        0,
-        content.length - leftWhitespace.length,
-      );
-      const afterComment = part.slice(rightWhitespace.length);
-      const hasTextBefore =
-        beforeComment.length > 0 && !/[\r\n]$/.test(beforeComment);
-      const hasTextAfter =
-        afterComment.length > 0 && !/^[\r\n]/.test(afterComment);
-      const separator =
-        hasTextBefore &&
-        hasTextAfter &&
-        (leftWhitespace.length > 0 || rightWhitespace.length > 0)
-          ? " "
-          : "";
+    content = concatMappedText(beforeComment, separator, afterComment);
+  }
 
-      return beforeComment + separator + afterComment;
-    }, "");
+  return content;
 };
 
 const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
   const dateStr = format(selectedDate, "yyyy-MM-dd");
   const [statsOpen, setStatsOpen] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
+  const previewEditorHandleRef = useRef<AtomicCodeMirrorEditorHandle | null>(
+    null,
+  );
+  const editableEditorHandleRef = useRef<AtomicCodeMirrorEditorHandle | null>(
+    null,
+  );
+  const pendingDoubleClickRef = useRef<PendingDoubleClick | null>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Track which date we've created an entry for, to avoid re-creating
@@ -216,10 +353,11 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
   // Get current entry content for the editor
   const entryContent =
     useJournalStore.getState().getEntryByDate(dateStr)?.content || "";
-  const viewContent = useMemo(
+  const viewDocument = useMemo(
     () => stripMarkdownComments(entryContent),
     [entryContent],
   );
+  const viewContent = viewDocument.text;
 
   // Sync content when date changes
   useEffect(() => {
@@ -232,6 +370,99 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
       useJournalStore.getState().saveEntry(dateStrRef.current, value);
     }, 1000);
   };
+
+  const handlePreviewDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const contentDOM = previewEditorHandleRef.current?.getContentDOM();
+    const previewView = contentDOM ? EditorView.findFromDOM(contentDOM) : null;
+    const coordinates = { x: event.clientX, y: event.clientY };
+    const previewPosition = previewView?.posAtCoords(coordinates) ?? null;
+
+    pendingDoubleClickRef.current = previewView
+      ? {
+          clientX: event.clientX,
+          clientY: event.clientY,
+          editorScrollTop: previewView.scrollDOM.scrollTop,
+          position:
+            previewPosition === null
+              ? null
+              : mapViewPositionToSource(
+                  previewPosition,
+                  viewDocument.sourcePositions,
+                  entryContent.length,
+                ),
+          scrollX: window.scrollX,
+          scrollY: window.scrollY,
+        }
+      : null;
+
+    setIsEditing(true);
+  };
+
+  useEffect(() => {
+    const pendingDoubleClick = pendingDoubleClickRef.current;
+    if (!isEditing || !pendingDoubleClick) return;
+
+    const contentDOM = editableEditorHandleRef.current?.getContentDOM();
+    window.scrollTo({
+      left: pendingDoubleClick.scrollX,
+      top: pendingDoubleClick.scrollY,
+      behavior: "instant",
+    });
+
+    const editorView = contentDOM ? EditorView.findFromDOM(contentDOM) : null;
+    if (editorView) {
+      editorView.scrollDOM.scrollTop = pendingDoubleClick.editorScrollTop;
+    }
+
+    const focusFrame = window.requestAnimationFrame(() => {
+      const currentContentDOM =
+        editableEditorHandleRef.current?.getContentDOM();
+      const currentEditorView = currentContentDOM
+        ? EditorView.findFromDOM(currentContentDOM)
+        : null;
+      if (!currentEditorView) {
+        pendingDoubleClickRef.current = null;
+        return;
+      }
+
+      currentEditorView.scrollDOM.scrollTop =
+        pendingDoubleClick.editorScrollTop;
+
+      const position =
+        pendingDoubleClick.position ??
+        currentEditorView.posAtCoords({
+          x: pendingDoubleClick.clientX,
+          y: pendingDoubleClick.clientY,
+        });
+      const boundedPosition =
+        position === null
+          ? null
+          : Math.max(0, Math.min(position, currentEditorView.state.doc.length));
+      if (boundedPosition !== null) {
+        currentEditorView.dispatch({
+          selection: EditorSelection.cursor(boundedPosition),
+        });
+        currentEditorView.focus();
+      }
+
+      currentEditorView.scrollDOM.scrollTop =
+        pendingDoubleClick.editorScrollTop;
+      const caretCoordinates =
+        boundedPosition === null
+          ? null
+          : currentEditorView.coordsAtPos(boundedPosition);
+      window.scrollTo({
+        left: pendingDoubleClick.scrollX,
+        top: caretCoordinates
+          ? window.scrollY + caretCoordinates.top - pendingDoubleClick.clientY
+          : pendingDoubleClick.scrollY,
+        behavior: "instant",
+      });
+      pendingDoubleClickRef.current = null;
+    });
+
+    return () => window.cancelAnimationFrame(focusFrame);
+  }, [isEditing]);
 
   const formattedDate = format(selectedDate, "EEEE, MMMM d, yyyy");
 
@@ -352,21 +583,25 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
       <IdleIntervals selectedDate={selectedDate} />
 
       {/* Markdown Editor / View */}
-      <div className="border-base-300 bg-base-100 rounded-lg border transition-colors duration-500">
+      <div className="border-base-300 bg-base-100 min-h-[200px] rounded-lg border transition-colors duration-500">
         {isEditing ? (
           <AtomicCodeMirrorEditor
             documentId={dateStr}
             markdownSource={entryContent}
             onMarkdownChange={handleMarkdownChange}
+            editorHandleRef={editableEditorHandleRef}
             extensions={editorExtensions}
           />
         ) : (
-          <div className="min-h-[200px]">
+          <div
+            onDoubleClick={entryContent ? handlePreviewDoubleClick : undefined}
+          >
             {entryContent ? (
               <AtomicCodeMirrorEditor
                 documentId={`${dateStr}-view`}
                 markdownSource={viewContent}
                 readOnly={true}
+                editorHandleRef={previewEditorHandleRef}
                 extensions={editorExtensions}
               />
             ) : (

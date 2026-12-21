@@ -31,7 +31,7 @@ const VolumeControls = () => {
     // Volume Controls
     <section
       aria-label="Volume controls"
-      className="dropdown dropdown-top dropdown-center"
+      className="dropdown dropdown-top dropdown-center pointer-events-auto"
       onBlur={handleBlur}
       onKeyDown={(event) => {
         if (event.key === "Escape") {

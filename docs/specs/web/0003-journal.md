@@ -34,6 +34,7 @@ Elixer Focus already tracks completed focus sessions with type, duration, and ti
 - **AC-9**: A streak counter shows consecutive local calendar days with at least one focus session, counting backward from the most recent local day with a focus session.
 - **AC-10**: All journal data (entries and notes) is persisted in localStorage via Zustand and survives page reload.
 - **AC-11**: The data model includes userId and updatedAt fields on all entities to support future backend sync.
+- **AC-12**: Double clicking the read only daily entry preview enters edit mode. Double clicking in the editable Markdown editor does not return to preview, preserving normal text selection; the existing View button returns to preview. This interaction does not change Markdown content, autosave behavior, or persistence.
 
 ## Options considered
 
@@ -186,6 +187,7 @@ None. No new environment variables or third party credentials are needed.
 - Edge case: user opens a day with no entry, an empty entry is created and shown, verifies AC-2
 - Edge case: user deletes a note, the note is removed and the daily entry remains, verifies AC-6
 - Edge case: user edits a note inline, changes are saved and the note list updates, verifies AC-6
+- Happy path: user double clicks the read only daily entry preview and enters edit mode, then double clicks in the editable editor and remains in edit mode with normal text selection; the View button returns to preview, verifies AC-12
 
 ## Build plan
 
@@ -198,6 +200,7 @@ None. No new environment variables or third party credentials are needed.
 7. [x] Build the focus time bar chart component using Chart.js with colors derived from CSS variables to match the active DaisyUI theme, showing weekly data derived from session history, satisfies **AC-8**
 8. [x] Build the streak counter using `calculateFocusSessionStreak()` to count consecutive local calendar days with Focus sessions, starting from the most recent local day with a Focus session, satisfies **AC-9**
 9. [x] Wire the Journal route to replace the placeholder, integrate all components, satisfies **AC-1**, **AC-2**
+10. [x] Update `web/src/features/journal/components/DailyEntry/Index.tsx` so double clicking the read only preview enters edit mode without toggling back, and add the AC-12 scenario to `web/src/features/journal/components/DailyEntry/__tests__/DailyEntry.test.tsx`; keep Markdown content, autosave, and persistence unchanged
 
 ## Consequences
 

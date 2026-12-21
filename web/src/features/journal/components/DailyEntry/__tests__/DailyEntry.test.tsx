@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { EditorSelection } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import type { AtomicCodeMirrorEditorHandle } from "@atomic-editor/editor";
 
 import DailyEntryView from "@/features/journal/components/DailyEntry/Index";
 
@@ -111,21 +120,45 @@ vi.mock("@atomic-editor/editor", () => ({
   AtomicCodeMirrorEditor: ({
     markdownSource,
     onMarkdownChange,
+    editorHandleRef,
   }: {
     markdownSource?: string;
     onMarkdownChange?: (value: string) => void;
-  }) => (
-    <>
-      <textarea
-        data-testid="journal-editor"
-        value={markdownSource || ""}
-        onChange={(event) => onMarkdownChange?.(event.target.value)}
-      />
-      <div data-testid="editor-content">
-        <div contentEditable={false}>{markdownSource || ""}</div>
-      </div>
-    </>
-  ),
+    editorHandleRef?: {
+      current: AtomicCodeMirrorEditorHandle | null;
+    };
+  }) => {
+    const handleContentRef = (element: HTMLDivElement | null) => {
+      if (!editorHandleRef) return;
+      editorHandleRef.current = element
+        ? {
+            focus: vi.fn(),
+            undo: vi.fn(),
+            redo: vi.fn(),
+            openSearch: vi.fn(),
+            closeSearch: vi.fn(),
+            revealText: vi.fn(),
+            isSearchOpen: vi.fn(() => false),
+            getMarkdown: vi.fn(() => markdownSource || ""),
+            getContentDOM: () => element,
+            setReadOnly: vi.fn(),
+          }
+        : null;
+    };
+
+    return (
+      <>
+        <textarea
+          data-testid="journal-editor"
+          value={markdownSource || ""}
+          onChange={(event) => onMarkdownChange?.(event.target.value)}
+        />
+        <div data-testid="editor-content" ref={handleContentRef}>
+          <div contentEditable={false}>{markdownSource || ""}</div>
+        </div>
+      </>
+    );
+  },
 }));
 
 vi.mock("react-icons/md", () => ({
@@ -137,6 +170,7 @@ vi.mock("react-icons/md", () => ({
 
 afterEach(() => {
   vi.clearAllMocks();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   mocks.trackedIntervals = [];
   mocks.distractionLogs = [];
@@ -353,6 +387,156 @@ describe("DailyEntry component", () => {
     fireEvent.click(screen.getByText("Edit"));
 
     expect(screen.getByTestId("editor-content")).toBeInTheDocument();
+  });
+
+  it("enters edit mode on preview double click until View is clicked", () => {
+    mocks.entryContent = "Journal entry";
+    render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    fireEvent.doubleClick(screen.getByTestId("editor-content"));
+
+    expect(screen.getByText("View")).toBeInTheDocument();
+
+    fireEvent.doubleClick(screen.getByTestId("journal-editor"));
+
+    expect(screen.getByText("View")).toBeInTheDocument();
+    expect(mocks.saveEntry).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("View"));
+
+    expect(screen.getByText("Edit")).toBeInTheDocument();
+  });
+
+  it("keeps the clicked position and editor scroll when entering edit mode", async () => {
+    mocks.entryContent = "A journal entry with enough text to place a caret.";
+    const previewView = {
+      posAtCoords: vi.fn(() => 12),
+      scrollDOM: { scrollTop: 180 },
+    } as unknown as EditorView;
+    const staleEditingView = {
+      posAtCoords: vi.fn(() => 7),
+      scrollDOM: { scrollTop: 0 },
+      state: { doc: { length: mocks.entryContent.length } },
+      dispatch: vi.fn(),
+      focus: vi.fn(),
+    } as unknown as EditorView;
+    const editingView = {
+      posAtCoords: vi.fn(() => 18),
+      coordsAtPos: vi.fn(() => ({ top: 210 })),
+      scrollDOM: { scrollTop: 0 },
+      state: { doc: { length: mocks.entryContent.length } },
+      dispatch: vi.fn(),
+      focus: vi.fn(),
+    } as unknown as EditorView;
+    const findEditorView = vi
+      .spyOn(EditorView, "findFromDOM")
+      .mockReturnValueOnce(previewView)
+      .mockReturnValueOnce(staleEditingView)
+      .mockReturnValueOnce(editingView);
+    const scrollTo = vi.spyOn(window, "scrollTo");
+
+    render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    fireEvent.doubleClick(screen.getByTestId("editor-content"), {
+      clientX: 36,
+      clientY: 72,
+    });
+
+    await waitFor(() => expect(editingView.dispatch).toHaveBeenCalled());
+
+    expect(findEditorView).toHaveBeenCalledTimes(3);
+    expect(previewView.posAtCoords).toHaveBeenCalledWith({ x: 36, y: 72 });
+    expect(staleEditingView.posAtCoords).not.toHaveBeenCalled();
+    expect(staleEditingView.dispatch).not.toHaveBeenCalled();
+    expect(staleEditingView.focus).not.toHaveBeenCalled();
+    expect(editingView.posAtCoords).not.toHaveBeenCalled();
+    expect(editingView.coordsAtPos).toHaveBeenCalledWith(12);
+    expect(editingView.dispatch).toHaveBeenCalledWith({
+      selection: EditorSelection.cursor(12),
+    });
+    expect(editingView.focus).toHaveBeenCalledOnce();
+    expect(editingView.scrollDOM.scrollTop).toBe(180);
+    expect(scrollTo).toHaveBeenNthCalledWith(1, {
+      left: window.scrollX,
+      top: window.scrollY,
+      behavior: "instant",
+    });
+    expect(scrollTo).toHaveBeenNthCalledWith(2, {
+      left: window.scrollX,
+      top: window.scrollY + 138,
+      behavior: "instant",
+    });
+  });
+
+  it.each([
+    {
+      name: "HTML comment block",
+      source: "Before comment\n\n<!-- note -->\n\nText after comment",
+      visible: "Before comment\n\nText after comment",
+    },
+    {
+      name: "inline Obsidian comment",
+      source: "Before comment %% note %% Text after comment",
+      visible: "Before comment Text after comment",
+    },
+  ])(
+    "maps the clicked position past an $name to the Markdown source",
+    async ({ source, visible }) => {
+      mocks.entryContent = source;
+      const visiblePosition = visible.indexOf("after") + 2;
+      const sourcePosition = source.indexOf("after") + 2;
+      const previewView = {
+        posAtCoords: vi.fn(() => visiblePosition),
+        scrollDOM: { scrollTop: 0 },
+      } as unknown as EditorView;
+      const staleEditingView = {
+        posAtCoords: vi.fn(() => visiblePosition),
+        scrollDOM: { scrollTop: 0 },
+      } as unknown as EditorView;
+      const editingView = {
+        posAtCoords: vi.fn(() => visiblePosition),
+        coordsAtPos: vi.fn(() => ({ top: 72 })),
+        scrollDOM: { scrollTop: 0 },
+        state: { doc: { length: mocks.entryContent.length } },
+        dispatch: vi.fn(),
+        focus: vi.fn(),
+      } as unknown as EditorView;
+      vi.spyOn(EditorView, "findFromDOM")
+        .mockReturnValueOnce(previewView)
+        .mockReturnValueOnce(staleEditingView)
+        .mockReturnValueOnce(editingView);
+
+      render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+      fireEvent.doubleClick(screen.getByTestId("editor-content"), {
+        clientX: 36,
+        clientY: 72,
+      });
+
+      await waitFor(() =>
+        expect(editingView.dispatch).toHaveBeenCalledWith({
+          selection: EditorSelection.cursor(sourcePosition),
+        }),
+      );
+    },
+  );
+
+  it("keeps the editor minimum height when switching to edit mode", () => {
+    mocks.entryContent = "Journal entry";
+    render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    const editorCard = screen
+      .getByTestId("editor-content")
+      .closest(".rounded-lg");
+
+    expect(editorCard).toHaveClass("min-h-[200px]");
+
+    fireEvent.doubleClick(screen.getByTestId("editor-content"));
+
+    expect(screen.getByTestId("editor-content").closest(".rounded-lg")).toBe(
+      editorCard,
+    );
+    expect(editorCard).toHaveClass("min-h-[200px]");
   });
 
   it("switches to view mode when View button is clicked", () => {

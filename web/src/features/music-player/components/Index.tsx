@@ -81,7 +81,7 @@ const MusicPlayer = ({ placement = "floating", theme }: MusicPlayerProps) => {
       data-player-expanded={isPlayerExpanded ? "true" : "false"}
       data-theme={theme}
       hidden={placement === "hidden"}
-      className="music-player border-base-content/25 hover:outline-primary/75 fixed right-(--music-player-floating-inline-inset) bottom-(--music-player-floating-bottom-inset) z-30 flex min-h-(--music-player-sidebar-min-height) items-center rounded-xl border bg-transparent p-(--music-player-compact-padding) shadow-lg outline-2 outline-transparent transition-[width,transform,outline-color,border-color,box-shadow] duration-500 select-none hover:-translate-y-0.5"
+      className={`music-player border-base-content/25 hover:outline-primary/75 fixed right-(--music-player-floating-inline-inset) bottom-(--music-player-floating-bottom-inset) z-30 flex min-h-(--music-player-sidebar-min-height) items-center rounded-xl border bg-transparent p-(--music-player-compact-padding) shadow-lg outline-2 outline-transparent transition-[width,transform,outline-color,border-color,box-shadow] duration-500 select-none hover:-translate-y-0.5 ${placement === "floating" ? "pointer-events-none" : ""}`}
       onBlurCapture={handleBlurCapture}
       onFocusCapture={handleFocusCapture}
       onMouseEnter={handlePointerEnter}
