@@ -43,6 +43,19 @@ function createRuntime(isPackaged = false) {
     registerSchemesAsPrivileged: vi.fn(() => startupOrder.push("register")),
     handle: vi.fn(),
   };
+  const onBeforeSendHeaders =
+    vi.fn<
+      (
+        filter: Electron.WebRequestFilter,
+        listener: (
+          details: Electron.OnBeforeSendHeadersListenerDetails,
+          callback: (response: Electron.BeforeSendResponse) => void,
+        ) => void,
+      ) => void
+    >();
+  const session = {
+    defaultSession: { webRequest: { onBeforeSendHeaders } },
+  };
   const net = { fetch: vi.fn() };
   const shell = { openExternal: vi.fn().mockResolvedValue(undefined) };
   const Menu = {
@@ -60,12 +73,14 @@ function createRuntime(isPackaged = false) {
     BrowserWindow,
     app,
     protocol,
+    session,
     shell,
     runtime: {
       app,
       BrowserWindow,
       net,
       protocol,
+      session,
       shell,
       Menu,
       dialog,
@@ -96,6 +111,43 @@ describe("startDesktopApp", () => {
         },
       },
     ]);
+  });
+
+  it("sets the official site referrer on YouTube requests", async () => {
+    const state = createRuntime();
+
+    await startDesktopApp(state.runtime, {
+      developmentServerUrl: DEVELOPMENT_SERVER_URL,
+      rendererDirectory: "/app/web/dist",
+    });
+
+    const [filter, onBeforeSendHeaders] =
+      state.session.defaultSession.webRequest.onBeforeSendHeaders.mock.calls[0];
+
+    expect(filter).toEqual({
+      urls: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
+    });
+
+    const callback = vi.fn<(response: Electron.BeforeSendResponse) => void>();
+    onBeforeSendHeaders(
+      {
+        id: 1,
+        url: "https://www.youtube.com/embed/video",
+        method: "GET",
+        resourceType: "subFrame",
+        referrer: "",
+        timestamp: 0,
+        requestHeaders: { Accept: "text/html" },
+      },
+      callback,
+    );
+
+    expect(callback).toHaveBeenCalledWith({
+      requestHeaders: {
+        Accept: "text/html",
+        Referer: "https://elixerfocus.com/",
+      },
+    });
   });
 
   it("AC-5: starts a sandboxed window on the development server", async () => {

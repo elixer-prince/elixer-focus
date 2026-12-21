@@ -36,6 +36,7 @@ The Linux packaging script passes `--publish never`; `semantic-release` is the o
 - Serve packaged renderer files only from the packaged renderer directory. Resolve React history routes to `index.html`, but return not found for missing assets.
 - Keep `nodeIntegration` disabled, `contextIsolation` and `sandbox` enabled, and `webSecurity` enabled. Do not add a preload bridge until a real desktop capability requires one.
 - Allow only the packaged app origin or the configured Vite development origin for in app navigation. Open only external `http` and `https` links in the system browser.
+- Set `Referer: https://elixerfocus.com/` only on `youtube.com` and `youtube-nocookie.com` requests through Electron's `webRequest` hook.
 - Electron `localStorage` and IndexedDB belong to its own persistent profile. Do not import browser data or change the existing web persistence adapters.
 - Existing account data continues through the Laravel bearer API. The exact `app://elixer-focus` origin must be in deployed `CORS_ALLOWED_ORIGINS`; preserve the approved web origins and do not use a wildcard.
 - Keep updater logic in the main process and run it only for packaged AppImages. Derive the channel from the app version, and check that both the image and its directory are writable before checking for updates.

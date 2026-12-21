@@ -5,6 +5,7 @@ import {
   Menu,
   net,
   protocol,
+  session,
   shell,
 } from "electron";
 import electronUpdater from "electron-updater";
@@ -17,7 +18,17 @@ const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const { autoUpdater } = electronUpdater;
 
 void startDesktopApp(
-  { app, BrowserWindow, dialog, Menu, net, protocol, shell, autoUpdater },
+  {
+    app,
+    BrowserWindow,
+    dialog,
+    Menu,
+    net,
+    protocol,
+    session,
+    shell,
+    autoUpdater,
+  },
   {
     developmentServerUrl:
       process.env.VITE_DEV_SERVER_URL ?? "http://127.0.0.1:5173",

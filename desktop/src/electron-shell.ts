@@ -13,6 +13,7 @@ export type DesktopRuntime = {
   BrowserWindow: typeof import("electron").BrowserWindow;
   net: typeof import("electron").net;
   protocol: typeof import("electron").protocol;
+  session: typeof import("electron").session;
   shell: typeof import("electron").shell;
   Menu: typeof import("electron").Menu;
   dialog: typeof import("electron").dialog;
@@ -153,6 +154,22 @@ function openExternalUrl(shell: DesktopRuntime["shell"], url: string): void {
   }
 }
 
+function addYoutubeReferrerHeader(session: DesktopRuntime["session"]): void {
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    {
+      urls: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
+    },
+    (details, callback) => {
+      callback({
+        requestHeaders: {
+          ...details.requestHeaders,
+          Referer: "https://elixerfocus.com/",
+        },
+      });
+    },
+  );
+}
+
 function isTrustedNavigation(
   url: string,
   isPackaged: boolean,
@@ -205,6 +222,8 @@ export function startDesktopApp(
   });
 
   return runtime.app.whenReady().then(async () => {
+    addYoutubeReferrerHeader(runtime.session);
+
     if (runtime.app.isPackaged) {
       runtime.protocol.handle(
         APP_SCHEME,
