@@ -112,6 +112,7 @@ describe("AppShell music player placement", () => {
     fireEvent.mouseLeave(sidebar);
     expect(sidebar).toHaveAttribute("data-expanded", "false");
 
+    vi.spyOn(homeLink, "matches").mockReturnValue(true);
     fireEvent.focus(homeLink);
     expect(sidebar).toHaveAttribute("data-expanded", "true");
     fireEvent.blur(homeLink, { relatedTarget: document.body });
@@ -124,6 +125,7 @@ describe("AppShell music player placement", () => {
     const homeLink = screen.getByRole("link", { name: "Home" });
     const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
 
+    vi.spyOn(homeLink, "matches").mockReturnValue(true);
     fireEvent.focus(homeLink);
     expect(sidebar).toHaveAttribute("data-expanded", "true");
   });

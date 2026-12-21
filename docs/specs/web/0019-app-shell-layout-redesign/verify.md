@@ -36,6 +36,7 @@ _Steps derived from spec 0019 acceptance criteria. `/check verify` runs these; `
 - [ ] Compare player placement on main, settings, auth, and mobile surfaces. Confirm one player instance remains mounted and playback state survives placement changes. → AC-4, AC-7
 - [ ] Inspect the expanded player: current title and playback state, play or pause, settings action, no artwork or progress bar, and a centered vertical volume popover. → AC-4
 - [ ] Compare navbar control order and destinations with the existing component, and confirm the desktop brand is in the sidebar while the mobile brand remains in the navbar. → AC-5
+- [ ] Confirm the desktop brand uses `/favicon.png` as a decorative mark: it appears by itself while the rail is collapsed and before “Elixer Focus” when hover or keyboard focus expands the sidebar. Confirm the logo link remains accessibly named. → AC-3, AC-5
 - [ ] Inspect navbar layout classes and confirm spacing uses its named CSS custom properties rather than new inline layout values. → AC-5
 - [ ] Open the development preview and confirm its local theme is `dark` without changing the saved theme preference. → AC-6
 - [ ] Refresh `/dev/design-preview` in development, then check the production build and confirm the route and preview asset are absent. → AC-6

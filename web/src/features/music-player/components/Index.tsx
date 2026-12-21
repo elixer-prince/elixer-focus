@@ -65,9 +65,12 @@ const MusicPlayer = ({ placement = "floating", theme }: MusicPlayerProps) => {
     setPlayerPointerOver(false);
   };
 
-  const handleFocusCapture = () => {
-    setFocusWithin(true);
-    setPlayerFocusWithin(placement === "sidebar");
+  const handleFocusCapture = (event: FocusEvent<HTMLElement>) => {
+    const hasVisibleFocus =
+      event.target instanceof HTMLElement &&
+      event.target.matches(":focus-visible");
+    setFocusWithin(hasVisibleFocus);
+    setPlayerFocusWithin(placement === "sidebar" && hasVisibleFocus);
   };
 
   return (

@@ -164,13 +164,11 @@ describe("Music Player", () => {
     expect(playButton).toHaveClass("focus-visible:outline-2");
   });
 
-  it("expands the sidebar player on hover or keyboard focus", () => {
+  it("expands the sidebar player on hover or keyboard focus", async () => {
+    const user = userEvent.setup();
     render(<MusicPlayerMock placement="sidebar" />);
 
     const player = screen.getByRole("article", { name: /music player/i });
-    const playButton = screen.getByRole("button", {
-      name: /play music button/i,
-    });
 
     fireEvent.mouseEnter(player);
     expect(player).toHaveAttribute("data-player-expanded", "true");
@@ -185,13 +183,29 @@ describe("Music Player", () => {
       "false",
     );
 
-    fireEvent.focus(playButton);
+    await user.tab();
     expect(player).toHaveAttribute("data-player-expanded", "true");
     expect(document.querySelector(".app-shell")).toHaveAttribute(
       "data-sidebar-expanded",
       "true",
     );
-    fireEvent.blur(playButton, { relatedTarget: document.body });
+
+    await user.tab({ shift: true });
+    expect(player).toHaveAttribute("data-player-expanded", "false");
+    expect(document.querySelector(".app-shell")).toHaveAttribute(
+      "data-sidebar-expanded",
+      "false",
+    );
+  });
+
+  it("does not stay expanded after a pointer focused control is left", async () => {
+    const user = userEvent.setup();
+    render(<MusicPlayerMock placement="sidebar" />);
+
+    const player = screen.getByRole("article", { name: /music player/i });
+    await user.click(screen.getByRole("button", { name: "Music settings" }));
+    fireEvent.mouseLeave(player);
+
     expect(player).toHaveAttribute("data-player-expanded", "false");
     expect(document.querySelector(".app-shell")).toHaveAttribute(
       "data-sidebar-expanded",

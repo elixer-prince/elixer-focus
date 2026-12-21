@@ -1,6 +1,7 @@
 import SidebarLayoutProvider from "@/app/layout/SidebarLayoutProvider";
 import Sidebar from "@/features/ui/navigation/Sidebar/Default/components/Index";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 
 describe("Default Sidebar", () => {
@@ -47,6 +48,29 @@ describe("Default Sidebar", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps the brand mark visible while collapsed and reveals the wordmark when expanded", () => {
+    renderSidebar();
+
+    const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
+    const logo = screen.getByRole("link", { name: "Elixer Focus logo" });
+    const mark = logo.querySelector("img");
+    const wordmark = screen.getByText("Elixer Focus");
+
+    expect(logo).toHaveClass("ps-(--sidebar-link-padding-inline)");
+    expect(mark).toHaveAttribute("src", "/favicon.png");
+    expect(mark).toHaveAttribute("alt", "");
+    expect(wordmark).toHaveClass("min-w-0");
+    expect(wordmark).toHaveClass("max-w-0");
+    expect(wordmark).toHaveClass(
+      "group-data-[expanded=true]/sidebar:max-w-(--sidebar-link-label-max-width)",
+      "group-data-[expanded=true]/sidebar:opacity-100",
+    );
+
+    fireEvent.mouseEnter(sidebar);
+
+    expect(sidebar).toHaveAttribute("data-expanded", "true");
+  });
+
   it("opens on pointer hover and closes when the pointer leaves", () => {
     renderSidebar();
 
@@ -60,19 +84,36 @@ describe("Default Sidebar", () => {
     expect(sidebar).toHaveAttribute("data-expanded", "false");
   });
 
-  it("opens on keyboard focus and stays open while either focus or hover remains", () => {
+  it("closes after pointer interaction leaves a focused navigation link", async () => {
+    const user = userEvent.setup();
     renderSidebar();
 
     const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
-    const homeLink = screen.getByRole("link", { name: "Home" });
+    const journalLink = screen.getByRole("link", { name: "Journal" });
+    await user.click(journalLink);
+    expect(document.activeElement).toBe(journalLink);
+    fireEvent.mouseLeave(sidebar);
+
+    expect(sidebar).toHaveAttribute("data-expanded", "false");
+  });
+
+  it("opens on keyboard focus and stays open while either focus or hover remains", async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+
+    const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
 
     fireEvent.mouseEnter(sidebar);
-    fireEvent.focus(homeLink);
+    await user.tab();
+    const focusedElement = document.activeElement as HTMLElement;
+    expect(sidebar.contains(focusedElement)).toBe(true);
+    vi.spyOn(focusedElement, "matches").mockReturnValue(true);
+    fireEvent.focus(focusedElement);
     fireEvent.mouseLeave(sidebar);
 
     expect(sidebar).toHaveAttribute("data-expanded", "true");
 
-    fireEvent.blur(homeLink, { relatedTarget: document.body });
+    await user.tab({ shift: true });
 
     expect(sidebar).toHaveAttribute("data-expanded", "false");
   });
