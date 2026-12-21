@@ -10,6 +10,8 @@ Routes are declared explicitly in `web/src/app/router.tsx`; file and folder name
 
 The Journal store uses `createIndexedDbStorage()` for its persisted entries and notes. Preserve the existing localStorage migration fallback and `onIssue` reporting when changing the IndexedDB adapter.
 
+Theme application runs through `web/src/hooks/useAppTheme.ts`; normalize missing or invalid stored values to `DEFAULT_THEME` and validate names against the central theme registry.
+
 Mount app wide timer lifecycle hooks, including idle reminders, through `GlobalHooks` in `web/src/app/provider.tsx` so they remain active across routes.
 
 [React best practices](../.agents/skills/vercel-react-best-practices/SKILL.md) covers React implementation and performance.

@@ -91,7 +91,7 @@ describe("brain dump store capture draft", () => {
     const thought = makeThought({ content: "Existing thought" });
     setBrainDumpState({ thoughts: [thought] });
 
-    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
+    const setItemSpy = vi.spyOn(localStorage, "setItem");
 
     setBrainDumpCaptureDraft("New draft text");
 

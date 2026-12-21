@@ -20,6 +20,9 @@ vi.mock("@/features/ui/navigation/Sidebar/Default/components/Index", () => ({
 vi.mock("@/features/ui/navigation/Sidebar/Settings/components/Index", () => ({
   default: () => null,
 }));
+vi.mock("@/features/tasks/components/TaskDrawer/Index", () => ({
+  default: () => null,
+}));
 vi.mock("@/features/auth/components/AuthStorageNotice", () => ({
   default: () => null,
 }));

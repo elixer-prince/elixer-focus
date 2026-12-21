@@ -261,7 +261,7 @@ describe("AuthProvider", () => {
   });
 
   it("keeps a successful login token in memory and warns when storage is unavailable", async () => {
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new DOMException("Storage is unavailable", "SecurityError");
     });
 

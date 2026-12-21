@@ -268,14 +268,14 @@ describe("session-history-store", () => {
       const intervalId = useSessionHistoryStore
         .getState()
         .trackedIntervals.find((interval) => interval.endedAt === null)!.id;
-      const originalSetItem = Storage.prototype.setItem;
+      const originalSetItem = localStorage.setItem;
       const setItemSpy = vi
-        .spyOn(Storage.prototype, "setItem")
-        .mockImplementation(function (this: Storage, key, value) {
+        .spyOn(localStorage, "setItem")
+        .mockImplementation((key, value) => {
           if (key === "session-history-storage") {
             throw new Error("Storage full");
           }
-          return originalSetItem.call(this, key, value);
+          return originalSetItem.call(localStorage, key, value);
         });
 
       try {

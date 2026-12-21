@@ -70,8 +70,10 @@ describe("playButton", () => {
   it("should render a play icon", () => {
     render(<MockPlayButton />);
 
-    const playIcon = screen.getByRole("img", { name: /play music button/i });
-    expect(playIcon).toBeInTheDocument();
+    const playButton = screen.getByRole("button", {
+      name: /play music button/i,
+    });
+    expect(playButton.querySelector("svg")).toBeInTheDocument();
   });
 
   it("should play the song when clicked", async () => {

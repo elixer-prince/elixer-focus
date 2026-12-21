@@ -91,7 +91,7 @@ describe("IndexedDB persist storage", () => {
   it("reports when both IndexedDB and the local fallback cannot save", async () => {
     const backend = createMemoryBackend();
     vi.mocked(backend.set).mockRejectedValue(new Error("IndexedDB failed"));
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new Error("localStorage failed");
     });
     const onIssue = vi.fn();

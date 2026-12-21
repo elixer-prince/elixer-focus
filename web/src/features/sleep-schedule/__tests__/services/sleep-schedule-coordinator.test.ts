@@ -245,7 +245,7 @@ describe("Sleep Schedule coordinator commands", () => {
       ),
     ).toEqual(settings);
 
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new Error("Storage full");
     });
     const failed = await dispatchSleepScheduleCommand({

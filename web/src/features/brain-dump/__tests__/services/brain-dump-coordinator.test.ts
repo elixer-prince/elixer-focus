@@ -252,11 +252,9 @@ describe("brain dump coordinator", () => {
   });
 
   it("shows a read error when local storage access throws, then retries", async () => {
-    const getItem = vi
-      .spyOn(Storage.prototype, "getItem")
-      .mockImplementation(() => {
-        throw new Error("Storage is blocked");
-      });
+    const getItem = vi.spyOn(localStorage, "getItem").mockImplementation(() => {
+      throw new Error("Storage is blocked");
+    });
     stopCoordinator = startBrainDumpCoordinator();
 
     expect(useBrainDumpStore.getState().readStatus).toBe("error");
@@ -284,7 +282,7 @@ describe("brain dump coordinator", () => {
 
   it("preserves thoughts when local storage writes fail", async () => {
     stopCoordinator = startBrainDumpCoordinator();
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new Error("Quota exceeded");
     });
 
