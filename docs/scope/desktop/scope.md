@@ -60,8 +60,8 @@ Enable automatic updates for user writable Linux AppImages while preserving the 
 - **Spec**: [0003](../../specs/desktop/0003-electron-appimage-auto-updates.md)
 - **Code**: [desktop](../../../desktop/) and [release workflow](../../../.github/workflows/release.yaml)
 - [ ] Build it: `/develop electron AppImage auto updates`
-  - [ ] Add the main process updater and channel selection, satisfies **AC-1** and **AC-2**.
-  - [ ] Publish channel manifests through GitHub Pages after release assets are available, satisfies **AC-2** and **AC-6**.
-  - [ ] Add the native menu, dialogs, deferred installation, and failure handling, satisfies **AC-3**, **AC-4**, and **AC-5**.
+  - [x] Add the main process updater and channel selection, satisfies **AC-1** and **AC-2**.
+  - [x] Publish channel manifests through GitHub Pages after release assets are available, satisfies **AC-2** and **AC-6**.
+  - [x] Add the native menu, dialogs, deferred installation, and failure handling, satisfies **AC-3**, **AC-4**, and **AC-5**.
   - [ ] Verify the first manual upgrade and a later same channel update preserve local data, satisfies **AC-3** and **AC-7**.
 - [ ] Verify it: `/check verify electron AppImage auto updates`

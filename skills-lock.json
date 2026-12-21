@@ -49,6 +49,13 @@
       "source": "jsmastery-pro/skills",
       "sourceType": "github"
     },
+    "desktop-updates-electron-updater": {
+      "commit": "845a1f2833eedc494bb82e3172710c06cab547a1",
+      "computedHash": "f11f9a44fd93248f5b0ae089d256cc846dff1a5d080a313fa23b645328f0bc08",
+      "skillPath": "src/skills/desktop-updates-electron-updater/SKILL.md",
+      "source": "agents-inc/skills",
+      "sourceType": "github"
+    },
     "develop": {
       "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
       "computedHash": "3bf42d7f47d79a6a4c1fd9faab0a16d37e0b4e616d00de4f611db61063d40cd6",

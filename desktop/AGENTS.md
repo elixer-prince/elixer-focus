@@ -6,6 +6,8 @@ This workspace packages the existing React app as a Linux desktop app. Keep the 
 
 - `src/main.ts` binds Electron APIs and starts the desktop shell.
 - `src/electron-shell.ts` owns protocol registration, renderer loading, navigation policy, and external links.
+- `src/auto-updates.ts` owns AppImage update checks, channel selection, and native update dialogs.
+- `scripts/prepare-appimage-update-manifest.mjs` creates the channel manifest from the matching release artifact.
 - `src/electron-shell.test.ts` covers protocol security and window startup.
 - `e2e/` contains Playwright checks against the packaged app.
 - `test/fixtures/renderer/` contains static files for protocol handler tests.
@@ -25,8 +27,7 @@ npm run desktop:test:e2e
 Production build and packaging commands require `VITE_BASE_API_URL` to be set to the deployed HTTPS API origin, without an `/api` path. E2E tests should run after packaging; they use the AppImage when present and otherwise use the unpacked Linux app.
 
 During a release, `semantic-release` runs `scripts/prepare-appimage-release.mjs` with its resolved version. The script updates the desktop version and builds a matching AppImage before the GitHub plugin attaches the artifact from `desktop/release/`.
-The Linux packaging script passes `--publish never`; `semantic-release` is the only publisher of the release asset.
-`desktop/electron-builder.yml` sets `linux.publish: null` to prevent electron-builder from resolving a publisher while building the AppImage.
+The Linux packaging script passes `--publish never`; `semantic-release` is the only publisher of the release asset. `desktop/electron-builder.yml` configures the generic updater feed and channel metadata, and the release workflow deploys a channel manifest after its AppImage asset is published.
 
 ## Architecture and security
 
@@ -37,17 +38,23 @@ The Linux packaging script passes `--publish never`; `semantic-release` is the o
 - Allow only the packaged app origin or the configured Vite development origin for in app navigation. Open only external `http` and `https` links in the system browser.
 - Electron `localStorage` and IndexedDB belong to its own persistent profile. Do not import browser data or change the existing web persistence adapters.
 - Existing account data continues through the Laravel bearer API. The exact `app://elixer-focus` origin must be in deployed `CORS_ALLOWED_ORIGINS`; preserve the approved web origins and do not use a wildcard.
+- Keep updater logic in the main process and run it only for packaged AppImages. Derive the channel from the app version, and check that both the image and its directory are writable before checking for updates.
+- Keep automatic updater errors quiet; show native dialogs for manual check results and downloaded updates. Install immediately only after the user selects `Restart now`, or on the next normal quit after `Later`.
 - Background timer throttling and Web Notification API limits still apply. See `README.md` for the user facing limitations.
 - The first package is Linux AppImage only.
 
 ## Agent skills
 
 - [electron-development](../.agents/skills/electron-development/): `Mindrally/skills`, Electron app development conventions.
-- `Declined: electron-dev and electron-builder skills (Snyk flagged Critical and High risk); electron-release skill (Snyk flagged Critical risk)`
+- [desktop-updates-electron-updater](../.agents/skills/desktop-updates-electron-updater/): `agents-inc/skills`, AppImage update channels, release feeds, download, and installation patterns.
+- [electron-builder](../.agents/skills/electron-builder/): `pedronauck/skills`, packaging, signing, targets, and publishing guidance (Snyk flagged high risk; review before use).
+- `Declined: electron-dev and electron-release skills (Snyk flagged Critical risk)`
+- `MCP servers: Electron MCP (recommended)`
 
 ## Related guidance
 
 - [Desktop foundation spec](../docs/specs/desktop/0001-electron-desktop-foundation/index.md)
 - [AppImage release publishing spec](../docs/specs/desktop/0002-appimage-release-publishing/index.md)
+- [Electron AppImage auto updates spec](../docs/specs/desktop/0003-electron-appimage-auto-updates.md)
 
 _Drafted by /sync from the introducing change, worth a quick human pass._
