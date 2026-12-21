@@ -125,6 +125,7 @@ cd app && npm run test         # Run app tests with Jest
 - ESLint: react-hooks + react-refresh plugins, plus no-console (warn), no-duplicate-imports (error), unused-vars with underscore ignore pattern
 - Prettier with tailwindcss plugin (root config at `.prettierrc.json`, app config at `app/.prettierrc.json`)
 - Commit messages: conventional commit format (enforced by husky + commitlint)
+- When a bug fix or feature is tied to a supplied GitHub issue, include a `Refs: #<issue-number>` footer in its commit message. If none is supplied, omit the footer or ask whether an issue should be linked; never guess an issue ID.
 - Pre-commit hook runs `lint-staged` (Prettier on staged files only)
 
 ## Gotchas
