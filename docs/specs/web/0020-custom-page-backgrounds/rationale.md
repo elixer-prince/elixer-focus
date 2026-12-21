@@ -6,7 +6,7 @@ The Theme settings page currently offers built in color themes, but no user supp
 
 The web app already has a shared route shell, persisted Zustand stores, and an account sync coordinator with client UUIDs, client timestamps, and a feature adapter registry. The Laravel API already uses Sanctum and an S3 compatible R2 client for database backups. The backup bucket is private and backup specific, and the database backup does not copy user media. Hosted authentication remains gated by the existing backup and restore readiness requirement.
 
-The upload limits allow up to ten saved assets, each as large as 50 MiB, so file bytes must not travel through PostgreSQL or the JSON sync payload. Backgrounds are ordinary private personal media, not regulated data. The backend has no account deletion endpoint today, so this feature can provide the media purge service but cannot connect it to an endpoint that does not exist.
+The upload limits allow up to ten saved assets, each as large as 50 MiB, so file bytes must not travel through PostgreSQL or the JSON sync payload. Backgrounds are ordinary private personal media, not regulated data. When this decision was made, the backend had no account deletion endpoint, so this feature provided a reusable media purge service. Account deletion has since been implemented separately, and its finalizer invokes the object purge before hard deletion, as defined in [backend spec 0003](../../backend/0003-account-deletion/index.md).
 
 ## Options considered
 

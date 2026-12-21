@@ -1,4 +1,4 @@
-# Verify: Custom page backgrounds · spec 0020 · updated 2026-12-14
+# Verify: Custom page backgrounds · spec 0020 · updated 2026-12-21
 
 _Steps derived from spec 0020 acceptance criteria and value sources. `/check verify` runs these; `/test` locks the durable ones._
 
@@ -21,7 +21,7 @@ _Steps derived from spec 0020 acceptance criteria and value sources. `/check ver
 - [ ] Use two accounts. Confirm the second account cannot upload to, read, complete, rename, select, or remove the first account's asset. Confirm guest sessions receive no private URL. → AC-10
 - [ ] Remove an asset with the confirmation dialog while online. Simulate R2 deletion failure and confirm the asset and active choice remain; retry successfully and confirm a stale sync update cannot restore the tombstone. → AC-10
 - [ ] In a disposable environment, create an incomplete upload and an unreferenced final object older than 24 hours, plus recent and referenced objects. Run the hourly cleanup command and confirm only eligible objects are removed, the next page resumes from its saved cursor, and each run is bounded. → AC-11
-- [ ] Run the account purge job with R2 success and failure. Confirm local metadata is removed only after R2 confirms deletion, the job retries with the specified backoff, and failed cleanup remains available for operator retry. → AC-11
+- [ ] Run the account purge job with R2 success and failure. Confirm local metadata is removed only after R2 confirms deletion, the job retries with the specified backoff, and failed cleanup remains available for operator retry. Confirm `AccountDeletionFinalizationTest.php` verifies the finalizer purges account media before hard deletion. → AC-11
 - [ ] Configure R2 CORS with only the exact hosted origin from `CORS_ALLOWED_ORIGINS` and `http://localhost:5173`, the required methods, and `Content-Type` and `Range` headers. Confirm wildcard and public bucket access are disabled. → AC-10, AC-11
 
 ## Commands
