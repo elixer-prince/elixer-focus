@@ -2,82 +2,81 @@
 
 ## Context
 
-The main web layout has a fixed navbar, a full height desktop sidebar, and content offset by the sidebar width. The desktop rail is 280px wide, uses 16px outer insets, and contains the existing shared links. Its width property also sets the navbar left edge and the main content offset. The brand is in the sidebar on desktop and remains in the navbar on mobile.
+The main web layout has a fixed navbar, a full height desktop sidebar, and main content. The existing sidebar is 280px wide, and its width also sets the navbar left edge and main content offset. The app already defines a 72px collapsed rail width and keeps navigation, music, and the navbar in the shared shell.
 
-The initial design selected 320px for the expanded rail. You later chose 280px to keep desktop navigation compact, drawing on the narrower navigation scale used by apps such as TikTok. This is a visual preference rather than a technical limit, so the width can be reconsidered if future design feedback favors more space.
+The 280px panel width stays compact, while the 72px rail gives the page more usable width. These are existing layout values, not new user preferences or stored settings.
 
-The settings sidebar previously used a separate responsive width. You confirmed it should share the fixed 280px expanded width with the main desktop rail for a more cohesive layout. The settings rail remains expanded when the main rail is collapsed, and its route behavior is unchanged.
+The settings sidebar also uses a fixed 280px width. It remains unchanged and independent of the main rail's hover state.
 
-The player is mounted once in the shared app shell. On the main desktop route it is docked at the bottom of the sidebar. Its compact card has track title and playback state, play or pause, a settings menu, no artwork or progress bar, and a centered vertical volume popover. The desktop sidebar sits above custom page backgrounds, whose changing colors and details can compete with navigation text and controls. The docked player card has a separate visual surface. Mobile navigation and player placement remain separate from this desktop design.
+The player is mounted once in the shared app shell. On the main desktop route it is docked at the bottom of the sidebar. The existing card has the track title and playback state, play or pause, a settings menu, no artwork or progress bar, and a centered vertical volume popover. The user wants this player to remain reachable when the rail is collapsed, rather than disappear. Mobile navigation and player placement remain separate from this desktop design.
 
 The design preview is for development, not app users or search engines. The default visual review target is `dark`, while shell geometry is shared across themes. Settings routes remain pages. Their possible modal presentation, including direct refresh behavior, is a separate decision.
 
-The existing spec says not to add a collapse control and describes an earlier responsive rail below the navbar. The current shell and the user's later measurements instead establish a fixed width rail at the viewport top. The new choice is a desktop icon only state, with full hiding deferred until the icon only version has been reviewed.
+The accepted spec currently makes collapse a toggle that changes the sidebar, navbar, and main content widths together, and hides the player card while collapsed. The requested behavior instead keeps the rail fixed and expands the same navigation over the page on hover or keyboard focus. A compact player control remains visible in the rail, and its full card opens on hover or focus.
 
 ## Options considered
 
-### Option 1: Keep the sidebar expanded
+### Option 1: Keep the current toggle
 
-Keep the current full width rail and do not add a toggle. This avoids state and keeps every label and player control visible.
-
-**Pros**:
-
-- No new interaction or shared state is needed.
-- The full player and all link labels remain visible.
-
-**Cons**:
-
-- It does not let the user assess the icon only layout they requested.
-
-### Option 2: Toggle the existing sidebar in place
-
-Use the same sidebar and links in expanded and icon only states. One transient state controls the rail width and the matching navbar and content offsets. Hide the player card while collapsed, but keep the player mounted.
+Keep the current width changing toggle, so the sidebar, navbar, and main content move together. Hide the player card while the rail is collapsed.
 
 **Pros**:
 
-- Keeps one source for links, route state, and player audio.
-- Lets the user compare the full and compact rail without changing routes or adding persisted preferences.
+- The behavior is already built and users can choose the width.
+- The expanded sidebar keeps all labels and player controls visible.
 
 **Cons**:
 
-- The sidebar state must be shared with the navbar, content offset, and player placement.
-- The stateful player would be especially easy to duplicate or disconnect during the transition.
-- Player controls are unavailable while the card is hidden, although playback continues.
+- It keeps the layout shift and hides the player controls while collapsed.
 
-### Option 3: Hide the full sidebar
+### Option 2: Fix the existing sidebar in place
 
-Remove the whole rail from view and require another control to bring navigation back.
+Keep one sidebar and its existing links. Use a fixed 72px rail and open the 280px navigation panel over page content on hover or keyboard focus. Keep a compact player control in the rail and reveal the existing full player card on hover or focus.
 
 **Pros**:
 
-- Gives page content the full available width.
-- Removes the player card and navigation from the edge.
+- Keeps page width stable while preserving the existing routes, links, and single player instance.
+- Supports pointer and keyboard access without adding a stored preference or explicit toggle.
 
 **Cons**:
 
-- Hides every navigation link and needs a visible reopen control outside the sidebar.
-- Goes beyond the selected icon only experiment.
+- The open panel and player card cover part of the underlying page.
+- Hover and focus behavior needs care so the overlay stays open during interaction.
 
-### Option 4: Build a separate compact rail
+### Option 3: Replace with a separate overlay using a strangler path
 
-Render a separate icon rail alongside the expanded sidebar and switch between them.
+Build a separate overlay and compact rail alongside the current sidebar, validate the new version, then retire the old implementation.
 
 **Pros**:
 
-- Each layout can be tuned independently.
-- The expanded sidebar can stay unchanged while the compact view is developed.
+- Provides a gradual path to compare the new interaction with the old shell.
+- Keeps a fallback during the transition.
 
 **Cons**:
 
-- Duplicates layout and active link behavior that already work in the existing sidebar.
-- Creates more risk of the navbar and content offsets falling out of sync.
+- Duplicates navigation and shell behavior during the transition.
+- Adds coordination and cleanup for a small presentation change.
+
+### Option 4: Replace the sidebar directly
+
+Replace the existing sidebar with a new overlay component and rewire the shell around it.
+
+**Pros**:
+
+- Allows the new component to be designed without preserving current implementation details.
+- Removes the old width changing state once the replacement is complete.
+
+**Cons**:
+
+- Rewrites working navigation and creates more integration risk than a focused update.
+- Requires extra testing for behavior that can be changed within the existing shell.
 
 ## Rationale
 
-The existing sidebar, navbar, and player already share the same route structure, so replacing them or drawing a second rail would duplicate behavior. A transient state at the shared app shell can drive the sidebar width and the matching navbar and content offsets. Keeping it in memory matches the user's choice to return to expanded after reload and avoids adding storage for a design experiment.
+The existing sidebar, navbar, and player already share the same route structure, so replacing them or drawing a second rail would duplicate behavior. Expanding the current navigation over content changes only the visual panel width; the navbar and main content keep the 72px rail offset. This meets the user's goal without shrinking the page or adding a second navigation implementation.
 
-The icon only state keeps navigation present and reversible, while full hiding would require a reopen control outside the rail. Hiding only the player card preserves the existing single mounted player and its audio. The preview continues to use real shared components and remains development only.
+The rail is the default state after a reload and opens temporarily while the pointer or keyboard focus is inside it. The compact play or pause control keeps the player usable when its full card is not open. Revealing the existing card instead of mounting another player preserves the provider, store state, and audio playback. The preview continues to use real shared components and remains development only.
 
-The expanded player card omits artwork. Grouping an image with playback state and actions can make the music player seem related to profile content, and a first time user may not understand what the settings icon controls. Keeping the player information and controls without an image avoids that misleading association.
+The full player card keeps its established composition without artwork. This design changes when the card is visible, not what the established player controls do.
 
-For the sidebar surface, use a translucent theme surface with backdrop blur rather than a fully transparent background. Custom page backgrounds can otherwise compete with navigation text and controls; softening them keeps the rail distinct while preserving the page's visual context. Keep the player card transparent because it remains a separate element, not part of the navigation surface.
+For the sidebar surface, keep the translucent theme surface with backdrop blur. Custom page backgrounds can otherwise compete with navigation text and controls; softening the overlay keeps it distinct while preserving the page's visual context. Keep the player card transparent because it remains a separate element, not part of the navigation surface.

@@ -59,8 +59,8 @@ const DesignPreview = () => {
             <div className="flex flex-col gap-3">
               <h2 className="text-xl font-medium">Desktop sidebar</h2>
               <p className="text-base-content/70">
-                The current navigation links stay in this rail. Scroll the link
-                area independently to keep the player docked at the bottom.
+                Hover or focus the 72px rail to open navigation over this
+                preview. The link area scrolls independently.
               </p>
             </div>
           )}
@@ -85,8 +85,8 @@ const DesignPreview = () => {
             <div className="flex min-h-64 flex-col justify-center gap-3">
               <h2 className="text-xl font-medium">Your workspace</h2>
               <p className="text-base-content/70">
-                This neutral area shows how the sidebar, navbar, and player fit
-                around your app content.
+                Hover or focus the rail to reveal navigation, then reach the
+                compact music control to open the full player card.
               </p>
             </div>
           )}

@@ -23,7 +23,7 @@ Floating YouTube based music player for the focus timer. It plays a list of reco
 - Only custom songs (`isCustom`) can be removed. `setChosenSongId` throws when the id is not in the song list.
 - The store persists under `music-player-storage` at version 11. `partialize` drops `musicPaused` and `showVolumeSlider` so playback always starts paused and the slider starts closed.
 - Custom songs are added from a YouTube URL. `getVideoId` extracts the `v=` id and duplicates are ignored.
-- `AppShell` selects sidebar, floating, or hidden placement. Sidebar collapse hides the player card during the layout transition without stopping playback.
+- `AppShell` selects sidebar, floating, or hidden placement. In sidebar placement, the compact player stays on the fixed rail and its full card opens on hover or keyboard focus, without stopping playback.
 - Keep the full current track title available on hover when the visible label is truncated.
 - Align the music dropdown toward the screen center in sidebar placement and to the right in floating placement so its options remain on screen.
 - Keep the song list vertically scrollable and non-wrapping so every playlist entry stays accessible.

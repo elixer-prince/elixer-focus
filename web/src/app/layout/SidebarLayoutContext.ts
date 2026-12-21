@@ -1,9 +1,11 @@
 import { createContext, useContext } from "react";
 
 export interface SidebarLayoutContextValue {
-  isCollapsed: boolean;
-  isTransitioning: boolean;
-  toggleSidebar: () => void;
+  isExpanded: boolean;
+  setPointerOver: (isPointerOver: boolean) => void;
+  setFocusWithin: (hasFocus: boolean) => void;
+  setPlayerPointerOver: (isPointerOver: boolean) => void;
+  setPlayerFocusWithin: (hasFocus: boolean) => void;
 }
 
 export const SidebarLayoutContext =

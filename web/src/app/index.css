@@ -9,8 +9,8 @@
   --navbar-height: 5rem;
   --shell-viewport-edge-inset: 0px;
   --sidebar-width: 280px;
-  --default-sidebar-width: var(--sidebar-width);
   --sidebar-collapsed-width: 72px;
+  --default-sidebar-width: var(--sidebar-collapsed-width);
   --sidebar-inset-inline: 16px;
   --sidebar-inset-block-start: 16px;
   --sidebar-inset-block-end: 16px;
@@ -21,7 +21,6 @@
   --sidebar-link-padding-inline: 0.5rem;
   --sidebar-link-label-max-width: 20rem;
   --sidebar-icon-size: 1.375rem;
-  --sidebar-toggle-target-size: 2.75rem;
   --sidebar-player-inline-inset: var(--sidebar-inset-inline);
   --sidebar-player-bottom-inset: var(--sidebar-inset-block-end);
   --sidebar-player-gap: 63px;
@@ -35,6 +34,7 @@
   --music-player-padding: 1rem;
   --music-player-control-gap: 1rem;
   --music-player-compact-padding: 0.75rem;
+  --music-player-compact-target-size: 2.75rem;
   --music-player-compact-control-gap: 0.5rem;
   --music-player-floating-max-width: 22rem;
   --music-player-artwork-size: 2.75rem;
@@ -46,10 +46,6 @@
   --navbar-actions-gap: 1rem;
   --page-background-surface-alpha: 96%;
   --page-background-surface-transition: 500ms;
-}
-
-.app-shell[data-sidebar-collapsed="true"] {
-  --default-sidebar-width: var(--sidebar-collapsed-width);
 }
 
 @theme {
@@ -89,17 +85,36 @@
 }
 
 @variant md {
-  .app-shell[data-sidebar-collapsed="true"]
-    .music-player[data-placement="sidebar"] {
-    display: none;
-  }
-
   .music-player[data-placement="sidebar"] {
+    z-index: 40;
     right: auto;
     bottom: var(--sidebar-player-bottom-inset);
     left: var(--sidebar-player-inline-inset);
+    width: var(--music-player-compact-target-size);
+    min-height: var(--music-player-compact-target-size);
+    padding: 0;
+  }
+
+  .music-player[data-placement="sidebar"][data-player-expanded="false"] {
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .music-player[data-placement="sidebar"][data-player-expanded="false"]
+    .music-player-details {
+    display: none;
+  }
+
+  .music-player[data-placement="sidebar"][data-player-expanded="false"]
+    .music-player-controls {
+    grid-template-columns: auto;
+    gap: 0;
+    justify-items: center;
+  }
+
+  .music-player[data-placement="sidebar"][data-player-expanded="true"] {
     width: calc(
-      var(--default-sidebar-width) - var(--sidebar-player-inline-inset) -
+      var(--sidebar-width) - var(--sidebar-player-inline-inset) -
         var(--sidebar-player-inline-inset)
     );
     min-height: var(--music-player-sidebar-min-height);
@@ -111,6 +126,15 @@
   .focus-ring-pulse {
     animation: none;
     filter: drop-shadow(0 0 0.25rem currentColor);
+  }
+
+  .default-sidebar,
+  .music-player {
+    transition: none;
+  }
+
+  .music-player:hover {
+    transform: none;
   }
 }
 

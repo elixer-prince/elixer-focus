@@ -1,23 +1,12 @@
 import MusicProvider from "@/app/providers/Music";
-import { useSidebarLayout } from "@/app/layout/SidebarLayoutContext";
 import SidebarLayoutProvider from "@/app/layout/SidebarLayoutProvider";
 import MusicPlayer, {
   type MusicPlayerPlacement,
 } from "@/features/music-player/components/Index";
 import { useMusicPaused } from "@/features/music-player/stores/store";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Mock } from "vitest";
-
-const SidebarToggle = () => {
-  const { toggleSidebar } = useSidebarLayout();
-
-  return (
-    <button type="button" onClick={toggleSidebar}>
-      Toggle sidebar
-    </button>
-  );
-};
 
 const MusicPlayerMock = ({
   placement = "floating",
@@ -27,7 +16,6 @@ const MusicPlayerMock = ({
   return (
     <MusicProvider>
       <SidebarLayoutProvider>
-        <SidebarToggle />
         <MusicPlayer placement={placement} />
       </SidebarLayoutProvider>
     </MusicProvider>
@@ -122,7 +110,7 @@ describe("Music Player", () => {
     render(<MusicPlayerMock />);
 
     const musicSwitcher = screen.getByRole("button", {
-      name: "Music options",
+      name: "Music settings",
     });
     expect(musicSwitcher).toBeInTheDocument();
   });
@@ -160,30 +148,64 @@ describe("Music Player", () => {
     );
   });
 
-  it("waits for the sidebar to finish opening before showing the player", () => {
-    vi.useFakeTimers();
+  it("keeps a compact play control visible in the collapsed sidebar rail", () => {
+    (useMusicPaused as Mock).mockReturnValue(true);
     render(<MusicPlayerMock placement="sidebar" />);
 
     const player = screen.getByRole("article", { name: /music player/i });
-    const toggleButton = screen.getByRole("button", { name: "Toggle sidebar" });
+    const playButton = screen.getByRole("button", {
+      name: /play music button/i,
+    });
 
-    fireEvent.click(toggleButton);
-    fireEvent.click(toggleButton);
-
-    expect(player).toHaveAttribute("hidden");
-
-    act(() => vi.advanceTimersByTime(449));
-    expect(player).toHaveAttribute("hidden");
-
-    act(() => vi.advanceTimersByTime(1));
+    expect(player).toHaveAttribute("data-player-expanded", "false");
     expect(player).not.toHaveAttribute("hidden");
+    expect(playButton).toBeInTheDocument();
+    expect(playButton).toHaveClass("size-11");
+    expect(playButton).toHaveClass("focus-visible:outline-2");
   });
 
-  it("opens the song options from the overflow control", async () => {
+  it("expands the sidebar player on hover or keyboard focus", () => {
+    render(<MusicPlayerMock placement="sidebar" />);
+
+    const player = screen.getByRole("article", { name: /music player/i });
+    const playButton = screen.getByRole("button", {
+      name: /play music button/i,
+    });
+
+    fireEvent.mouseEnter(player);
+    expect(player).toHaveAttribute("data-player-expanded", "true");
+    expect(document.querySelector(".app-shell")).toHaveAttribute(
+      "data-sidebar-expanded",
+      "true",
+    );
+    fireEvent.mouseLeave(player);
+    expect(player).toHaveAttribute("data-player-expanded", "false");
+    expect(document.querySelector(".app-shell")).toHaveAttribute(
+      "data-sidebar-expanded",
+      "false",
+    );
+
+    fireEvent.focus(playButton);
+    expect(player).toHaveAttribute("data-player-expanded", "true");
+    expect(document.querySelector(".app-shell")).toHaveAttribute(
+      "data-sidebar-expanded",
+      "true",
+    );
+    fireEvent.blur(playButton, { relatedTarget: document.body });
+    expect(player).toHaveAttribute("data-player-expanded", "false");
+    expect(document.querySelector(".app-shell")).toHaveAttribute(
+      "data-sidebar-expanded",
+      "false",
+    );
+  });
+
+  it("opens song management from the settings control", async () => {
     const user = userEvent.setup();
     render(<MusicPlayerMock />);
 
-    const optionsButton = screen.getByRole("button", { name: "Music options" });
+    const optionsButton = screen.getByRole("button", {
+      name: "Music settings",
+    });
     expect(
       screen.queryByRole("button", { name: /switch song/i }),
     ).not.toBeInTheDocument();
@@ -199,7 +221,7 @@ describe("Music Player", () => {
     render(<MusicPlayerMock placement="sidebar" />);
 
     const switcher = screen.getByRole("button", {
-      name: "Music options",
+      name: "Music settings",
     }).parentElement;
 
     expect(switcher).toHaveClass("dropdown-start");
@@ -210,7 +232,7 @@ describe("Music Player", () => {
     render(<MusicPlayerMock />);
 
     const switcher = screen.getByRole("button", {
-      name: "Music options",
+      name: "Music settings",
     }).parentElement;
 
     expect(switcher).toHaveClass("dropdown-end");

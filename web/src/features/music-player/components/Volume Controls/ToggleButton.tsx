@@ -27,15 +27,14 @@ const ToggleButton = () => {
       aria-label="Toggle volume controls"
       aria-controls="volume-slider-popover"
       aria-expanded={showVolumeSlider}
-      className="btn btn-ghost btn-circle btn-sm"
+      className="btn btn-ghost btn-circle size-11"
       onClick={() => setShowVolumeSlider(!showVolumeSlider)}
     >
       {/* Volume Toggle Icon */}
       <VolumeIcon
-        role="img"
-        aria-label="Toggle volume controls"
+        aria-hidden="true"
         className="cursor-pointer"
-        size={24}
+        focusable="false"
       />
     </button>
   );

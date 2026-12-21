@@ -18,7 +18,7 @@ const PlayButton = () => {
     // Play Button
     <button
       aria-label="Play music button"
-      className="border-base-content/50 hover:bg-base-content/10 flex size-8 cursor-pointer items-center justify-center rounded-full border transition-colors"
+      className="border-base-content/50 hover:bg-base-content/10 flex size-11 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
       onClick={() => {
         setMusicPaused(false);
 
@@ -51,7 +51,7 @@ const PlayButton = () => {
       }}
     >
       {/* Play Icon */}
-      <MdPlayArrow role="img" aria-label="Play music button" size={24} />
+      <MdPlayArrow aria-hidden="true" className="size-6" focusable="false" />
     </button>
   );
 };

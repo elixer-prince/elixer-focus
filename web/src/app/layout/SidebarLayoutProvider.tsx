@@ -1,43 +1,27 @@
 import { SidebarLayoutContext } from "@/app/layout/SidebarLayoutContext";
-import { useEffect, useRef, useState, type PropsWithChildren } from "react";
+import { useState, type PropsWithChildren } from "react";
 
 const SidebarLayoutProvider = ({ children }: PropsWithChildren) => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const transitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-
-  const toggleSidebar = () => {
-    setIsCollapsed((collapsed) => !collapsed);
-    setIsTransitioning(true);
-
-    if (transitionTimeoutRef.current) {
-      clearTimeout(transitionTimeoutRef.current);
-    }
-
-    transitionTimeoutRef.current = setTimeout(() => {
-      setIsTransitioning(false);
-      transitionTimeoutRef.current = null;
-    }, 450);
-  };
-
-  useEffect(
-    () => () => {
-      if (transitionTimeoutRef.current) {
-        clearTimeout(transitionTimeoutRef.current);
-      }
-    },
-    [],
-  );
+  const [isPointerOver, setPointerOver] = useState(false);
+  const [hasFocus, setFocusWithin] = useState(false);
+  const [isPlayerPointerOver, setPlayerPointerOver] = useState(false);
+  const [hasPlayerFocus, setPlayerFocusWithin] = useState(false);
+  const isExpanded =
+    isPointerOver || hasFocus || isPlayerPointerOver || hasPlayerFocus;
 
   return (
     <SidebarLayoutContext.Provider
-      value={{ isCollapsed, isTransitioning, toggleSidebar }}
+      value={{
+        isExpanded,
+        setPointerOver,
+        setFocusWithin,
+        setPlayerPointerOver,
+        setPlayerFocusWithin,
+      }}
     >
       <div
         className="app-shell"
-        data-sidebar-collapsed={isCollapsed ? "true" : "false"}
+        data-sidebar-expanded={isExpanded ? "true" : "false"}
       >
         {children}
       </div>

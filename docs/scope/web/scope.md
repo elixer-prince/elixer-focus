@@ -251,23 +251,19 @@ code in `backend/app/Http/Controllers/ApiResponse.php`, `packages/shared/src/typ
 
 ### 59. App shell layout redesign · done
 
-Refine the desktop web shell with a full height sidebar that can switch to an icon only rail. Keep navigation and routes, dock the music player in the expanded rail, and hide its card without pausing playback when collapsed. Keep mobile navigation unchanged.
+Keep the desktop sidebar as a 72px icon rail at rest. Hover or keyboard focus opens its 280px navigation panel over page content without shifting the navbar or main layout. Keep a compact music control reachable from the rail and reveal the existing full player card on hover or focus. Preserve routes, settings navigation, and mobile behavior.
 
-**Done when:** the desktop sidebar switches accessibly between expanded and icon only states, content stays aligned to the active width, navigation and player audio remain intact, and mobile navigation remains unchanged.
+**Done when:** the desktop rail defaults to icon only, hover and keyboard focus reveal the navigation overlay, the navbar and main content remain aligned to the fixed rail, and the player stays reachable without interrupting playback. Mobile navigation and settings behavior remain unchanged.
 
 - [x] Design it (spec): `/architect app shell layout redesign`
 - [x] Build it: `/develop app shell layout redesign`
-  - [x] Add the development preview and route aware player placement
-  - [x] Redesign the desktop sidebar, navigation, and player docking
-  - [x] Add the icon only state and accessible toggle
-- [x] Verify it: `/check verify app shell layout redesign`
-- [x] Test it: `/test app shell layout redesign`
-- [x] Review it (fresh model): `/check review app shell layout redesign`
-- [x] Document it: `/document app shell layout redesign`
+  - [x] Keep the desktop rail fixed and add the accessible hover and focus overlay without shifting page layout (AC-1, AC-2, AC-3, AC-5)
+  - [x] Keep the player reachable from the compact rail and preserve its single instance, playback, and route placement (AC-4, AC-7)
+  - [x] Update the development preview and focused interaction and layout tests (AC-1 through AC-7)
 
 **Spec**: [0019](../../specs/web/0019-app-shell-layout-redesign/index.md)
 
-code in `web/src/app/layout/`
+code in `web/src/app/layout/`, `web/src/features/ui/navigation/Sidebar/Default/`, `web/src/features/music-player/components/`, and `web/src/app/routes/dev/`
 
 ## Slice 1: core focus loop (MVP)
 

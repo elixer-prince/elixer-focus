@@ -83,13 +83,15 @@ Five layout components define the app structure:
 
 The layout uses CSS custom properties for dimensions:
 
-- `--navbar-height: 5rem` — main navigation bar height
-- `--sidebar-width: 14rem` — sidebar width when open
-- `--music-player-height: 4rem` — floating music player height
+- `--navbar-height` — main navigation bar height
+- `--sidebar-collapsed-width` — fixed width of the desktop main navigation rail
+- `--sidebar-width` — expanded desktop navigation panel and settings sidebar width
+- `--default-sidebar-width` — desktop navbar and main content offset, set to the collapsed rail width
+- `--music-player-height` — floating music player height
 
 ### Responsive Behavior
 
-The sidebar is hidden on mobile and toggled via a hamburger menu in the navbar. The main content area fills the remaining space after accounting for the sidebar width on desktop.
+The main sidebar is hidden on mobile, where navigation uses the hamburger drawer. At the desktop breakpoint it rests as a compact icon rail and expands over the page on hover or keyboard focus. The navbar and main content stay offset by the fixed rail width, while the settings sidebar uses the expanded width independently.
 
 ## Shared UI Primitives
 

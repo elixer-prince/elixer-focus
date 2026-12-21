@@ -1,13 +1,13 @@
-import { MdMoreVert } from "react-icons/md";
+import { MdSettings } from "react-icons/md";
 
 const DropdownToggle = () => {
   return (
     <button
-      aria-label="Music options"
+      aria-label="Music settings"
       tabIndex={0}
-      className="dropdown-toggle btn btn-ghost btn-circle btn-sm"
+      className="dropdown-toggle btn btn-ghost btn-circle size-11"
     >
-      <MdMoreVert aria-hidden="true" size={24} />
+      <MdSettings aria-hidden="true" className="size-6" focusable="false" />
     </button>
   );
 };

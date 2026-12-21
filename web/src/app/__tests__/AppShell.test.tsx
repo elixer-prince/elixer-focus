@@ -1,15 +1,11 @@
 import AppShell from "@/app/layout/AppShell";
 import DesignPreview from "@/app/routes/dev/DesignPreview";
 import Sidebar from "@/features/ui/navigation/Sidebar/Default/components/Index";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, Link, RouterProvider } from "react-router";
 
 vi.mock("@/features/music-player/components/Index", async () => {
-  const { useSidebarLayout } = await import(
-    "@/app/layout/SidebarLayoutContext"
-  );
-
   const MockMusicPlayer = ({
     placement,
     theme,
@@ -17,17 +13,12 @@ vi.mock("@/features/music-player/components/Index", async () => {
     placement: string;
     theme?: string;
   }) => {
-    const { isCollapsed, isTransitioning } = useSidebarLayout();
-
     return (
       <div
         data-testid="music-player"
         data-placement={placement}
         data-theme={theme}
-        hidden={
-          placement === "hidden" ||
-          (placement === "sidebar" && (isCollapsed || isTransitioning))
-        }
+        hidden={placement === "hidden"}
       />
     );
   };
@@ -76,26 +67,12 @@ const renderApp = (initialEntry = "/") => {
 };
 
 describe("AppShell music player placement", () => {
-  it("reveals the sidebar player shortly before the sidebar finishes opening", () => {
-    vi.useFakeTimers();
+  it("keeps the compact player reachable while the rail is collapsed", () => {
+    renderApp();
 
-    try {
-      renderApp();
-
-      const player = screen.getByTestId("music-player");
-      fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-      expect(player).not.toBeVisible();
-
-      fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
-
-      act(() => vi.advanceTimersByTime(449));
-      expect(player).not.toBeVisible();
-
-      act(() => vi.advanceTimersByTime(1));
-      expect(player).toBeVisible();
-    } finally {
-      vi.useRealTimers();
-    }
+    const player = screen.getByTestId("music-player");
+    expect(player).toHaveAttribute("data-placement", "sidebar");
+    expect(player).not.toHaveAttribute("hidden");
   });
 
   it("keeps the player mounted while navigating between route groups", async () => {
@@ -111,71 +88,44 @@ describe("AppShell music player placement", () => {
     expect(player).toHaveAttribute("data-placement", "floating");
   });
 
-  it("toggles the sidebar accessibly and keeps its state through navigation", async () => {
-    const user = userEvent.setup();
+  it("starts collapsed and has no explicit sidebar toggle", () => {
     renderApp();
 
     const shell = document.querySelector(".app-shell");
     const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
-    const player = screen.getByTestId("music-player");
 
-    await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-
-    expect(shell).toHaveAttribute("data-sidebar-collapsed", "true");
-    expect(sidebar).toHaveAttribute("data-collapsed", "true");
+    expect(shell).toHaveAttribute("data-sidebar-expanded", "false");
+    expect(sidebar).toHaveAttribute("data-expanded", "false");
     expect(
-      screen.getByRole("button", { name: "Expand sidebar" }),
-    ).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("link", { name: "Open auth" }));
-    expect(shell).toHaveAttribute("data-sidebar-collapsed", "true");
-    expect(player).toHaveAttribute("data-placement", "floating");
-
-    await user.click(screen.getByRole("link", { name: "Return home" }));
-    expect(shell).toHaveAttribute("data-sidebar-collapsed", "true");
+      screen.queryByRole("button", { name: /sidebar/i }),
+    ).not.toBeInTheDocument();
   });
 
-  it("starts expanded when the app shell is mounted again", () => {
+  it("opens the navigation overlay on hover and keyboard focus", () => {
     renderApp();
 
-    expect(
-      screen.getByRole("button", { name: "Collapse sidebar" }),
-    ).toHaveAttribute("aria-expanded", "true");
-  });
-
-  it("allows the sidebar to toggle in the development preview", async () => {
-    const user = userEvent.setup();
-    renderApp("/dev/design-preview?view=sidebar");
-
-    await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-
-    expect(
-      screen.getByRole("button", { name: "Expand sidebar" }),
-    ).toHaveAttribute("aria-expanded", "false");
-    expect(document.querySelector(".app-shell")).toHaveAttribute(
-      "data-sidebar-collapsed",
-      "true",
-    );
-  });
-
-  it("shows collapsed link labels on hover and keyboard focus", async () => {
-    const user = userEvent.setup();
-    renderApp();
-
-    await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
     const homeLink = screen.getByRole("link", { name: "Home" });
 
-    await user.hover(homeLink);
-    expect(screen.getByTestId("sidebar-link-tooltip")).toHaveTextContent(
-      "Home",
-    );
+    fireEvent.mouseEnter(sidebar);
+    expect(sidebar).toHaveAttribute("data-expanded", "true");
+    fireEvent.mouseLeave(sidebar);
+    expect(sidebar).toHaveAttribute("data-expanded", "false");
 
-    await user.unhover(homeLink);
-    await user.tab();
-    expect(screen.getByTestId("sidebar-link-tooltip")).toHaveTextContent(
-      "Home",
-    );
+    fireEvent.focus(homeLink);
+    expect(sidebar).toHaveAttribute("data-expanded", "true");
+    fireEvent.blur(homeLink, { relatedTarget: document.body });
+    expect(sidebar).toHaveAttribute("data-expanded", "false");
+  });
+
+  it("opens the sidebar overlay in the development preview on focus", () => {
+    renderApp("/dev/design-preview?view=sidebar");
+
+    const homeLink = screen.getByRole("link", { name: "Home" });
+    const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
+
+    fireEvent.focus(homeLink);
+    expect(sidebar).toHaveAttribute("data-expanded", "true");
   });
 
   it.each(["/auth/login", "/settings"])(
@@ -202,5 +152,13 @@ describe("AppShell music player placement", () => {
       "data-placement",
       placement,
     );
+  });
+
+  it("keeps the compact player visible in the composed preview", () => {
+    renderApp("/dev/design-preview?view=shell");
+
+    const player = screen.getByTestId("music-player");
+    expect(player).toHaveAttribute("data-placement", "sidebar");
+    expect(player).not.toHaveAttribute("hidden");
   });
 });
