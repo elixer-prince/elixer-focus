@@ -26,6 +26,7 @@ Production build and packaging commands require `VITE_BASE_API_URL` to be set to
 
 During a release, `semantic-release` runs `scripts/prepare-appimage-release.mjs` with its resolved version. The script updates the desktop version and builds a matching AppImage before the GitHub plugin attaches the artifact from `desktop/release/`.
 The Linux packaging script passes `--publish never`; `semantic-release` is the only publisher of the release asset.
+`desktop/electron-builder.yml` sets `linux.publish: null` to prevent electron-builder from resolving a publisher while building the AppImage.
 
 ## Architecture and security
 

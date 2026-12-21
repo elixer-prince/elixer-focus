@@ -13,5 +13,6 @@ extraResources:
 linux:
   target:
     - AppImage
+  publish: null
   syncDesktopName: true
   category: Utility
