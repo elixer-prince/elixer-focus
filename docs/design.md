@@ -230,9 +230,9 @@ The task matrix uses `@dnd-kit/react` v9 with `@dnd-kit/helpers`:
 - Handler signatures use `Parameters<DragOverEvent>[0]` and `Parameters<DragEndEvent>[0]`
 - Task reordering uses the pattern: `groupByCategory` → `move` → `flattenTasks`
 
-## Browser Throttle Prevention
+## Background Timer Behavior
 
-The countdown timer uses the Web Audio API via the `usePreventTabThrottling` hook to play a nearly silent oscillator (0.001 volume, 220 Hz) while the timer runs. This keeps the tab exempt from browser throttling in background tabs and power-saving modes, so `setInterval` fires normally and the end beep plays automatically.
+The timer does not use a Web Audio oscillator to prevent background throttling. Browsers can throttle or suspend background pages regardless of an audio graph, and earlier oscillator attempts caused noise without reliably keeping the timer awake. The timer restores from its saved end time when the page becomes active again, but exact alerts while it is in the background are not guaranteed.
 
 ## Desktop Notifications
 

@@ -43,8 +43,6 @@ The Linux packaging script passes `--publish never`; `semantic-release` is the o
 ## Agent skills
 
 - [electron-development](../.agents/skills/electron-development/): `Mindrally/skills`, Electron app development conventions.
-- `MCP servers: @yawlabs/electron-mcp (recommended; selected but not connected)`
-- `MCP servers: ryota-murakami/electron-mcp-server (recommended; selected but not connected)`
 - `Declined: electron-dev and electron-builder skills (Snyk flagged Critical and High risk); electron-release skill (Snyk flagged Critical risk)`
 
 ## Related guidance
