@@ -1,7 +1,7 @@
 # 0002 · AppImage release publishing
 
 **Date**: 2026-12-20
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
@@ -39,7 +39,7 @@ Since `semantic-release` runs its `prepare` hooks only after it has resolved a r
 ## Build plan
 
 1. [x] Add the `semantic-release` prepare integration that passes the resolved version to the desktop workspace, supplies the API origin, builds the AppImage, checks that the artifact exists, and makes it available to the matching GitHub release. This delivers the successful release path and satisfies **AC-1**, **AC-2**, **AC-3**, and **AC-5**.
-2. [ ] Verify stable and prerelease versions, the matching release tag and asset, a push with no release, and a packaging failure that blocks publication. This confirms the version and release controls and satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, and **AC-5**.
+2. [x] Verify stable and prerelease versions, the matching release tag and asset, a push with no release, and a packaging failure that blocks publication. This confirms the version and release controls and satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, and **AC-5**.
 
 ## Rationale
 
@@ -60,4 +60,4 @@ See [rationale.md](rationale.md) for the decision context and rationale.
 
 ## Follow-up
 
-Run `/check verify AppImage release publishing` after the release scenarios in `verify.md` can be exercised in GitHub Actions.
+The user reported the manual release scenarios in [verify.md](verify.md) complete on 2026-12-20.

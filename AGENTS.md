@@ -162,6 +162,7 @@ Tooling and platform skills:
 - [playwright-cli](.agents/skills/playwright-cli/): microsoft/playwright-cli, Playwright CLI conventions and best practices
 - [playwright-dev](.agents/skills/playwright-dev/): microsoft/playwright, Playwright development internals
 - [playwright-best-practices](.agents/skills/playwright-best-practices/): currents-dev/playwright-best-practices-skill, E2E testing best practices
+- [electron-builder](.agents/skills/electron-builder/): electron-builder packaging, signing, targets, publishing, and updater conventions (Snyk flagged high risk; review before use)
 - [vercel-react-best-practices](.agents/skills/vercel-react-best-practices/): vercel-labs/agent-skills, React performance and implementation guidance
 - [vercel-composition-patterns](.agents/skills/vercel-composition-patterns/): vercel-labs/agent-skills, reusable React composition patterns
 - [ui-forager](.agents/skills/ui-forager/): helix98/ui-forager-skill, component discovery and adaptation for interface work
@@ -189,6 +190,7 @@ Tooling and platform skills:
 - [laravel-sanctum-api-auth](.agents/skills/laravel-sanctum-api-auth/): neuraliq/laravel-sanctum-api-auth, Laravel Sanctum token and SPA authentication
 - [jest](.agents/skills/jest/): mindrally/skills, Jest testing conventions and patterns for unit tests
 - [jest-react-testing](.agents/skills/jest-react-testing/): manutej/luxor-claude-marketplace, Jest and React Testing Library conventions
+- [vitest](.agents/skills/vitest/): antfu/skills, Vitest configuration, APIs, mocking, and coverage guidance
 - [react-native-testing](.agents/skills/react-native-testing/): callstack/react-native-testing-library, React Native Testing Library conventions
 - [javascript-testing-patterns](.agents/skills/javascript-testing-patterns/): wshobson/agents, JavaScript testing patterns and best practices
 
@@ -196,6 +198,7 @@ MCP servers: Expo MCP (recommended)
 MCP servers: Neon MCP (recommended)
 MCP servers: Laravel Boost (recommended)
 MCP servers: FigCraft MCP (connected)
+MCP servers: Electron MCP and Vitest MCP (community packages configured in `.mcp.json`; review before use)
 
 Installing skills: always name one skill per command, `npx skills add <owner>/<repo> --skill <name> -y`. A bare `npx skills add <owner>/<repo>` installs every skill in that repo, which once flooded `.agents/skills/` with hundreds of unrelated skills and removed curated ones. Verify with `npx skills list` afterwards; `skills-lock.json` should gain exactly one entry per install.
 

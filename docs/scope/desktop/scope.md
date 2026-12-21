@@ -12,7 +12,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | # | Feature | Phase | Status |
 |---|---------|-------|--------|
 | 1 | Electron desktop foundation | Foundation | done |
-| 2 | AppImage release publishing | Release | in-progress |
+| 2 | AppImage release publishing | Release | done |
+| 3 | Electron AppImage auto updates | Updates | in-progress |
 
 ## Foundations
 
@@ -33,7 +34,7 @@ Package the existing focus workflow as a Linux desktop app. Keep the first slice
 
 ## Release publishing
 
-### 2. AppImage release publishing · in-progress
+### 2. AppImage release publishing · done
 
 Publish the Linux AppImage on the same GitHub release as the web release, using the exact semantic release version.
 
@@ -42,7 +43,25 @@ Publish the Linux AppImage on the same GitHub release as the web release, using 
 - [x] Design it (spec): `/architect AppImage release publishing`
 - **Spec**: [0002](../../specs/desktop/0002-appimage-release-publishing/index.md)
 - **Code**: [desktop](../../../desktop/) and [release workflow](../../../.github/workflows/release.yaml)
-- [ ] Build it: `/develop AppImage release publishing`
+- [x] Build it: `/develop AppImage release publishing`
   - [x] Add the version handoff, API URL configuration, AppImage build, and asset attachment to the semantic-release flow, satisfies **AC-1**, **AC-2**, **AC-3**, and **AC-5**.
-  - [ ] Verify stable and prerelease releases, no release builds, and packaging failure blocking publication, satisfies **AC-1**, **AC-2**, **AC-3**, and **AC-4**.
-- [ ] Verify it: `/check verify AppImage release publishing`
+  - [x] Verify stable and prerelease releases, no release builds, and packaging failure blocking publication, satisfies **AC-1**, **AC-2**, **AC-3**, and **AC-4**.
+- [x] Verify it: `/check verify AppImage release publishing`
+
+## Automatic updates
+
+### 3. Electron AppImage auto updates · in-progress
+
+Enable automatic updates for user writable Linux AppImages while preserving the existing Electron profile and release channels.
+
+**Done when:** a packaged AppImage checks, downloads, and installs updates from only its own channel, provides a manual check and deferred restart, and retains local data; the first updater enabled release is documented as a manual upgrade.
+
+- [x] Design it (spec): `/architect electron AppImage auto updates`
+- **Spec**: [0003](../../specs/desktop/0003-electron-appimage-auto-updates.md)
+- **Code**: [desktop](../../../desktop/) and [release workflow](../../../.github/workflows/release.yaml)
+- [ ] Build it: `/develop electron AppImage auto updates`
+  - [ ] Add the main process updater and channel selection, satisfies **AC-1** and **AC-2**.
+  - [ ] Publish channel manifests through GitHub Pages after release assets are available, satisfies **AC-2** and **AC-6**.
+  - [ ] Add the native menu, dialogs, deferred installation, and failure handling, satisfies **AC-3**, **AC-4**, and **AC-5**.
+  - [ ] Verify the first manual upgrade and a later same channel update preserve local data, satisfies **AC-3** and **AC-7**.
+- [ ] Verify it: `/check verify electron AppImage auto updates`

@@ -1,5 +1,9 @@
 {
   "mcpServers": {
+    "electron": {
+      "command": "npx",
+      "args": ["-y", "@yawlabs/electron-mcp"]
+    },
     "figcraft": {
       "command": "/usr/local/bin/figcraft",
       "args": [
@@ -9,6 +13,10 @@
         "--automation-write-root",
         "."
       ]
+    },
+    "vitest": {
+      "command": "npx",
+      "args": ["-y", "@djankies/vitest-mcp"]
     }
   }
 }
