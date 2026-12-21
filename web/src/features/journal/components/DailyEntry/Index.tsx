@@ -8,6 +8,7 @@ import useTrackedTimeTotalsForRanges from "@/features/countdown-timer/hooks/useT
 import IdleIntervals from "@/features/journal/components/DailyEntry/IdleIntervals";
 import { formatElapsedTime } from "@/utils/formatting";
 import { Badge, Button } from "@/components/ui";
+import { markdownLanguage } from "@codemirror/lang-markdown";
 import { format } from "date-fns";
 import { AtomicCodeMirrorEditor } from "@atomic-editor/editor";
 import "@atomic-editor/editor/styles.css";
@@ -20,6 +21,125 @@ import {
 } from "react-icons/md";
 type DailyEntryViewProps = {
   selectedDate: Date;
+};
+
+const stripMarkdownComments = (markdown: string) => {
+  const commentRanges: { from: number; to: number }[] = [];
+
+  markdownLanguage.parser.parse(markdown).iterate({
+    enter: (node) => {
+      if (node.name === "Comment" || node.name === "CommentBlock") {
+        commentRanges.push({ from: node.from, to: node.to });
+      }
+    },
+  });
+
+  const mergedCommentRanges = commentRanges
+    .sort((first, second) => first.from - second.from)
+    .reduce<{ from: number; to: number }[]>((ranges, range) => {
+      const previousRange = ranges[ranges.length - 1];
+      if (previousRange && range.from <= previousRange.to) {
+        previousRange.to = Math.max(previousRange.to, range.to);
+      } else {
+        ranges.push({ ...range });
+      }
+      return ranges;
+    }, []);
+
+  let placeholder = "\0";
+  while (markdown.includes(placeholder)) placeholder += "\0";
+
+  let cursor = 0;
+  let contentWithPlaceholders = "";
+  for (const { from, to } of mergedCommentRanges) {
+    contentWithPlaceholders += markdown.slice(cursor, from) + placeholder;
+    cursor = to;
+  }
+  contentWithPlaceholders += markdown.slice(cursor);
+
+  const lines = contentWithPlaceholders.split(/(\r\n|\n|\r)/);
+  const lineRows = [];
+  for (let index = 0; index < lines.length; index += 2) {
+    lineRows.push({ line: lines[index], separator: lines[index + 1] ?? "" });
+  }
+
+  const isCommentOnlyLine = (line: string) =>
+    line.includes(placeholder) &&
+    line.replaceAll(placeholder, "").trim() === "";
+  const isBlankLine = (line: string) => line.trim() === "";
+  const visibleRows: typeof lineRows = [];
+  for (let index = 0; index < lineRows.length; ) {
+    if (
+      !isBlankLine(lineRows[index].line) &&
+      !isCommentOnlyLine(lineRows[index].line)
+    ) {
+      visibleRows.push(lineRows[index]);
+      index += 1;
+      continue;
+    }
+
+    let end = index;
+    let hasComment = false;
+    let hasBlankLine = false;
+    while (
+      end < lineRows.length &&
+      (isBlankLine(lineRows[end].line) || isCommentOnlyLine(lineRows[end].line))
+    ) {
+      hasComment ||= isCommentOnlyLine(lineRows[end].line);
+      hasBlankLine ||= isBlankLine(lineRows[end].line);
+      end += 1;
+    }
+
+    if (!hasComment) {
+      visibleRows.push(...lineRows.slice(index, end));
+      index = end;
+      continue;
+    }
+
+    const previousRow = visibleRows[visibleRows.length - 1];
+    const nextRow = lineRows[end];
+    if (previousRow && nextRow) {
+      const lineBreak =
+        previousRow.separator ||
+        lineRows.slice(index, end).find((row) => row.separator)?.separator ||
+        nextRow.separator ||
+        "\n";
+      previousRow.separator = lineBreak.repeat(hasBlankLine ? 2 : 1);
+    } else if (previousRow) {
+      previousRow.separator = "";
+    }
+    index = end;
+  }
+
+  const contentWithoutCommentLines = visibleRows
+    .map(({ line, separator }) => line + separator)
+    .join("");
+
+  return contentWithoutCommentLines
+    .split(placeholder)
+    .reduce((content, part, index) => {
+      if (index === 0) return part;
+
+      const leftWhitespace = content.match(/[ \t]+$/)?.[0] ?? "";
+      const rightWhitespace = part.match(/^[ \t]+/)?.[0] ?? "";
+      const beforeComment = content.slice(
+        0,
+        content.length - leftWhitespace.length,
+      );
+      const afterComment = part.slice(rightWhitespace.length);
+      const hasTextBefore =
+        beforeComment.length > 0 && !/[\r\n]$/.test(beforeComment);
+      const hasTextAfter =
+        afterComment.length > 0 && !/^[\r\n]/.test(afterComment);
+      const separator =
+        hasTextBefore &&
+        hasTextAfter &&
+        (leftWhitespace.length > 0 || rightWhitespace.length > 0)
+          ? " "
+          : "";
+
+      return beforeComment + separator + afterComment;
+    }, "");
 };
 
 const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
@@ -78,6 +198,10 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
   // Get current entry content for the editor
   const entryContent =
     useJournalStore.getState().getEntryByDate(dateStr)?.content || "";
+  const viewContent = useMemo(
+    () => stripMarkdownComments(entryContent),
+    [entryContent],
+  );
 
   // Sync content when date changes
   useEffect(() => {
@@ -222,7 +346,7 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
             {entryContent ? (
               <AtomicCodeMirrorEditor
                 documentId={`${dateStr}-view`}
-                markdownSource={entryContent}
+                markdownSource={viewContent}
                 readOnly={true}
               />
             ) : (

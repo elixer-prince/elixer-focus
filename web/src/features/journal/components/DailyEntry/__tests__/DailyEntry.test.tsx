@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
     createdAt: number;
     updatedAt: number;
   }>,
+  entryContent: "",
   saveEntry: vi.fn(),
 }));
 
@@ -37,7 +38,9 @@ vi.mock("@/features/journal/stores/journal-store", () => {
     updatedAt: 1000,
   };
   const getEntryByDate = vi.fn((date: string) =>
-    date === "2026-01-15" ? entry : undefined,
+    date === "2026-01-15"
+      ? { ...entry, content: mocks.entryContent }
+      : undefined,
   );
   return {
     useGetEntryByDate: () => (date: string) =>
@@ -137,6 +140,7 @@ afterEach(() => {
   vi.useRealTimers();
   mocks.trackedIntervals = [];
   mocks.distractionLogs = [];
+  mocks.entryContent = "";
 });
 
 describe("DailyEntry component", () => {
@@ -235,6 +239,66 @@ describe("DailyEntry component", () => {
     expect(
       screen.getByText("Click Edit to start writing your journal entry."),
     ).toBeInTheDocument();
+  });
+
+  it("hides Markdown comments in view mode but keeps them in edit mode", () => {
+    const markdown = [
+      "Visible text <!-- private note --> after text",
+      "<!-- standalone private note -->",
+      "Line after comment",
+      "",
+      "`<!-- inline code -->`",
+      "",
+      "~~~md",
+      "<!-- fenced code -->",
+      "~~~",
+    ].join("\n");
+    mocks.entryContent = markdown;
+
+    render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    const renderedEntry = screen.getByTestId("editor-content");
+    expect(renderedEntry).toHaveTextContent("Visible text");
+    expect(renderedEntry).toHaveTextContent("after text");
+    expect(renderedEntry).not.toHaveTextContent("private note");
+    expect(renderedEntry).toHaveTextContent("<!-- inline code -->");
+    expect(renderedEntry).toHaveTextContent("<!-- fenced code -->");
+    expect(screen.getByTestId("journal-editor")).toHaveValue(
+      [
+        "Visible text after text",
+        "Line after comment",
+        "",
+        "`<!-- inline code -->`",
+        "",
+        "~~~md",
+        "<!-- fenced code -->",
+        "~~~",
+      ].join("\n"),
+    );
+
+    fireEvent.click(screen.getByText("Edit"));
+
+    expect(screen.getByTestId("journal-editor")).toHaveValue(markdown);
+  });
+
+  it("collapses blank lines around consecutive comment only lines in view mode", () => {
+    mocks.entryContent = [
+      "# Heading",
+      "",
+      "<!-- This is a comment -->",
+      "",
+      "<!-- This is a comment -->",
+      "",
+      "<!-- This is a comment -->",
+      "",
+      "This is regular text",
+    ].join("\n");
+
+    render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    expect(screen.getByTestId("journal-editor")).toHaveValue(
+      "# Heading\n\nThis is regular text",
+    );
   });
 
   it("switches to edit mode when Edit button is clicked", () => {

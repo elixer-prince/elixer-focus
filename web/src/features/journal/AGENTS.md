@@ -25,6 +25,7 @@ Daily writing space: a Markdown entry per day, session stats, a focus time chart
 - Reflection notes dedupe by `sessionId`, so resolving the same session twice updates rather than duplicates.
 - Notes and session reflections may include an optional emoji, persisted as `JournalNote` metadata.
 - The Markdown editor is `@atomic-editor/editor`, controlled through `markdownSource` and `onMarkdownChange`. Pass a `documentId` that changes with the date to force a remount when switching days.
+- The read only preview hides Markdown comments, including comment only lines and their surrounding blank lines. Keep the saved Markdown and edit mode unchanged, and preserve comment markers inside code.
 - The streak comes from `calculateFocusSessionStreak` over session history, anchored on today or yesterday.
 - Idle interval history reads tracked intervals and local distraction logs from the countdown session history store. Reason durations may overlap and are not a split of idle time.
 
