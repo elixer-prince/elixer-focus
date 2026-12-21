@@ -36,14 +36,14 @@ describe("prepare AppImage update manifest", () => {
     const updateManifest = createUpdateManifest({
       manifest,
       version: "2.0.0-alpha.17",
-      appImageName: "elixer focus-2.0.0-alpha.17.AppImage",
+      appImageName: "Elixer.Focus-2.0.0-alpha.17.AppImage",
       sha512: SHA512,
     });
     const assetUrl =
-      "https://github.com/elixer-prince/elixer-focus/releases/download/v2.0.0-alpha.17/elixer%20focus-2.0.0-alpha.17.AppImage";
+      "https://github.com/elixer-prince/elixer-focus/releases/download/v2.0.0-alpha.17/Elixer.Focus-2.0.0-alpha.17.AppImage";
 
     expect(updateManifest.match(new RegExp(assetUrl, "g"))).toHaveLength(2);
-    expect(updateManifest.match(new RegExp(SHA512, "g"))).toHaveLength(2);
+    expect(updateManifest.split(SHA512)).toHaveLength(3);
   });
 
   it("rejects generated metadata whose hash or version does not match the release", () => {

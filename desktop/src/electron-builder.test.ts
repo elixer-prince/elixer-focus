@@ -14,6 +14,12 @@ const desktopPackage = JSON.parse(
 ) as { scripts: { "package:linux": string } };
 
 describe("electron-builder configuration", () => {
+  it("uses the canonical AppImage filename published on GitHub", () => {
+    expect(builderConfig).toMatch(
+      /^artifactName: Elixer\.Focus-\$\{version\}\.\$\{ext\}$/m,
+    );
+  });
+
   it("generates channel metadata without enabling automatic publishing", () => {
     expect(builderConfig).toMatch(/^publish:\n  provider: generic$/m);
     expect(builderConfig).toContain(

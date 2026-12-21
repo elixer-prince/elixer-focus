@@ -1,6 +1,7 @@
 appId: com.elixerfocus.desktop
 productName: Elixer Focus
 executableName: elixer-focus
+artifactName: Elixer.Focus-${version}.${ext}
 publish:
   provider: generic
   url: https://elixer-prince.github.io/elixer-focus/updates/
