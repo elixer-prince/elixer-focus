@@ -268,10 +268,10 @@ class DatabaseRestoreServiceTest extends TestCase
                     ])
                     ->andReturn($migrationExitCode);
             } else {
-                Artisan::shouldNotReceive('call');
+                Artisan::shouldReceive('call')->never();
             }
         } else {
-            Artisan::shouldNotReceive('call');
+            Artisan::shouldReceive('call')->never();
         }
     }
 
