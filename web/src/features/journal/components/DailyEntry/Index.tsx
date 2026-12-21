@@ -12,6 +12,10 @@ import { markdownLanguage } from "@codemirror/lang-markdown";
 import { format } from "date-fns";
 import { AtomicCodeMirrorEditor } from "@atomic-editor/editor";
 import "@atomic-editor/editor/styles.css";
+import {
+  findObsidianCommentRanges,
+  obsidianCommentHighlight,
+} from "./obsidian-comment-highlight";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   MdEdit,
@@ -23,16 +27,30 @@ type DailyEntryViewProps = {
   selectedDate: Date;
 };
 
+const editorExtensions = [obsidianCommentHighlight];
+
 const stripMarkdownComments = (markdown: string) => {
   const commentRanges: { from: number; to: number }[] = [];
+  const codeRanges: { from: number; to: number }[] = [];
 
   markdownLanguage.parser.parse(markdown).iterate({
     enter: (node) => {
       if (node.name === "Comment" || node.name === "CommentBlock") {
         commentRanges.push({ from: node.from, to: node.to });
       }
+      if (
+        node.name === "CodeBlock" ||
+        node.name === "FencedCode" ||
+        node.name === "InlineCode"
+      ) {
+        codeRanges.push({ from: node.from, to: node.to });
+      }
     },
   });
+
+  commentRanges.push(
+    ...findObsidianCommentRanges(markdown, [...commentRanges, ...codeRanges]),
+  );
 
   const mergedCommentRanges = commentRanges
     .sort((first, second) => first.from - second.from)
@@ -340,6 +358,7 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
             documentId={dateStr}
             markdownSource={entryContent}
             onMarkdownChange={handleMarkdownChange}
+            extensions={editorExtensions}
           />
         ) : (
           <div className="min-h-[200px]">
@@ -348,6 +367,7 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
                 documentId={`${dateStr}-view`}
                 markdownSource={viewContent}
                 readOnly={true}
+                extensions={editorExtensions}
               />
             ) : (
               <div className="p-4">

@@ -281,6 +281,52 @@ describe("DailyEntry component", () => {
     expect(screen.getByTestId("journal-editor")).toHaveValue(markdown);
   });
 
+  it("hides Obsidian comments in view mode but preserves them in edit mode and code", () => {
+    const markdown = [
+      "Visible text %% private note %% after text",
+      "",
+      "%%",
+      "standalone private note",
+      "%%",
+      "",
+      "Line after comment",
+      "`%% inline code %%`",
+      "~~~md",
+      "%% fenced code %%",
+      "~~~",
+      "",
+      "    %% indented code %%",
+    ].join("\n");
+    mocks.entryContent = markdown;
+
+    render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    const renderedEntry = screen.getByTestId("editor-content");
+    expect(renderedEntry).toHaveTextContent("Visible text");
+    expect(renderedEntry).toHaveTextContent("after text");
+    expect(renderedEntry).not.toHaveTextContent("private note");
+    expect(renderedEntry).toHaveTextContent("%% inline code %%");
+    expect(renderedEntry).toHaveTextContent("%% fenced code %%");
+    expect(renderedEntry).toHaveTextContent("%% indented code %%");
+    expect(screen.getByTestId("journal-editor")).toHaveValue(
+      [
+        "Visible text after text",
+        "",
+        "Line after comment",
+        "`%% inline code %%`",
+        "~~~md",
+        "%% fenced code %%",
+        "~~~",
+        "",
+        "    %% indented code %%",
+      ].join("\n"),
+    );
+
+    fireEvent.click(screen.getByText("Edit"));
+
+    expect(screen.getByTestId("journal-editor")).toHaveValue(markdown);
+  });
+
   it("collapses blank lines around consecutive comment only lines in view mode", () => {
     mocks.entryContent = [
       "# Heading",

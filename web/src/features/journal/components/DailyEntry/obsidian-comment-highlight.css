@@ -1,0 +1,4 @@
+.cm-obsidian-comment {
+  color: var(--atomic-editor-hl-comment, #6a7a82);
+  font-style: italic;
+}
