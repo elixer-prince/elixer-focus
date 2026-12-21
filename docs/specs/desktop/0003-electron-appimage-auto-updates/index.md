@@ -135,4 +135,4 @@ Use `electron-updater` from the Electron main process, with a generic HTTPS feed
 
 - [ ] Enable GitHub Pages for the repository and permit GitHub Actions deployment before publishing the first updater enabled AppImage.
 - [ ] Revisit Ed25519 signed update manifests when electron-builder 27 is stable, then plan the key and client transition before enabling them.
-- [ ] During `/sync`, add the installed `desktop-updates-electron-updater` skill to `desktop/AGENTS.md` and record the skipped YawLabs Electron MCP so later work does not offer it again.
+- [x] Add the installed `desktop-updates-electron-updater` skill to `desktop/AGENTS.md` and record the skipped YawLabs Electron MCP; completed during `/sync`.

@@ -28,11 +28,11 @@ Build the Linux AppImage only for a release resolved by `semantic-release` on `m
 ## Release integration outline
 
 - `.github/workflows/release.yaml` remains the release entry point for pushes to `main`, `alpha`, and `beta`. Its `semantic-release` run prepares the AppImage only after a release version has been resolved.
-- Add `@semantic-release/exec` as a development dependency in the `web` workspace and configure the `prepareCmd` in `web/package.json`. The command receives the value in `nextRelease.version`, changes to the repository root, updates the desktop workspace version with `npm version <version> --workspace=@elixer-focus/desktop --no-git-tag-version`, then runs `npm run desktop:package:linux`. The prepare step also confirms that the expected AppImage exists under `desktop/release/` before it completes. This updates the package metadata only in the workflow checkout and does not create a commit or tag.
+- Add `@semantic-release/exec` as a development dependency in the `web` workspace and configure it in `web/package.json`. Its `prepareCmd` receives `nextRelease.version`, changes to the repository root, updates the desktop workspace version with `npm version <version> --workspace=@elixer-focus/desktop --no-git-tag-version`, then runs `npm run desktop:package:linux`. The preparation script confirms that the expected AppImage exists under `desktop/release/`; it updates package metadata only in the workflow checkout and does not create a commit or tag. Its `successCmd` generates the matching channel manifest after release publication. The release workflow uploads that manifest and deploys it to GitHub Pages in a separate job, as defined in [spec 0003](../0003-electron-appimage-auto-updates/index.md).
 - The release job provides `VITE_BASE_API_URL` from the GitHub Actions repository variable of the same name. The variable contains the deployed API HTTPS origin without an `/api` path, query, or fragment. The existing desktop build guard rejects a missing or invalid value.
 - Configure the existing `@semantic-release/github` plugin in `web/package.json` to publish `../desktop/release/*.AppImage`. The pattern is relative to the `web` working directory. The plugin attaches the generated file to the release it publishes after all `prepare` hooks succeed.
 - `desktop/package.json` remains the source of the package version used by `electron-builder`; `desktop/electron-builder.yml` continues writing the AppImage under `desktop/release/`.
-- Existing Electron build and security constraints remain as defined in the [desktop foundation spec](../0001-electron-desktop-foundation/index.md); this decision adds only release preparation and asset publishing.
+- Existing Electron build and security constraints remain as defined in the [desktop foundation spec](../0001-electron-desktop-foundation/index.md); this decision covers release preparation and AppImage publishing, while channel feed deployment follows [spec 0003](../0003-electron-appimage-auto-updates/index.md).
 
 Since `semantic-release` runs its `prepare` hooks only after it has resolved a release, a push without a release does not package an AppImage. A failed prepare hook stops the release before the GitHub publish hook can create or publish it.
 
@@ -56,7 +56,7 @@ See [rationale.md](rationale.md) for the decision context and rationale.
 - Release automation must pass the resolved version into desktop packaging and make the generated file available to the release publisher.
 
 **Neutral**:
-- Windows and macOS packages and automatic updates remain out of scope.
+- Windows and macOS packages remain out of scope. Automatic AppImage updates are defined in [spec 0003](../0003-electron-appimage-auto-updates/index.md).
 
 ## Follow-up
 

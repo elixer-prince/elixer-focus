@@ -100,12 +100,12 @@ No new API endpoint is introduced. Production requests use the configured Larave
 - Electron adds a desktop runtime and packaging workflow that must be maintained alongside the existing web build.
 
 **Neutral**:
-- The first release is Linux only. Windows and macOS packages, automatic updates, release publishing, and new native timer or notification features are out of scope.
+- The first release is Linux only. Windows and macOS packages and new native timer or notification features are out of scope. AppImage release publishing is defined in [spec 0002](../0002-appimage-release-publishing/index.md), and automatic updates are defined in [spec 0003](../0003-electron-appimage-auto-updates/index.md).
 
 ## Follow-up
 
 - [x] Configure the deployed backend `CORS_ALLOWED_ORIGINS` value to include `app://elixer-focus` before distributing the AppImage; live preflight confirmed the desktop origin is allowed and unlisted origins are rejected.
-- [ ] Document that local only browser data is not migrated into the desktop profile.
+- [x] Document that local only browser data is not migrated into the desktop profile; documented in the [desktop README](../../../../desktop/README.md).
 - [ ] Revisit native desktop timer and notification behavior only if browser background throttling or notification limits are unacceptable after the first release.
 
 ## Rationale
