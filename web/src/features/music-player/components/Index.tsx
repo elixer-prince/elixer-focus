@@ -111,7 +111,9 @@ const MusicPlayer = ({ placement = "floating", theme }: MusicPlayerProps) => {
           <VolumeControls />
         </div>
 
-        <div>{musicPaused ? <PlayButton /> : <PauseButton />}</div>
+        <div className="music-player-play-control">
+          {musicPaused ? <PlayButton /> : <PauseButton />}
+        </div>
 
         <div className="music-player-details">
           <MusicSwitcher

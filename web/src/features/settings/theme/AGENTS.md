@@ -18,6 +18,7 @@ Settings page for picking the app wide visual theme. It lists every theme as a s
 - The page groups themes by `category`: `premium` themes go under Premium, everything else under Default.
 - Selecting a card calls `useSetCurrentTheme` from `@/stores/theme`, which persists and applies the theme app wide. The `toast.success` in `Index.tsx` is display only and does not apply anything.
 - Search filters themes by label, case insensitive.
+- `CustomBackgroundsSection` renders the private media collection after the theme groups. Keep background assets separate from built in themes and the central theme registry.
 
 ## Gotchas
 
