@@ -11,10 +11,10 @@ Track time when the countdown is not running and time after a session completes,
 
 **User stories**:
 
-* As a user, I want idle time tracked before and between sessions, including while I am away from the app, so I can compare it with focus time.
+* As a user, I want idle time tracked before and between sessions, including while I am away from the app, so I can compare it with Focus and Break time.
 * As a user, I want time after a session attributed to that session until I resolve its reflection, so the overrun is visible without being counted as idle.
 * As a user, I want the timer, reflection, and tracked time to stay consistent across open tabs, so switching tabs does not create duplicate sessions or lose time.
-* As a user, I want to see daily idle and overrun totals and compare idle with focus time for the week in the Journal.
+* As a user, I want to see daily Focus, Break, and Idle totals with overruns identified by session type, and compare these categories for the week in the Journal.
 
 **Acceptance criteria** (the contract, each criterion is IDed and independently checkable):
 
@@ -26,8 +26,8 @@ Track time when the countdown is not running and time after a session completes,
 * **AC-6**: One pending reflection is mirrored in every open app tab, and unsaved reflection text stays synchronized between them. The pending reflection remains unresolved while the user is in another tab, and its elapsed time continues. The first save, skip, or close resolves the reflection once and closes every copy. Timer controls are unavailable in all tabs until the reflection is resolved.
 * **AC-7**: If all app tabs are closed when the timer expires, the next app open records the session at its saved end time, uses the active countdown duration captured when the run started, creates one pending reflection, and catches up the elapsed overrun from that time when attribution is enabled. No timer completion or reflection notification is duplicated during recovery or coordinator handoff.
 * **AC-8**: If Web Locks or BroadcastChannel is unavailable, the app continues in one tab and clearly warns that cross tab control is unavailable. It does not claim best effort multi tab accuracy.
-* **AC-9**: The selected Journal day shows completed focus time and session counts, total idle time, and overrun totals by session type. The stats appear when any of those values exist, including on an idle only day, and keep focus duration distinct from overrun.
-* **AC-10**: The current week chart shows paired focus and idle bars for each of the seven local dates in the current week, ordered from the weekday configured by the shared `weekStartsOn` preference (Sunday by default). Overrun remains a separate daily statistic and is not included in the focus or idle chart series.
+* **AC-9**: The selected Journal day shows total Focus and Break time, session counts by type, total Idle time, and an overrun breakdown by session type. Focus and Break totals include time attributed to their overruns. Idle is capped at the remaining actual local day duration after the Focus and Break totals, with the cap never below zero. The stats appear when any of those values exist, including on an idle only day.
+* **AC-10**: The current week chart shows grouped Focus, Break, and Idle bars for each of the seven local dates in the current week, ordered from the weekday configured by the shared `weekStartsOn` preference (Sunday by default). Focus and Break values include their attributed overruns, while Idle is capped at the remaining actual local day duration after those totals.
 * **AC-11**: Each `TrackedInterval` has an ID, kind, start and end timestamps, optional session link, nullable `userId`, `createdAt`, and `updatedAt`. An overrun interval must link to one completed session, a session may have at most one overrun interval, and removing that session removes its overrun interval but not idle intervals.
 * **AC-12**: On first initialization after upgrade, an existing active timer is assigned and persists a stable run ID and duration before completion processing. If its captured duration is absent, use the existing persisted `startTimeInMinutes` value converted to seconds. An existing pending `lastCompletedSession` without an interval gets an interval starting at its `completedAt`, classified according to the current attribution setting. If neither exists, idle begins at first feature use without backfilling earlier time.
 
@@ -73,8 +73,8 @@ There are no backend endpoints. This feature extends existing client store actio
 | Shared timer | Start, pause, reset | Timer command from any same origin tab | Shared timer state; one coordinator handles side effects | Local browser state; single tab warning if coordination APIs are unavailable |
 | Timer settings | Change attribution | Boolean setting | Persisted `attributeSessionOverrun` value | Local settings store |
 | Reflection | Save, skip, or close | Completed session ID and shared draft text | One reflection resolution and, on save, one Journal note | Local Journal store; duplicate resolution is ignored |
-| Daily Journal stats | Read a selected date | Browser local calendar date | Focus time, session counts, idle time, and overrun by type | Derived from local session and interval records |
-| Weekly chart | Read current week | Seven local date ranges beginning on the persisted `weekStartsOn` preference | One focus value and one idle value per day | Derived from local session and interval records |
+| Daily Journal stats | Read a selected date | Browser local calendar date | Focus and Break totals including attributed overrun, session counts, capped Idle time, and overrun by type | Derived from local session and interval records |
+| Weekly chart | Read current week | Seven local date ranges beginning on the persisted `weekStartsOn` preference | One Focus, Break, and capped Idle value per day; Focus and Break include attributed overrun | Derived from local session and interval records |
 
 **Value sourcing**:
 
@@ -86,9 +86,9 @@ There are no backend endpoints. This feature extends existing client store actio
 | Display live elapsed time | Seconds since interval start | `startedAt` to current wall clock time; setting determines whether the label says overrun or counted as idle |
 | Recover a completed session | Session ID, type, duration, and `completedAt` | Persisted timer run ID, current session type, `activeRunDurationInSeconds` captured at run start, or legacy `startTimeInMinutes` converted to seconds, and saved timer end time |
 | Resolve reflection | Session type and draft text | Linked `CompletedSession` and synchronized modal draft; the existing Journal note action saves it once |
-| Daily totals | Idle and overrun duration by local date | Overlap between interval timestamps and local day boundaries; overrun type comes from linked `CompletedSession.sessionType` |
-| Focus statistics and chart values | Completed focus duration and counts | Existing session history queries; the current running focus value continues to use the existing timer state |
-| Weekly chart | One focus and one idle value per weekday | Current local date, persisted `weekStartsOn` preference from Calendar, completed sessions, and interval overlap calculations |
+| Daily totals | Focus and Break totals including attributed overrun, capped Idle time, and overrun by session type | Completed session durations and interval overlap with local day boundaries; overrun type comes from linked `CompletedSession.sessionType`; Idle is limited to the local day duration remaining after Focus and Break totals |
+| Focus and Break statistics | Daily Focus and Break totals plus completed session counts by type | Completed sessions in the local date range and matching overrun interval overlap; the current running Focus value continues to use the existing timer state |
+| Weekly chart | One Focus, Break, and Idle value per weekday | Current local date, persisted `weekStartsOn` preference from Calendar, completed session durations, matching overrun interval overlap, and idle interval overlap capped to the local day duration remaining after Focus and Break totals |
 | Attribution label | Overrun or counted as idle | Persisted `attributeSessionOverrun` value at session completion |
 | Cross tab state | Timer, interval, and pending reflection state | The coordinator's persisted local state, broadcast to same origin tabs |
 | Sync ownership fields | `userId`, `createdAt`, and `updatedAt` | `userId` is null until accounts are available; timestamps come from interval mutations |
@@ -102,7 +102,8 @@ There are no backend endpoints. This feature extends existing client store actio
 * At most one `TrackedInterval` is open at once. Intervals have nonnegative durations, do not overlap, and may meet at the same timestamp.
 * An idle interval has no `sessionId`. An overrun interval has one completed session link and is removed with that session.
 * Daily totals split intervals at midnight in the browser's local timezone. The epoch timestamps preserve actual elapsed time across daylight saving changes.
-* The Journal weekly chart uses the shared `weekStartsOn` preference from spec [0007](../0007-calendar-planner/index.md), with Sunday as the default, and includes seven consecutive local dates.
+* The Journal weekly chart uses the shared `weekStartsOn` preference from spec [0007](../0007-calendar-planner/index.md), with Sunday as the default, and includes seven consecutive local dates with Focus, Break, and Idle series.
+* Journal Idle totals are capped at the positive remainder of the actual local day duration after Focus and Break totals, so Idle does not count time already attributed to those totals.
 * `Date.now()` wall clock timestamps are required to reconstruct time after shutdown. Manual system clock changes can alter elapsed totals; a negative duration is clamped to zero and never displayed as negative.
 * If either required coordination API is unavailable, the app warns and supports one tab only rather than claiming race free synchronization.
 * No backend endpoint, credentials, or remote telemetry are added. Data remains local to the browser profile.
@@ -121,8 +122,8 @@ Local only. There are no new roles, API permissions, or server data. `BroadcastC
 * Migration case: open the feature with a legacy active timer or pending reflection and verify the stable run ID and duration fallback or interval is created before recovery, without backfilling idle time, verifies **AC-1**, **AC-7**, **AC-12**.
 * Edge case: edit a reflection draft in one tab, verify it appears in the other, resolve it from either tab, and verify one Journal note and all modal copies close, verifies **AC-6**.
 * Failure case: run without Web Locks or BroadcastChannel and verify a clear single tab warning with no best effort cross tab claim, verifies **AC-8**.
-* Happy path: select a date with idle time and no completed sessions, verify stats appear with separate focus, idle, and overrun values; verify linked session deletion removes only its overrun, verifies **AC-9**, **AC-11**.
-* Happy path: view the current week with the default and a changed `weekStartsOn` preference. Verify seven paired focus and idle bars start on the configured weekday, and intervals crossing midnight split between the correct local dates, verifies **AC-2**, **AC-10**.
+* Happy path: select an idle only date and verify stats appear. Select a date with Focus and Break overruns plus idle, verify Focus and Break totals include their attributed overruns, Idle is capped to the remaining actual local day duration, and the separate overrun breakdown identifies session types; verify linked session deletion removes only its overrun, verifies **AC-9**, **AC-11**.
+* Happy path: view the current week with the default and a changed `weekStartsOn` preference. Verify seven daily sets of Focus, Break, and Idle bars start on the configured weekday, overruns contribute to the matching Focus or Break series, Idle is capped to the remaining local day duration, and intervals crossing midnight split between the correct local dates, verifies **AC-2**, **AC-10**.
 
 ## Build plan
 
@@ -130,7 +131,7 @@ Follow the Skateboard approach by delivering the smallest complete tracking loop
 
 1. Add the versioned interval state and the overrun setting migration, implement idle and overrun transitions, persist the run ID and active duration, handle legacy state, and recover a timer completion at its saved deadline without duplicate session creation, satisfies **AC-1**, **AC-2**, **AC-3**, **AC-7**, **AC-11**, **AC-12**.
 2. Add the Web Lock coordinator and BroadcastChannel command and state flow, including persist before broadcast, automatic handoff, the single tab warning fallback, and the mirrored reflection with live elapsed label, synchronized draft, and one time resolution, satisfies **AC-4**, **AC-5**, **AC-6**, **AC-7**, **AC-8**.
-3. Add local day interval aggregation to the Journal stats and weekly chart, including idle only days, overrun by type, and paired focus and idle bars, satisfies **AC-2**, **AC-9**, **AC-10**, **AC-11**.
+3. Add local day interval aggregation to the Journal stats and weekly chart, including idle only days, overrun by type, Focus, Break, and Idle series, attributed overruns in Focus and Break totals, and Idle capped to the remaining local day duration, satisfies **AC-2**, **AC-9**, **AC-10**, **AC-11**.
 
 ## Consequences
 
