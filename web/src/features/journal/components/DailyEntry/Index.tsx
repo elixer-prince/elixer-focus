@@ -293,7 +293,7 @@ const stripMarkdownComments = (markdown: string): MappedText => {
 
 const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
   const dateStr = format(selectedDate, "yyyy-MM-dd");
-  const [statsOpen, setStatsOpen] = useState(true);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const previewEditorHandleRef = useRef<AtomicCodeMirrorEditorHandle | null>(
     null,
@@ -504,99 +504,106 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
       {/* Collapsible Stats */}
       <div className="border-base-300 mb-4 overflow-hidden rounded-lg border transition-colors duration-500">
         <button
+          type="button"
+          aria-controls="journal-focus-stats-content"
+          aria-expanded={statsOpen}
           className="hover:bg-base-200/50 flex w-full items-center justify-between p-3 transition-colors"
           onClick={() => setStatsOpen(!statsOpen)}
         >
           <span className="text-base-content truncate text-sm font-medium">
             Focus Stats
           </span>
-          {statsOpen ? <MdExpandLess size={20} /> : <MdExpandMore size={20} />}
+          {statsOpen ? (
+            <MdExpandLess size={20} aria-hidden="true" />
+          ) : (
+            <MdExpandMore size={20} aria-hidden="true" />
+          )}
         </button>
 
-        {statsOpen && (
-          <div className="border-base-300 border-t p-4">
-            {hasStats ? (
-              <>
-                <div className="mb-3 grid grid-cols-2 gap-4">
-                  <div>
-                    <span className="text-base-content/60 text-sm">
-                      Total Focus Time
-                    </span>
-                    <p className="text-primary text-2xl font-bold break-words">
-                      {formatElapsedTime(journalTimeTotals.focusSeconds)}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-base-content/60 text-sm">
-                      Total Break Time
-                    </span>
-                    <p className="text-secondary text-2xl font-bold break-words">
-                      {formatElapsedTime(journalTimeTotals.breakSeconds)}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-base-content/60 text-sm">
-                      Idle Time
-                    </span>
-                    <p className="text-base-content text-2xl font-bold break-words">
-                      {formatElapsedTime(journalTimeTotals.idleSeconds)}
-                    </p>
-                  </div>
+        <div
+          id="journal-focus-stats-content"
+          hidden={!statsOpen}
+          className="border-base-300 border-t p-4"
+        >
+          {hasStats ? (
+            <>
+              <div className="mb-3 grid grid-cols-2 gap-4">
+                <div>
+                  <span className="text-base-content/60 text-sm">
+                    Total Focus Time
+                  </span>
+                  <p className="text-primary text-2xl font-bold break-words">
+                    {formatElapsedTime(journalTimeTotals.focusSeconds)}
+                  </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {sessionCounts.Focus > 0 && (
-                    <Badge color="primary" size="sm">
-                      {sessionCounts.Focus} Focus
-                      {sessionCounts.Focus !== 1 ? "es" : ""}
-                    </Badge>
-                  )}
-                  {sessionCounts["Short Break"] > 0 && (
-                    <Badge color="secondary" size="sm">
-                      {sessionCounts["Short Break"]} Short Break
-                      {sessionCounts["Short Break"] !== 1 ? "s" : ""}
-                    </Badge>
-                  )}
-                  {sessionCounts["Long Break"] > 0 && (
-                    <Badge color="accent" size="sm">
-                      {sessionCounts["Long Break"]} Long Break
-                      {sessionCounts["Long Break"] !== 1 ? "s" : ""}
-                    </Badge>
-                  )}
+                <div>
+                  <span className="text-base-content/60 text-sm">
+                    Total Break Time
+                  </span>
+                  <p className="text-secondary text-2xl font-bold break-words">
+                    {formatElapsedTime(journalTimeTotals.breakSeconds)}
+                  </p>
                 </div>
-                {Object.entries(trackedTotals.overrunBySessionType).some(
-                  ([, seconds]) => seconds > 0,
-                ) && (
-                  <div className="mt-3">
-                    <p className="text-base-content/60 mb-2 text-sm">
-                      Overrun by session type
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {(["Focus", "Short Break", "Long Break"] as const).map(
-                        (sessionType) => {
-                          const seconds =
-                            trackedTotals.overrunBySessionType[sessionType];
-                          if (seconds === 0) return null;
-                          return (
-                            <Badge key={sessionType} color="error" size="sm">
-                              {sessionType}: {formatElapsedTime(seconds)}
-                            </Badge>
-                          );
-                        },
-                      )}
-                    </div>
-                  </div>
+                <div>
+                  <span className="text-base-content/60 text-sm">
+                    Idle Time
+                  </span>
+                  <p className="text-base-content text-2xl font-bold break-words">
+                    {formatElapsedTime(journalTimeTotals.idleSeconds)}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {sessionCounts.Focus > 0 && (
+                  <Badge color="primary" size="sm">
+                    {sessionCounts.Focus} Focus
+                    {sessionCounts.Focus !== 1 ? "es" : ""}
+                  </Badge>
                 )}
-              </>
-            ) : (
-              <p className="text-base-content/40 text-sm italic">
-                No sessions completed today yet.
-              </p>
-            )}
-          </div>
-        )}
+                {sessionCounts["Short Break"] > 0 && (
+                  <Badge color="secondary" size="sm">
+                    {sessionCounts["Short Break"]} Short Break
+                    {sessionCounts["Short Break"] !== 1 ? "s" : ""}
+                  </Badge>
+                )}
+                {sessionCounts["Long Break"] > 0 && (
+                  <Badge color="accent" size="sm">
+                    {sessionCounts["Long Break"]} Long Break
+                    {sessionCounts["Long Break"] !== 1 ? "s" : ""}
+                  </Badge>
+                )}
+              </div>
+              {Object.entries(trackedTotals.overrunBySessionType).some(
+                ([, seconds]) => seconds > 0,
+              ) && (
+                <div className="mt-3">
+                  <p className="text-base-content/60 mb-2 text-sm">
+                    Overrun by session type
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {(["Focus", "Short Break", "Long Break"] as const).map(
+                      (sessionType) => {
+                        const seconds =
+                          trackedTotals.overrunBySessionType[sessionType];
+                        if (seconds === 0) return null;
+                        return (
+                          <Badge key={sessionType} color="error" size="sm">
+                            {sessionType}: {formatElapsedTime(seconds)}
+                          </Badge>
+                        );
+                      },
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-base-content/40 text-sm italic">
+              No sessions completed today yet.
+            </p>
+          )}
+        </div>
       </div>
-
-      <IdleIntervals selectedDate={selectedDate} />
 
       {/* Markdown Editor / View */}
       <div className="border-base-300 bg-base-100 min-h-[200px] rounded-lg border transition-colors duration-500">
@@ -630,6 +637,8 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
           </div>
         )}
       </div>
+
+      <IdleIntervals selectedDate={selectedDate} />
     </div>
   );
 };

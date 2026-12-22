@@ -199,14 +199,64 @@ describe("DailyEntry component", () => {
     expect(screen.getByText("Edit")).toBeInTheDocument();
   });
 
-  it("renders the collapsible stats section", () => {
+  it("keeps focus stats collapsed until opened", () => {
     render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
 
-    expect(screen.getByText("Focus Stats")).toBeInTheDocument();
+    const statsToggle = screen.getByRole("button", { name: /Focus Stats/ });
+    const emptyMessage = screen.getByText("No sessions completed today yet.");
+
+    expect(statsToggle).toHaveAttribute("aria-expanded", "false");
+    expect(emptyMessage).not.toBeVisible();
+
+    fireEvent.click(statsToggle);
+
+    expect(statsToggle).toHaveAttribute("aria-expanded", "true");
+    expect(emptyMessage).toBeVisible();
+  });
+
+  it("renders idle intervals after the journal entry text", () => {
+    mocks.entryContent = "A journal entry";
+    render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    const entryText = screen.getByTestId("editor-content");
+    const idleIntervalsToggle = screen.getByRole("button", {
+      name: /Idle Intervals/,
+    });
+
+    expect(
+      entryText.compareDocumentPosition(idleIntervalsToggle) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("keeps idle intervals collapsed until opened", () => {
+    render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    const idleIntervalsToggle = screen.getByRole("button", {
+      name: /Idle Intervals/,
+    });
+
+    expect(idleIntervalsToggle).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.getByText(
+        "Review the time that overlaps this day and add the reasons you remember.",
+      ),
+    ).not.toBeVisible();
+
+    fireEvent.click(idleIntervalsToggle);
+
+    expect(idleIntervalsToggle).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByText(
+        "Review the time that overlaps this day and add the reasons you remember.",
+      ),
+    ).toBeVisible();
   });
 
   it("shows no sessions message when there are no sessions", () => {
     render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Focus Stats/ }));
 
     expect(
       screen.getByText("No sessions completed today yet."),
@@ -229,6 +279,8 @@ describe("DailyEntry component", () => {
     ];
 
     render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Focus Stats/ }));
 
     expect(screen.getByText("Idle Time")).toBeInTheDocument();
     expect(screen.getByText("Total Focus Time")).toBeInTheDocument();
@@ -293,6 +345,8 @@ describe("DailyEntry component", () => {
 
     render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
 
+    fireEvent.click(screen.getByRole("button", { name: /Focus Stats/ }));
+
     expect
       .soft(screen.getByText("Total Focus Time").nextElementSibling)
       .toHaveTextContent("9000s");
@@ -331,6 +385,8 @@ describe("DailyEntry component", () => {
     ];
 
     render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Idle Intervals/ }));
 
     expect(
       screen.getByText("Phone or social", { selector: "span.badge-primary" }),
