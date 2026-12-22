@@ -553,6 +553,16 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
                   </p>
                 </div>
               </div>
+              {journalTimeTotals.capped && (
+                <p
+                  role="status"
+                  className="bg-base-200 text-base-content mb-3 rounded-lg p-3 text-sm transition-colors duration-500"
+                >
+                  <strong>Capped totals.</strong> Saved time exceeded the daily
+                  limit. The displayed Focus, Break, and Idle split may not
+                  match the original time allocation.
+                </p>
+              )}
               <div className="flex flex-wrap gap-2">
                 {sessionCounts.Focus > 0 && (
                   <Badge color="primary" size="sm">

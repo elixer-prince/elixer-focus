@@ -356,6 +356,9 @@ describe("DailyEntry component", () => {
     expect
       .soft(screen.getByText("Idle Time").nextElementSibling)
       .toHaveTextContent("73200s");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "may not match the original time allocation",
+    );
   });
 
   it("shows idle interval reasons and their associated daily summary", () => {

@@ -5,6 +5,7 @@ export type JournalTimeTotals = {
   focusSeconds: number;
   breakSeconds: number;
   idleSeconds: number;
+  capped: boolean;
 };
 
 export const getJournalTimeTotalsForRange = (
@@ -29,24 +30,30 @@ export const getJournalTimeTotalsForRange = (
     24 * 60 * 60,
     Math.floor((to - from) / 1_000),
   );
-  const totalFocusSeconds = Math.min(
-    maximumDaySeconds,
-    focusSeconds + trackedTotals.overrunBySessionType.Focus,
-  );
+  const calculatedFocusSeconds =
+    focusSeconds + trackedTotals.overrunBySessionType.Focus;
+  const calculatedBreakSeconds =
+    breakSessionSeconds +
+    trackedTotals.overrunBySessionType["Short Break"] +
+    trackedTotals.overrunBySessionType["Long Break"];
+  const totalFocusSeconds = Math.min(maximumDaySeconds, calculatedFocusSeconds);
   const totalBreakSeconds = Math.min(
     maximumDaySeconds - totalFocusSeconds,
-    breakSessionSeconds +
-      trackedTotals.overrunBySessionType["Short Break"] +
-      trackedTotals.overrunBySessionType["Long Break"],
+    calculatedBreakSeconds,
   );
   const availableIdleSeconds = Math.max(
     0,
     maximumDaySeconds - totalFocusSeconds - totalBreakSeconds,
   );
+  const idleSeconds = Math.min(trackedTotals.idleSeconds, availableIdleSeconds);
 
   return {
     focusSeconds: totalFocusSeconds,
     breakSeconds: totalBreakSeconds,
-    idleSeconds: Math.min(trackedTotals.idleSeconds, availableIdleSeconds),
+    idleSeconds,
+    capped:
+      totalFocusSeconds < calculatedFocusSeconds ||
+      totalBreakSeconds < calculatedBreakSeconds ||
+      idleSeconds < trackedTotals.idleSeconds,
   };
 };

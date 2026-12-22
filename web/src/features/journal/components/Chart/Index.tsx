@@ -79,6 +79,11 @@ const FocusTimeChart = () => {
       ),
     [dayRanges, focusTimes, sessions, trackedTotals],
   );
+  const cappedDays = dayRanges.flatMap((range, index) =>
+    journalTimeTotals[index]?.capped
+      ? [format(new Date(range.start), "EEE")]
+      : [],
+  );
 
   const chartData = useMemo(() => {
     const labels = dayRanges.map((range) => {
@@ -181,6 +186,16 @@ const FocusTimeChart = () => {
       <div className="h-48">
         {chartData && <Bar data={chartData} options={options} />}
       </div>
+      {cappedDays.length > 0 && (
+        <p
+          role="status"
+          className="bg-base-200 text-base-content mt-3 rounded-lg p-3 text-sm transition-colors duration-500"
+        >
+          <strong>Capped totals on {cappedDays.join(", ")}.</strong> Saved time
+          exceeded the daily limit. Displayed category totals may not match the
+          original time allocation.
+        </p>
+      )}
     </div>
   );
 };

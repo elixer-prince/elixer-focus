@@ -1,4 +1,4 @@
-# Verify: Idle and session overrun tracking · spec 0005 · updated 2026-11-24
+# Verify: Idle and session overrun tracking · spec 0005 · updated 2026-12-21
 
 _Steps derived from spec 0005 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
@@ -12,8 +12,9 @@ _Steps derived from spec 0005 acceptance criteria. `/check verify` runs these; `
 - [ ] With a reflection pending, confirm it appears in both tabs, draft edits synchronize, and timer controls remain disabled. Resolve from the other tab and confirm both dialogs close → AC-6
 - [ ] Close every tab while a timer runs, wait past its end time, reopen multiple tabs, and confirm one session at the saved deadline with captured duration, one reflection, and caught up overrun → AC-7
 - [ ] Test without Web Locks or BroadcastChannel. Confirm a clear single tab warning and no claim of cross tab accuracy → AC-8
-- [ ] Select a Journal day with focus, session counts, idle, and overrun. Confirm all values show, including a day with idle time and no completed sessions → AC-9
-- [ ] Check the current week chart with the default and a changed `weekStartsOn` preference. Confirm seven paired focus and idle bars start on the configured weekday, and overrun remains separate from both series → AC-10
+- [ ] Select a Journal day with focus, session counts, idle, and overrun. Confirm all values show, including a day with idle time and no completed sessions. For overfull saved data, confirm combined displayed values stay within the shorter of 24 hours or the local day duration, with the budget allocated to Focus, then Break, then Idle; saved records remain unchanged → AC-9
+- [ ] Check the current week chart with the default and a changed `weekStartsOn` preference. Confirm seven daily sets start on the configured weekday, overrun contributes to the matching Focus or Break series, and each combined day total stays within its local day budget → AC-10
+- [ ] Keep a completed Focus session pending reflection while timer progress remains in state. Confirm daily and weekly totals do not count that progress in addition to the completed session → AC-9, AC-10
 - [ ] Remove a completed session with linked overrun. Confirm its overrun is removed while idle intervals remain, and inspect interval IDs, timestamps, nullable user ID, and updated timestamp → AC-11
 - [ ] Load legacy active timer and pending reflection data. Confirm a stable run ID and duration are established before recovery, legacy duration uses startTimeInMinutes, pending intervals start at completedAt, and earlier idle time is not backfilled → AC-12
 - [ ] Confirm a new idle startedAt comes from the current wall clock at initialization or the lifecycle transition → AC-1
@@ -34,7 +35,7 @@ _Steps derived from spec 0005 acceptance criteria. `/check verify` runs these; `
 - [ ] `cd web && npm run build` → TypeScript check and production build pass → AC-1 through AC-12
 - [ ] `cd web && npm run lint` → ESLint passes → AC-1 through AC-12
 - [ ] `cd web && npm run format:check` → formatting check passes → AC-1 through AC-12
-- [ ] `cd web && npm run test -- --run src/features/countdown-timer/__tests__/utils/tracked-intervals.test.ts src/features/countdown-timer/__tests__/stores/session-history-tracking.test.ts src/features/countdown-timer/__tests__/services/timer-coordinator.test.ts src/features/countdown-timer/__tests__/stores/session-store.test.ts src/features/journal/components/SessionReflection/__tests__/SessionReflection.test.tsx src/features/journal/components/DailyEntry/__tests__/DailyEntry.test.tsx src/features/journal/components/Chart/__tests__/Chart.test.tsx src/features/journal/stores/__tests__/journal-store.test.ts` → focused interval, recovery, reflection, settings, and Journal tests pass → AC-1 through AC-12
+- [ ] `cd web && npm run test -- --run src/features/countdown-timer/__tests__/utils/tracked-intervals.test.ts src/features/countdown-timer/__tests__/stores/session-history-tracking.test.ts src/features/countdown-timer/__tests__/stores/useGetTotalFocusTime.test.ts src/features/countdown-timer/__tests__/services/timer-coordinator.test.ts src/features/countdown-timer/__tests__/stores/session-store.test.ts src/features/journal/components/SessionReflection/__tests__/SessionReflection.test.tsx src/features/journal/components/DailyEntry/__tests__/DailyEntry.test.tsx src/features/journal/components/Chart/__tests__/Chart.test.tsx src/features/journal/stores/__tests__/journal-store.test.ts` → focused interval, recovery, reflection, settings, timer total, and Journal tests pass → AC-1 through AC-12
 
 ## Acceptance-criteria coverage
 

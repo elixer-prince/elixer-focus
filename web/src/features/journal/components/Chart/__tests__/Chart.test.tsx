@@ -123,6 +123,7 @@ describe("FocusTimeChart component", () => {
     render(<FocusTimeChart />);
 
     expect(screen.getByTestId("chart-canvas")).toBeInTheDocument();
+    expect(screen.queryByText(/Capped totals/)).not.toBeInTheDocument();
     expect(
       screen.getByText(`Focus Time: ${themeColors.primary}`),
     ).toBeInTheDocument();
@@ -278,6 +279,12 @@ describe("FocusTimeChart component", () => {
     expect(breakTime).toBe(60 * 60);
     expect(idleTime).toBe(0);
     expect(focusTime + breakTime + idleTime).toBeLessThanOrEqual(24 * 60 * 60);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Capped totals on Sun",
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "may not match the original time allocation",
+    );
   });
 
   it("uses the shared week start preference", () => {
