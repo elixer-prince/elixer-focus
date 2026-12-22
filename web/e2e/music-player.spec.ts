@@ -1,10 +1,28 @@
-import { test, expect } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+const expandMusicPlayer = async (page: Page) => {
+  await expect(page.locator("body")).toHaveClass(/app-ready/);
+  const musicPlayer = page.locator(".music-player[data-placement='sidebar']");
+  await musicPlayer.hover();
+  await expect(musicPlayer).toHaveAttribute("data-player-expanded", "true");
+  await expect(musicPlayer).toHaveCSS("width", "248px");
+};
 
 test("play button starts playback on first click", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expandMusicPlayer(page);
 
   const playButton = page.getByRole("button", { name: /play music button/i });
   await expect(playButton).toBeVisible();
+
+  const currentTrack = page.getByRole("group", { name: "Current track" });
+  const trackRight = await currentTrack.evaluate(
+    (element) => element.getBoundingClientRect().right,
+  );
+  const playLeft = await playButton.evaluate(
+    (element) => element.getBoundingClientRect().left,
+  );
+  expect(playLeft).toBeGreaterThan(trackRight);
 
   await playButton.click();
 
@@ -17,7 +35,8 @@ test("play button starts playback on first click", async ({ page }) => {
 });
 
 test("pause button pauses playback", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expandMusicPlayer(page);
 
   const playButton = page.getByRole("button", { name: /play music button/i });
   await playButton.click();

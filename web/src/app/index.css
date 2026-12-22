@@ -89,12 +89,6 @@
 }
 
 @variant md {
-  .music-player[data-placement="sidebar"] .music-player-play-control {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-  }
-
   .music-player[data-placement="sidebar"] {
     pointer-events: auto;
     z-index: 40;
@@ -130,14 +124,6 @@
     );
     min-height: var(--music-player-sidebar-min-height);
     padding: var(--music-player-compact-padding);
-  }
-
-  .music-player[data-placement="sidebar"][data-player-expanded="true"]
-    .music-player-controls {
-    padding-left: calc(
-      var(--music-player-compact-target-size) +
-        var(--music-player-compact-control-gap)
-    );
   }
 }
 

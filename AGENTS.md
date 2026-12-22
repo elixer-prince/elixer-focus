@@ -199,6 +199,8 @@ MCP servers: Neon MCP (recommended)
 MCP servers: Laravel Boost (recommended)
 MCP servers: FigCraft MCP (connected)
 MCP servers: Vitest MCP (recommended)
+Declined: @semantic-release/exec
+Declined: Electron MCP
 
 Installing skills: always name one skill per command, `npx skills add <owner>/<repo> --skill <name> -y`. A bare `npx skills add <owner>/<repo>` installs every skill in that repo, which once flooded `.agents/skills/` with hundreds of unrelated skills and removed curated ones. Verify with `npx skills list` afterwards; `skills-lock.json` should gain exactly one entry per install.
 
