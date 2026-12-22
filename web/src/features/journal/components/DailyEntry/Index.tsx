@@ -22,6 +22,7 @@ import {
   findObsidianCommentRanges,
   obsidianCommentHighlight,
 } from "./obsidian-comment-highlight";
+import { journalKeyboardShortcuts } from "./markdown-shortcuts";
 import {
   useEffect,
   useMemo,
@@ -49,6 +50,10 @@ type PendingDoubleClick = {
 };
 
 const editorExtensions = [obsidianCommentHighlight];
+const editableEditorExtensions = [
+  obsidianCommentHighlight,
+  journalKeyboardShortcuts,
+];
 
 type MappedText = {
   text: string;
@@ -623,7 +628,7 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
             markdownSource={entryContent}
             onMarkdownChange={handleMarkdownChange}
             editorHandleRef={editableEditorHandleRef}
-            extensions={editorExtensions}
+            extensions={editableEditorExtensions}
           />
         ) : (
           <div

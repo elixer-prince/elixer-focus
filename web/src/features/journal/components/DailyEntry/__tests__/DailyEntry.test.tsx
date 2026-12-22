@@ -128,9 +128,11 @@ vi.mock("@atomic-editor/editor", () => ({
     markdownSource,
     onMarkdownChange,
     editorHandleRef,
+    extensions,
   }: {
     markdownSource?: string;
     onMarkdownChange?: (value: string) => void;
+    extensions?: readonly unknown[];
     editorHandleRef?: {
       current: AtomicCodeMirrorEditorHandle | null;
     };
@@ -157,6 +159,7 @@ vi.mock("@atomic-editor/editor", () => ({
       <>
         <textarea
           data-testid="journal-editor"
+          data-extension-count={extensions?.length ?? 0}
           value={markdownSource || ""}
           onChange={(event) => onMarkdownChange?.(event.target.value)}
         />
@@ -522,6 +525,23 @@ describe("DailyEntry component", () => {
     fireEvent.click(screen.getByText("Edit"));
 
     expect(screen.getByTestId("editor-content")).toBeInTheDocument();
+  });
+
+  it("attaches Markdown shortcuts only to the editable daily entry", () => {
+    mocks.entryContent = "A daily entry";
+    render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    expect(screen.getByTestId("journal-editor")).toHaveAttribute(
+      "data-extension-count",
+      "1",
+    );
+
+    fireEvent.click(screen.getByText("Edit"));
+
+    expect(screen.getByTestId("journal-editor")).toHaveAttribute(
+      "data-extension-count",
+      "2",
+    );
   });
 
   it("enters edit mode on preview double click until View is clicked", () => {

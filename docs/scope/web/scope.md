@@ -58,6 +58,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 64  | Journal editor size review         | Slice 3 (pages)       | planned     |
 | 66  | Journal search                     | Slice 3 (pages)       | planned     |
 | 70  | Journal calorie tracker            | Slice 3 (pages)       | planned     |
+| 73  | Journal keyboard shortcuts         | Slice 3 (pages)       | done        |
 | 11  | Profile                            | Slice 3 (pages)       | done        |
 | 54  | Profile highest streak             | Slice 3 (pages)       | done        |
 | 12  | Calendar                           | Slice 3 (pages)       | done        |
@@ -595,6 +596,20 @@ Daily writing space with Markdown editor, session stats, calendar navigation, an
 - [x] Sync (record conventions): `/sync`
 
 code in `web/src/app/routes/my/Journal.tsx`, `web/src/features/journal/components/DailyEntry/Index.tsx`, `web/src/features/journal/components/DailyEntry/__tests__/DailyEntry.test.tsx`
+
+### 73. Journal keyboard shortcuts · done
+
+Add platform familiar keyboard shortcuts for Markdown formatting in the editable daily Journal entry. Keep quick notes and session reflections unchanged.
+
+**Done when:** the daily entry supports the specified inline formatting, link, heading, and list shortcuts, preserves selections and Markdown content, and leaves the read only preview and other writing fields unchanged.
+
+- [x] Design it (spec): `/architect journal keyboard shortcuts`
+- **Spec**: [0026](../../specs/web/0026-journal-keyboard-shortcuts.md)
+- [x] Build it: `/develop journal keyboard shortcuts`
+  - [x] Add and test inline formatting and link shortcuts (AC-1 through AC-3, AC-6)
+  - [x] Add and test heading and list shortcuts (AC-1, AC-4 through AC-6)
+
+code in `web/src/features/journal/components/DailyEntry/Index.tsx`, `web/src/features/journal/components/DailyEntry/markdown-shortcuts.ts`, `web/src/features/journal/components/DailyEntry/__tests__/DailyEntry.test.tsx`, `web/src/features/journal/components/DailyEntry/__tests__/markdown-shortcuts.test.ts`
 
 ### 63. Journal entry templates · in-progress
 

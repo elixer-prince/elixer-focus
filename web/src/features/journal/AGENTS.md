@@ -26,6 +26,7 @@ Daily writing space: a Markdown entry per day, session stats and time totals, a 
 - Reflection notes dedupe by `sessionId`, so resolving the same session twice updates rather than duplicates.
 - Notes and session reflections may include an optional emoji, persisted as `JournalNote` metadata.
 - The Markdown editor is `@atomic-editor/editor`, controlled through `markdownSource` and `onMarkdownChange`. Pass a `documentId` that changes with the date to force a remount when switching days.
+- Keep Markdown keyboard shortcuts in the editable daily entry's CodeMirror keymap; do not attach them to the read only preview, quick notes, or reflections.
 - The read only preview hides Markdown comments, including comment only lines and their surrounding blank lines. Keep the saved Markdown and edit mode unchanged, and preserve comment markers inside code.
 - Double clicking the read only preview enters editing only. When comments are hidden, map the clicked preview text to its Markdown source offset and keep the caret visible after the transition.
 - Obsidian `%%...%%` comments use the `cm-obsidian-comment` CodeMirror decoration for muted italic styling, and code ranges are excluded.
