@@ -1,7 +1,7 @@
 # 0003. Electron AppImage auto updates
 
 **Date**: 2026-12-20
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

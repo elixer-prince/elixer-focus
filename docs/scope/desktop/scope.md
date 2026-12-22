@@ -13,7 +13,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 |---|---------|-------|--------|
 | 1 | Electron desktop foundation | Foundation | done |
 | 2 | AppImage release publishing | Release | done |
-| 3 | Electron AppImage auto updates | Updates | in-progress |
+| 3 | Electron AppImage auto updates | Updates | done |
 
 ## Foundations
 
@@ -50,7 +50,7 @@ Publish the Linux AppImage on the same GitHub release as the web release, using 
 
 ## Automatic updates
 
-### 3. Electron AppImage auto updates · in-progress
+### 3. Electron AppImage auto updates · done
 
 Enable automatic updates for user writable Linux AppImages while preserving the existing Electron profile and release channels.
 
@@ -63,5 +63,5 @@ Enable automatic updates for user writable Linux AppImages while preserving the 
   - [x] Add the main process updater and channel selection, satisfies **AC-1** and **AC-2**.
   - [x] Publish channel manifests through GitHub Pages after release assets are available, satisfies **AC-2** and **AC-6**.
   - [x] Add the native menu, dialogs, deferred installation, and failure handling, satisfies **AC-3**, **AC-4**, and **AC-5**.
-  - [ ] Verify the first manual upgrade and a later same channel update preserve local data, satisfies **AC-3** and **AC-7**.
-- [ ] Verify it: `/check verify electron AppImage auto updates`
+  - [x] Verify the first manual upgrade and a later same channel update preserve local data, satisfies **AC-3** and **AC-7**.
+- [x] Verify it: `/check verify electron AppImage auto updates`

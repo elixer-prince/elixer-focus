@@ -2,6 +2,10 @@
 
 _Steps derived from spec 0003 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
+## Manual verification report
+
+- The user reported on 2026-12-21 that they manually verified AppImage auto updates and that they work perfectly. This session did not independently launch the AppImage.
+
 ## UI / manual
 
 - [ ] Launch a development build, a packaged non AppImage build, and a packaged AppImage. Only the AppImage should request updates; verify startup and daily checks, and confirm a failed automatic request leaves the app usable and a later check can succeed. → AC-1
