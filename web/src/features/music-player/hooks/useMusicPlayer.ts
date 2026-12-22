@@ -157,6 +157,7 @@ const useMusicPlayer = () => {
       const selectedSong = songs.find((song) => song.id === chosenSongId);
 
       if (!selectedSong) {
+        // eslint-disable-next-line no-console
         console.error(`Song with id ${chosenSongId} not found`);
         return;
       }

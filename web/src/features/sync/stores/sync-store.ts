@@ -92,6 +92,7 @@ export const useSyncStore = create<SyncStore>()(
       applySyncResult: ({ version, serverTime, sentAt, features }) => {
         const offset = Date.parse(serverTime) - sentAt;
         if (Math.abs(offset) > SKEW_WARNING_THRESHOLD_MS) {
+          // eslint-disable-next-line no-console
           console.warn(
             `Clock skew of ${Math.round(offset / 1000)}s detected; adjusting sync timestamps.`,
           );
