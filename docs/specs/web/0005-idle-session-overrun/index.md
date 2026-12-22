@@ -163,4 +163,3 @@ Follow the Skateboard approach by delivering the smallest complete tracking loop
 
 * Design the future sleep schedule as a separate awake time view derived from raw idle intervals. Do not change raw idle or active session records, including sessions that run during scheduled sleep.
 * Design account sync for completed sessions and tracking intervals before sending these local records to the backend; the current completed session model is not yet account scoped.
-* Show a clear capped indication in daily stats and the weekly chart whenever the display budget changes a calculated category. Explain that capped historical category values may not match the original time allocation. Keep saved sessions and intervals unchanged.
