@@ -33,6 +33,13 @@ const mocks = vi.hoisted(() => ({
     createdAt: number;
     updatedAt: number;
   }>,
+  sessions: [] as Array<{
+    id: string;
+    sessionType: "Focus" | "Short Break" | "Long Break";
+    durationInSeconds: number;
+    completedAt: number;
+  }>,
+  focusTime: 0,
   entryContent: "",
   saveEntry: vi.fn(),
 }));
@@ -65,12 +72,12 @@ vi.mock("@/features/journal/stores/journal-store", () => {
 });
 
 vi.mock("@/features/countdown-timer/stores/session-history-store", () => ({
-  getSessionsByDay: vi.fn(() => []),
+  getSessionsByDay: vi.fn(() => mocks.sessions),
   getTotalFocusTime: vi.fn(() => 0),
-  useSessions: vi.fn(() => []),
+  useSessions: vi.fn(() => mocks.sessions),
   useTrackedIntervals: vi.fn(() => mocks.trackedIntervals),
   useDistractionLogs: vi.fn(() => mocks.distractionLogs),
-  useGetTotalFocusTime: vi.fn(() => 0),
+  useGetTotalFocusTime: vi.fn(() => mocks.focusTime),
   getSessionCountsByType: vi.fn(() => ({
     Focus: 0,
     "Short Break": 0,
@@ -79,7 +86,7 @@ vi.mock("@/features/countdown-timer/stores/session-history-store", () => ({
 }));
 
 vi.mock("@/utils/formatting", () => ({
-  formatElapsedTime: vi.fn(() => "0s"),
+  formatElapsedTime: vi.fn((seconds: number) => `${seconds}s`),
 }));
 
 vi.mock("@/components/ui", () => ({
@@ -174,6 +181,8 @@ afterEach(() => {
   vi.useRealTimers();
   mocks.trackedIntervals = [];
   mocks.distractionLogs = [];
+  mocks.sessions = [];
+  mocks.focusTime = 0;
   mocks.entryContent = "";
 });
 
@@ -226,6 +235,73 @@ describe("DailyEntry component", () => {
     expect(
       screen.queryByText("No sessions completed today yet."),
     ).not.toBeInTheDocument();
+  });
+
+  it("includes overruns in focus and break totals and caps idle to the remaining day", () => {
+    const start = new Date(2026, 0, 15).getTime();
+    const focusCompletedAt = start + 2 * 60 * 60 * 1_000;
+    const breakCompletedAt = start + 3 * 60 * 60 * 1_000;
+    const focusSessionId = "focus-session";
+    const breakSessionId = "break-session";
+    mocks.sessions = [
+      {
+        id: focusSessionId,
+        sessionType: "Focus",
+        durationInSeconds: 2 * 60 * 60,
+        completedAt: focusCompletedAt,
+      },
+      {
+        id: breakSessionId,
+        sessionType: "Short Break",
+        durationInSeconds: 60 * 60,
+        completedAt: breakCompletedAt,
+      },
+    ];
+    mocks.focusTime = 2 * 60 * 60;
+    mocks.trackedIntervals = [
+      {
+        id: "idle-1",
+        kind: "idle",
+        startedAt: start,
+        endedAt: start + 24 * 60 * 60 * 1_000,
+        sessionId: null,
+        userId: null,
+        createdAt: start,
+        updatedAt: start + 24 * 60 * 60 * 1_000,
+      },
+      {
+        id: "focus-overrun",
+        kind: "overrun",
+        startedAt: focusCompletedAt,
+        endedAt: focusCompletedAt + 30 * 60 * 1_000,
+        sessionId: focusSessionId,
+        userId: null,
+        createdAt: focusCompletedAt,
+        updatedAt: focusCompletedAt + 30 * 60 * 1_000,
+      },
+      {
+        id: "break-overrun",
+        kind: "overrun",
+        startedAt: breakCompletedAt,
+        endedAt: breakCompletedAt + 10 * 60 * 1_000,
+        sessionId: breakSessionId,
+        userId: null,
+        createdAt: breakCompletedAt,
+        updatedAt: breakCompletedAt + 10 * 60 * 1_000,
+      },
+    ];
+
+    render(<DailyEntryView selectedDate={new Date(2026, 0, 15)} />);
+
+    expect
+      .soft(screen.getByText("Total Focus Time").nextElementSibling)
+      .toHaveTextContent("9000s");
+    const breakLabel = screen.queryByText("Total Break Time");
+    expect.soft(breakLabel).not.toBeNull();
+    expect.soft(breakLabel?.nextElementSibling).toHaveTextContent("4200s");
+    expect
+      .soft(screen.getByText("Idle Time").nextElementSibling)
+      .toHaveTextContent("73200s");
   });
 
   it("shows idle interval reasons and their associated daily summary", () => {

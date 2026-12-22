@@ -5,18 +5,40 @@ import { act, render, screen } from "@testing-library/react";
 import FocusTimeChart from "@/features/journal/components/Chart/Index";
 import { initialCalendarData } from "@/features/calendar/types/calendar";
 import { useCalendarStore } from "@/features/calendar/stores/calendar-store";
+import { addDays, startOfWeek } from "date-fns";
+
+const chartState = vi.hoisted(() => ({
+  sessions: [] as Array<{
+    id: string;
+    sessionType: "Focus" | "Short Break" | "Long Break";
+    durationInSeconds: number;
+    completedAt: number;
+  }>,
+  trackedIntervals: [] as Array<{
+    id: string;
+    kind: "idle" | "overrun";
+    startedAt: number;
+    endedAt: number | null;
+    sessionId: string | null;
+    userId: string | null;
+    createdAt: number;
+    updatedAt: number;
+  }>,
+  focusTimes: Array(7).fill(0) as number[],
+}));
 
 const themeColors = vi.hoisted(() => ({
   primary: "rgb(245, 190, 30)",
   secondary: "rgb(40, 190, 210)",
+  accent: "rgb(180, 90, 210)",
   content: "rgb(245, 245, 245)",
 }));
 
 vi.mock("@/features/countdown-timer/stores/session-history-store", () => ({
   getTotalFocusTime: vi.fn(() => 0),
-  useGetTotalFocusTimeForRanges: vi.fn(() => [0, 0, 0, 0, 0, 0, 0]),
-  useSessions: vi.fn(() => []),
-  useTrackedIntervals: vi.fn(() => []),
+  useGetTotalFocusTimeForRanges: vi.fn(() => chartState.focusTimes),
+  useSessions: vi.fn(() => chartState.sessions),
+  useTrackedIntervals: vi.fn(() => chartState.trackedIntervals),
 }));
 
 vi.mock("@/utils/formatting", () => ({
@@ -39,14 +61,19 @@ vi.mock("react-chartjs-2", () => ({
   }: {
     data: {
       labels: string[];
-      datasets: { label: string; backgroundColor: string }[];
+      datasets: { label: string; backgroundColor: string; data: number[] }[];
     };
   }) => (
     <div data-testid="chart-canvas">
       <span data-testid="chart-labels">{data.labels.join(",")}</span>
       {data.datasets.map((dataset) => (
         <span key={dataset.label}>
-          {dataset.label}: {dataset.backgroundColor}
+          <span>
+            {dataset.label}: {dataset.backgroundColor}
+          </span>
+          <span data-testid={`chart-values-${dataset.label}`}>
+            {dataset.data.join(",")}
+          </span>
         </span>
       ))}
     </div>
@@ -54,6 +81,9 @@ vi.mock("react-chartjs-2", () => ({
 }));
 
 beforeEach(() => {
+  chartState.sessions = [];
+  chartState.trackedIntervals = [];
+  chartState.focusTimes = Array(7).fill(0);
   useCalendarStore.setState({ ...initialCalendarData });
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     () =>
@@ -64,6 +94,8 @@ beforeEach(() => {
               return themeColors.primary;
             case "--color-secondary":
               return themeColors.secondary;
+            case "--color-accent":
+              return themeColors.accent;
             case "--color-base-content":
               return themeColors.content;
             default:
@@ -77,6 +109,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
+  vi.useRealTimers();
 });
 
 describe("FocusTimeChart component", () => {
@@ -96,6 +129,80 @@ describe("FocusTimeChart component", () => {
     expect(
       screen.getByText(`Idle Time: ${themeColors.secondary}`),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(`Break Time: ${themeColors.accent}`),
+    ).toBeInTheDocument();
+  });
+
+  it("includes overruns in focus and break totals and caps idle to the remaining day", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 20, 12));
+
+    const start = startOfWeek(new Date(), { weekStartsOn: 0 }).getTime();
+    const end = addDays(new Date(start), 1).getTime();
+    const focusCompletedAt = start + 2 * 60 * 60 * 1_000;
+    const breakCompletedAt = start + 3 * 60 * 60 * 1_000;
+    const focusSessionId = "focus-session";
+    const breakSessionId = "break-session";
+    chartState.focusTimes[0] = 2 * 60 * 60;
+    chartState.sessions = [
+      {
+        id: focusSessionId,
+        sessionType: "Focus",
+        durationInSeconds: 2 * 60 * 60,
+        completedAt: focusCompletedAt,
+      },
+      {
+        id: breakSessionId,
+        sessionType: "Short Break",
+        durationInSeconds: 60 * 60,
+        completedAt: breakCompletedAt,
+      },
+    ];
+    chartState.trackedIntervals = [
+      {
+        id: "idle-1",
+        kind: "idle",
+        startedAt: start,
+        endedAt: end,
+        sessionId: null,
+        userId: null,
+        createdAt: start,
+        updatedAt: end,
+      },
+      {
+        id: "focus-overrun",
+        kind: "overrun",
+        startedAt: focusCompletedAt,
+        endedAt: focusCompletedAt + 30 * 60 * 1_000,
+        sessionId: focusSessionId,
+        userId: null,
+        createdAt: focusCompletedAt,
+        updatedAt: focusCompletedAt + 30 * 60 * 1_000,
+      },
+      {
+        id: "break-overrun",
+        kind: "overrun",
+        startedAt: breakCompletedAt,
+        endedAt: breakCompletedAt + 10 * 60 * 1_000,
+        sessionId: breakSessionId,
+        userId: null,
+        createdAt: breakCompletedAt,
+        updatedAt: breakCompletedAt + 10 * 60 * 1_000,
+      },
+    ];
+
+    render(<FocusTimeChart />);
+
+    expect(
+      screen.getByTestId("chart-values-Focus Time").textContent?.split(",")[0],
+    ).toBe("9000");
+    expect(
+      screen.getByTestId("chart-values-Break Time").textContent?.split(",")[0],
+    ).toBe("4200");
+    expect(
+      screen.getByTestId("chart-values-Idle Time").textContent?.split(",")[0],
+    ).toBe(String((end - start) / 1_000 - 9000 - 4200));
   });
 
   it("uses the shared week start preference", () => {

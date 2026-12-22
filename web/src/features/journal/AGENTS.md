@@ -2,7 +2,7 @@
 
 ## Overview
 
-Daily writing space: a Markdown entry per day, session stats, a focus time chart, calendar navigation, quick notes, a streak counter, and the session reflection modal that opens when a focus session completes.
+Daily writing space: a Markdown entry per day, session stats and time totals, a weekly Focus, Break, and Idle chart, calendar navigation, quick notes, a streak counter, and the session reflection modal that opens when a focus session completes.
 
 ## Key files
 
@@ -13,7 +13,8 @@ Daily writing space: a Markdown entry per day, session stats, a focus time chart
 | `components/DailyEntry/Index.tsx`         | Daily entry view, stats, and the Markdown editor     |
 | `components/DailyEntry/IdleIntervals.tsx` | Daily idle interval history and linked reasons       |
 | `components/Calendar/Index.tsx`           | Month calendar with day marking and navigation       |
-| `components/Chart/Index.tsx`              | Focus time bar chart                                 |
+| `components/Chart/Index.tsx`              | Weekly Focus, Break, and Idle chart                  |
+| `utils/journal-time-totals.ts`            | Daily Focus, Break, and capped Idle totals           |
 | `components/Notes/Index.tsx`              | Quick note creation and editing                      |
 | `components/SessionReflection/`           | Reflection modal shown after a session               |
 | `components/Streak/Index.tsx`             | Focus streak counter                                 |
@@ -29,6 +30,7 @@ Daily writing space: a Markdown entry per day, session stats, a focus time chart
 - Double clicking the read only preview enters editing only. When comments are hidden, map the clicked preview text to its Markdown source offset and keep the caret visible after the transition.
 - Obsidian `%%...%%` comments use the `cm-obsidian-comment` CodeMirror decoration for muted italic styling, and code ranges are excluded.
 - The streak comes from `calculateFocusSessionStreak` over session history, anchored on today or yesterday.
+- Daily stats and the weekly chart use `getJournalTimeTotalsForRange()` to include Focus and break overruns, then cap Idle to the remaining local day duration.
 - Idle interval history reads tracked intervals and local distraction logs from the countdown session history store. Reason durations may overlap and are not a split of idle time.
 
 ## Gotchas

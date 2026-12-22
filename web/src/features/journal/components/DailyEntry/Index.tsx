@@ -6,6 +6,7 @@ import {
 } from "@/features/countdown-timer/stores/session-history-store";
 import useTrackedTimeTotalsForRanges from "@/features/countdown-timer/hooks/useTrackedTimeTotals";
 import IdleIntervals from "@/features/journal/components/DailyEntry/IdleIntervals";
+import { getJournalTimeTotalsForRange } from "@/features/journal/utils/journal-time-totals";
 import { formatElapsedTime } from "@/utils/formatting";
 import { Badge, Button } from "@/components/ui";
 import { EditorSelection } from "@codemirror/state";
@@ -329,6 +330,13 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
     [dayStart, dayEnd],
   );
   const [trackedTotals] = useTrackedTimeTotalsForRanges(trackedRanges);
+  const journalTimeTotals = getJournalTimeTotalsForRange(
+    sessions,
+    focusTime,
+    trackedTotals,
+    dayStart,
+    dayEnd + 1,
+  );
   const hasTrackedStats =
     trackedTotals.idleSeconds > 0 ||
     Object.values(trackedTotals.overrunBySessionType).some(
@@ -515,7 +523,15 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
                       Total Focus Time
                     </span>
                     <p className="text-primary text-2xl font-bold break-words">
-                      {formatElapsedTime(focusTime)}
+                      {formatElapsedTime(journalTimeTotals.focusSeconds)}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-base-content/60 text-sm">
+                      Total Break Time
+                    </span>
+                    <p className="text-secondary text-2xl font-bold break-words">
+                      {formatElapsedTime(journalTimeTotals.breakSeconds)}
                     </p>
                   </div>
                   <div>
@@ -523,7 +539,7 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
                       Idle Time
                     </span>
                     <p className="text-base-content text-2xl font-bold break-words">
-                      {formatElapsedTime(trackedTotals.idleSeconds)}
+                      {formatElapsedTime(journalTimeTotals.idleSeconds)}
                     </p>
                   </div>
                 </div>
