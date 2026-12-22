@@ -8,12 +8,16 @@ import {
   useSessionHistoryStore,
   type IdleReminderProgress,
 } from "@/features/countdown-timer/stores/session-history-store";
+import type {
+  DistractionLogChanges,
+  DistractionReasonInput,
+} from "@/features/countdown-timer/types/distraction-log";
 import {
   isValidIdleReminderDelay,
   useSessionStore,
 } from "@/features/countdown-timer/stores/session-store";
 import { useSleepScheduleStore } from "@/features/sleep-schedule/stores/sleep-schedule-store";
-import { getVisibleAwakeMilliseconds } from "@/features/countdown-timer/utils/idle-reminder";
+import { getAwakeMilliseconds } from "@/features/countdown-timer/utils/idle-reminder";
 import type { ActiveTimerSnapshot } from "@/features/countdown-timer/types/active-timer";
 import type { CountdownSession } from "@/features/countdown-timer/types/session";
 import { getTrackedIntervalElapsedSeconds } from "@/features/countdown-timer/utils/tracked-intervals";
@@ -51,7 +55,26 @@ export type TimerCoordinatorCommand =
       tabId: string;
       fromAt: number;
       toAt: number;
+      isHidden: boolean;
     }
+  | {
+      type: "attempt-idle-reminder-notification";
+      intervalId: string;
+      tabId: string;
+    }
+  | {
+      type: "save-distraction-logs";
+      intervalId: string;
+      reasons: DistractionReasonInput[];
+    }
+  | {
+      type: "edit-distraction-log";
+      logId: string;
+      changes: DistractionLogChanges;
+    }
+  | { type: "remove-distraction-log"; logId: string }
+  | { type: "dismiss-idle-reminder"; intervalId: string }
+  | { type: "start-focus-from-idle"; transitionId?: string }
   | { type: "set-timer-mode"; mode: TimerMode }
   | { type: "stopwatch-start" }
   | { type: "stopwatch-pause" }
@@ -103,6 +126,7 @@ type TimerCoordinatorMessage =
 export type IdleReminderEvent = {
   intervalId: string;
   targetTabId: string;
+  attemptNotification: boolean;
 };
 
 type QueuedCommand = {
@@ -143,6 +167,14 @@ let activeCoordinator: {
 const listeners = new Set<() => void>();
 const idleReminderListeners = new Set<(event: IdleReminderEvent) => void>();
 const pendingRestores = new Map<string, PendingRestore>();
+const pendingCommandResults = new Map<
+  string,
+  {
+    resolve: () => void;
+    reject: (error: Error) => void;
+    timeout: ReturnType<typeof setTimeout>;
+  }
+>();
 const RESTORE_TIMEOUT_MS = 15_000;
 
 const updateStatus = (status: TimerCoordinatorStatus) => {
@@ -164,6 +196,15 @@ const completePendingRestore = (requestId: string) => {
   clearTimeout(pending.timeout);
   pendingRestores.delete(requestId);
   pending.resolve();
+};
+
+const settlePendingCommandResult = (requestId: string, error?: Error) => {
+  const pending = pendingCommandResults.get(requestId);
+  if (!pending) return;
+  clearTimeout(pending.timeout);
+  pendingCommandResults.delete(requestId);
+  if (error) pending.reject(error);
+  else pending.resolve();
 };
 
 const markRestoreStateApplied = (transitionId: string | undefined) => {
@@ -613,25 +654,30 @@ const applyIdleReminderReport = (
   if (!interval) return;
 
   const existingProgress = history.idleReminderProgress[interval.id];
-  if (existingProgress?.reminded) return;
+  if (existingProgress?.acknowledged) return;
 
   const intervalProgress = Number.isFinite(existingProgress?.accountedThrough)
     ? existingProgress.accountedThrough
     : interval.startedAt;
   const fromAt = Math.max(command.fromAt, interval.startedAt, intervalProgress);
   const toAt = Math.min(command.toAt, Date.now());
-  if (toAt <= fromAt) return;
+  if (toAt <= fromAt) {
+    if (command.isHidden) {
+      applyIdleReminderNotificationAttempt(interval.id, command.tabId);
+    }
+    return;
+  }
 
   const timer = useCountdownTimerStore.getState();
   const eligible =
-    !history.lastCompletedSession &&
     !(timer.timerRunning && !timer.timerPaused) &&
     timer.stopwatchState.status !== "running";
   const awakeMilliseconds = eligible
-    ? getVisibleAwakeMilliseconds(
+    ? getAwakeMilliseconds(
         fromAt,
         toAt,
         useSleepScheduleStore.getState().settings,
+        interval.startedAt,
       )
     : 0;
   const accumulatedAwakeMilliseconds =
@@ -640,22 +686,66 @@ const applyIdleReminderReport = (
       : 0) + awakeMilliseconds;
   const session = useSessionStore.getState();
   const reminded =
-    eligible &&
-    isValidIdleReminderDelay(session.idleReminderDelay) &&
-    accumulatedAwakeMilliseconds >= session.idleReminderDelay * 60_000;
+    existingProgress?.reminded === true ||
+    (eligible &&
+      isValidIdleReminderDelay(session.idleReminderDelay) &&
+      accumulatedAwakeMilliseconds >= session.idleReminderDelay * 60_000);
+  const attemptNotification =
+    reminded &&
+    command.isHidden &&
+    existingProgress?.notificationAttempted !== true;
   const progress: IdleReminderProgress = {
     accumulatedAwakeMilliseconds,
     accountedThrough: toAt,
     reminded,
+    acknowledged: existingProgress?.acknowledged ?? false,
+    notificationAttempted:
+      existingProgress?.notificationAttempted === true || attemptNotification,
   };
 
   history.setIdleReminderProgress(interval.id, progress);
-  if (reminded) {
+  if ((reminded && !existingProgress?.reminded) || attemptNotification) {
+    broadcastTimerState();
     publishIdleReminder({
       intervalId: interval.id,
       targetTabId: command.tabId,
+      attemptNotification,
     });
   }
+};
+
+const applyIdleReminderNotificationAttempt = (
+  intervalId: string,
+  tabId: string,
+) => {
+  const history = useSessionHistoryStore.getState();
+  const interval = history.trackedIntervals.find(
+    (trackedInterval) =>
+      trackedInterval.id === intervalId &&
+      trackedInterval.kind === "idle" &&
+      trackedInterval.endedAt === null,
+  );
+  if (!interval) return;
+
+  const progress = history.idleReminderProgress[intervalId];
+  if (
+    !progress?.reminded ||
+    progress.acknowledged ||
+    progress.notificationAttempted
+  ) {
+    return;
+  }
+
+  history.setIdleReminderProgress(intervalId, {
+    ...progress,
+    notificationAttempted: true,
+  });
+  broadcastTimerState();
+  publishIdleReminder({
+    intervalId,
+    targetTabId: tabId,
+    attemptNotification: true,
+  });
 };
 
 const applyCommand = (command: TimerCoordinatorCommand) => {
@@ -670,6 +760,10 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
     applyIdleReminderReport(command);
     return;
   }
+  if (command.type === "attempt-idle-reminder-notification") {
+    applyIdleReminderNotificationAttempt(command.intervalId, command.tabId);
+    return;
+  }
 
   const transitionId =
     "transitionId" in command && command.transitionId
@@ -679,6 +773,61 @@ const applyCommand = (command: TimerCoordinatorCommand) => {
             `session:${command.sessionId}:reflection-resolved`,
           )
         : crypto.randomUUID();
+
+  if (command.type === "save-distraction-logs") {
+    useSessionHistoryStore
+      .getState()
+      .saveDistractionLogs(command.intervalId, command.reasons);
+    return;
+  }
+
+  if (command.type === "edit-distraction-log") {
+    useSessionHistoryStore
+      .getState()
+      .editDistractionLog(command.logId, command.changes);
+    return;
+  }
+
+  if (command.type === "remove-distraction-log") {
+    useSessionHistoryStore.getState().removeDistractionLog(command.logId);
+    return;
+  }
+
+  if (command.type === "dismiss-idle-reminder") {
+    useSessionHistoryStore.getState().dismissIdleReminder(command.intervalId);
+    return;
+  }
+
+  if (command.type === "start-focus-from-idle") {
+    const history = useSessionHistoryStore.getState();
+    const session = useSessionStore.getState();
+    const timer = useCountdownTimerStore.getState();
+    if (history.lastCompletedSession) {
+      throw new Error("Finish the session reflection before starting Focus.");
+    }
+
+    if (session.timerMode === "stopwatch") {
+      session.setCurrentSessionType("Focus");
+      timer.setStopwatchState({
+        ...createIdleStopwatchState(),
+        status: "running",
+        segmentStartedAt: new Date(now).toISOString(),
+      });
+      history.closeIdleInterval(now);
+      updateLocalActiveTimerSnapshot(now, transitionId);
+      return;
+    }
+
+    if (
+      session.currentSessionType !== "Focus" ||
+      timer.remainingTimeInSeconds <= 0
+    ) {
+      session.setCurrentSessionType("Focus");
+      resetTimerForSession("Focus", now, false, transitionId);
+    }
+    applyCommand({ type: "start", transitionId });
+    return;
+  }
 
   if (command.type === "set-overrun-attribution") {
     useSessionStore.getState().setAttributeSessionOverrun(command.enabled);
@@ -958,7 +1107,8 @@ const enqueueCommand = (
   const coordinator = activeCoordinator;
   if (!coordinator) return Promise.resolve();
   const shouldBroadcastTimerState =
-    command.type !== "report-idle-reminder-time";
+    command.type !== "report-idle-reminder-time" &&
+    command.type !== "attempt-idle-reminder-notification";
   const operation = coordinator.commandQueue
     .then(() => applyCommand(command))
     .then(() => {
@@ -1323,6 +1473,13 @@ export const startTimerCoordinator = () => {
     }
 
     if (message.type === "command-result") {
+      if (pendingCommandResults.has(message.requestId)) {
+        settlePendingCommandResult(
+          message.requestId,
+          message.error ? new Error(message.error) : undefined,
+        );
+        return;
+      }
       const pending = pendingRestores.get(message.requestId);
       if (!pending) return;
       if (message.error) {
@@ -1397,6 +1554,12 @@ const stopTimerCoordinator = (
       new Error("Timer coordinator stopped before restore completed."),
     );
   });
+  pendingCommandResults.forEach((_pending, requestId) => {
+    settlePendingCommandResult(
+      requestId,
+      new Error("Timer coordinator stopped before the command completed."),
+    );
+  });
   if (activeCoordinator === coordinator) activeCoordinator = null;
   updateStatus({ ready: false, supported: true, isCoordinator: false });
 };
@@ -1416,6 +1579,41 @@ export const dispatchTimerCommand = (command: TimerCoordinatorCommand) => {
   }
 
   applyCommand(command);
+};
+
+export const dispatchTimerCommandWithResult = async (
+  command: TimerCoordinatorCommand,
+): Promise<void> => {
+  const coordinator = activeCoordinator;
+  if (!coordinator?.channel || !coordinatorStatus.supported) {
+    applyCommand(command);
+    return;
+  }
+
+  if (!coordinatorStatus.ready) await waitForCoordinatorReady(coordinator);
+  if (activeCoordinator !== coordinator || coordinator.disposed) {
+    throw new Error("Timer coordinator stopped before the command completed.");
+  }
+  if (coordinator.isOwner) {
+    await enqueueCommand(command);
+    return;
+  }
+
+  const requestId = crypto.randomUUID();
+  await new Promise<void>((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      settlePendingCommandResult(
+        requestId,
+        new Error("Timed out waiting for the timer command."),
+      );
+    }, RESTORE_TIMEOUT_MS);
+    pendingCommandResults.set(requestId, { resolve, reject, timeout });
+    coordinator.channel!.postMessage({
+      type: "command",
+      command,
+      requestId,
+    } satisfies TimerCoordinatorMessage);
+  });
 };
 
 export const restoreActiveTimerSnapshot = async (

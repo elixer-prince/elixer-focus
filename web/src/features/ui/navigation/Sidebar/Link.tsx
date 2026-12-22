@@ -3,14 +3,21 @@ import { NavLink } from "react-router";
 
 interface LinkProps {
   to: string;
+  className?: string;
 }
 
-const SidebarLink = ({ to, children }: PropsWithChildren<LinkProps>) => {
+const SidebarLink = ({
+  to,
+  children,
+  className,
+}: PropsWithChildren<LinkProps>) => {
   return (
     <NavLink
       className={({ isActive }) => {
-        const classes =
-          "flex items-center gap-1 rounded-md p-2 transition-colors duration-500";
+        const layoutClasses =
+          className ??
+          "gap-(--sidebar-link-icon-gap) px-(--sidebar-link-padding-inline) py-(--sidebar-link-padding-block)";
+        const classes = `flex items-center rounded-md transition-colors duration-500 ${layoutClasses}`;
 
         return `${classes} ${
           isActive

@@ -190,7 +190,7 @@ describe("full sync cycle", () => {
     expect(mockAxiosPost).toHaveBeenCalled();
   });
 
-  it("preserves and sends a newer theme selection made during initial reconciliation", async () => {
+  it("AC-40: preserves and sends a newer theme selection made during initial reconciliation", async () => {
     const serverTime = new Date(Date.now() + 1_000).toISOString();
     const accountUpdatedAt = new Date(Date.now() + 500).toISOString();
     useSyncStore.setState({ lastSyncVersion: 5 });

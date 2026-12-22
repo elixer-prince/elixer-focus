@@ -6,21 +6,23 @@ App navigation: the top navbar, the mobile drawer, and the default and settings 
 
 ## Key files
 
-| File                                                                                             | Owns                                            |
-| ------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `Navbar/components/Index.tsx`                                                                    | Top bar: logo, auth action, time, settings link |
-| `Navbar/components/MobileLinkContainer.tsx`, `HamburgerMenu.tsx`, `MobileNavigationBackdrop.tsx` | Mobile drawer and its backdrop                  |
-| `Navbar/stores/navbar-store.ts`                                                                  | Drawer open state                               |
-| `Sidebar/Default/constants/links.tsx`                                                            | `defaultLinks`, the main page links             |
-| `Sidebar/Settings/constants/links.tsx`                                                           | `settingsLinks`, the settings page links        |
-| `Sidebar/Settings/components/SettingsMobileNavigation.tsx`                                       | Settings mobile drawer                          |
-| `Sidebar/Link.tsx`, `NavLogo.tsx`                                                                | Shared link and logo                            |
+| File                                                                                             | Owns                                                |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `Navbar/components/Index.tsx`                                                                    | Top bar: logo, auth action, time, settings link     |
+| `Navbar/components/MobileLinkContainer.tsx`, `HamburgerMenu.tsx`, `MobileNavigationBackdrop.tsx` | Mobile drawer and its backdrop                      |
+| `Navbar/stores/navbar-store.ts`                                                                  | Drawer open state                                   |
+| `Sidebar/Default/constants/links.tsx`                                                            | `defaultLinks`, the main page links                 |
+| `Sidebar/Settings/constants/links.tsx`                                                           | `settingsLinks`, the settings page links            |
+| `Sidebar/Settings/components/SettingsMobileNavigation.tsx`                                       | Settings mobile drawer                              |
+| `web/src/app/layout/SidebarLayoutContext.ts`, `web/src/app/layout/SidebarLayoutProvider.tsx`     | Shared desktop sidebar and player hover/focus state |
+| `Sidebar/Link.tsx`, `NavLogo.tsx`                                                                | Shared link and logo                                |
 
 ## Conventions
 
 - Page links come from the shared ordered definitions `defaultLinks` and `settingsLinks`. Add a page link there so the desktop sidebar and the mobile drawer stay in sync.
-- Personal pages use the canonical `/my/` paths (`/my/journal`, `/my/brain-dump`, `/my/calendar`, `/my/tasks`, `/my/profile`).
+- Personal pages use the canonical `/my/` paths (`/my/journal`, `/my/brain-dump`, `/my/calendar`, `/my/profile`). Tasks are managed in the shared drawer, opened with the Home Tasks button; legacy `/my/tasks` and `/tasks` paths open that drawer and are not navigation links.
 - The navbar shows `AuthAccountAction` when a user is signed in and `LoginLink` otherwise.
+- The desktop sidebar is a fixed 72px rail that opens its 280px navigation panel over page content on hover or keyboard focus, without shifting the navbar or main layout. Read its transient state from `useSidebarLayout()`. `SidebarLayoutProvider` is mounted once by `AppShell`; do not add a separate sidebar state to the navigation store.
 
 ## Gotchas
 

@@ -33,10 +33,10 @@ describe("Volume Toggle Button", () => {
   it("should render a volume toggle icon", () => {
     render(<ToggleButton />);
 
-    const volumeToggleIcon = screen.getByRole("img", {
+    const volumeToggle = screen.getByRole("button", {
       name: /toggle volume controls/i,
     });
-    expect(volumeToggleIcon).toBeInTheDocument();
+    expect(volumeToggle.querySelector("svg")).toBeInTheDocument();
   });
 
   it("should should show the volume slider when clicked if hidden", async () => {

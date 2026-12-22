@@ -10,6 +10,31 @@ export type TrackedTimeTotals = {
   overrunBySessionType: Record<CountdownSession, number>;
 };
 
+export type TimeSpan = {
+  start: number;
+  end: number;
+};
+
+export const getUnionDurationMilliseconds = (spans: TimeSpan[]) => {
+  const sortedSpans = spans
+    .filter((span) => span.end > span.start)
+    .sort((left, right) => left.start - right.start || left.end - right.end);
+
+  let total = 0;
+  let current: TimeSpan | null = null;
+  for (const span of sortedSpans) {
+    if (!current || span.start > current.end) {
+      if (current) total += current.end - current.start;
+      current = { ...span };
+    } else {
+      current.end = Math.max(current.end, span.end);
+    }
+  }
+  if (current) total += current.end - current.start;
+
+  return total;
+};
+
 export const closeOpenTrackedIntervals = (
   intervals: TrackedInterval[],
   endedAt: number,
@@ -73,33 +98,47 @@ export const getTrackedTimeTotalsForRange = (
   to: number,
   now = Date.now(),
 ): TrackedTimeTotals => {
-  const overrunBySessionType: Record<CountdownSession, number> = {
-    Focus: 0,
-    "Short Break": 0,
-    "Long Break": 0,
+  const idleSpans: TimeSpan[] = [];
+  const overrunSpans: Record<CountdownSession, TimeSpan[]> = {
+    Focus: [],
+    "Short Break": [],
+    "Long Break": [],
   };
   const sessionTypes = new Map(
     sessions.map((session) => [session.id, session.sessionType]),
   );
-  let idleSeconds = 0;
 
   for (const interval of intervals) {
     const overlapStart = Math.max(interval.startedAt, from);
     const overlapEnd = Math.min(interval.endedAt ?? now, to);
-    const seconds = Math.max(0, Math.floor((overlapEnd - overlapStart) / 1000));
+    if (overlapEnd <= overlapStart) continue;
 
+    const span = { start: overlapStart, end: overlapEnd };
     if (interval.kind === "idle") {
-      idleSeconds += seconds;
+      idleSpans.push(span);
       continue;
     }
 
     const sessionType = interval.sessionId
       ? sessionTypes.get(interval.sessionId)
       : undefined;
-    if (sessionType) overrunBySessionType[sessionType] += seconds;
+    if (sessionType) overrunSpans[sessionType].push(span);
   }
 
-  return { idleSeconds, overrunBySessionType };
+  const overrunBySessionType = {
+    Focus: Math.floor(getUnionDurationMilliseconds(overrunSpans.Focus) / 1000),
+    "Short Break": Math.floor(
+      getUnionDurationMilliseconds(overrunSpans["Short Break"]) / 1000,
+    ),
+    "Long Break": Math.floor(
+      getUnionDurationMilliseconds(overrunSpans["Long Break"]) / 1000,
+    ),
+  };
+
+  return {
+    idleSeconds: Math.floor(getUnionDurationMilliseconds(idleSpans) / 1000),
+    overrunBySessionType,
+  };
 };
 
 export const getTrackedIntervalElapsedSeconds = (

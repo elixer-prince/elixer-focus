@@ -40,6 +40,18 @@ describe("TimerModal", () => {
     expect(dialog).toBeInTheDocument();
   });
 
+  it("should expose the session ended heading as the dialog accessible name", () => {
+    render(<TimerModal />);
+    const dialog = document.querySelector("dialog")!;
+
+    dialog.showModal();
+    fireEvent(dialog, new Event("toggle"));
+
+    expect(
+      screen.getByRole("dialog", { name: "Your Focus Session has ended!" }),
+    ).toBeInTheDocument();
+  });
+
   it("should display the previous session type in the header", () => {
     mocks.previousSessionType = "Short Break";
 

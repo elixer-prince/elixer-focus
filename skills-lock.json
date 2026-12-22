@@ -49,6 +49,13 @@
       "source": "jsmastery-pro/skills",
       "sourceType": "github"
     },
+    "desktop-updates-electron-updater": {
+      "commit": "845a1f2833eedc494bb82e3172710c06cab547a1",
+      "computedHash": "f11f9a44fd93248f5b0ae089d256cc846dff1a5d080a313fa23b645328f0bc08",
+      "skillPath": "src/skills/desktop-updates-electron-updater/SKILL.md",
+      "source": "agents-inc/skills",
+      "sourceType": "github"
+    },
     "develop": {
       "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
       "computedHash": "3bf42d7f47d79a6a4c1fd9faab0a16d37e0b4e616d00de4f611db61063d40cd6",
@@ -61,6 +68,20 @@
       "computedHash": "2d4ab42a4ffe7cc64c340fefdbcaa2ce2a84110d9885c0c99b70a696024710d0",
       "skillPath": "skills/document/SKILL.md",
       "source": "jsmastery-pro/skills",
+      "sourceType": "github"
+    },
+    "electron-builder": {
+      "commit": "06478bc1c7648ac01623c728705047a73f412d0e",
+      "computedHash": "e200d621f65b0f163e2735f3d67170e3cc96d1155628ed1ea65c3a51a04c42ac",
+      "skillPath": "skills/curated/electron-builder/SKILL.md",
+      "source": "pedronauck/skills",
+      "sourceType": "github"
+    },
+    "electron-development": {
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "computedHash": "02ba6a92bea1d26edccad270cec7cfb6a626026e5ded69b9816548650561b89c",
+      "skillPath": "electron-development/SKILL.md",
+      "source": "Mindrally/skills",
       "sourceType": "github"
     },
     "email-best-practices": {
@@ -257,6 +278,13 @@
       "computedHash": "68a04a40ee29f711588a682f8e1e3ce578141a65ebfdab8a5a5c17e24b03bcfd",
       "skillPath": "skills/react-native-skills/SKILL.md",
       "source": "boostbrothers/agent-skills-fe",
+      "sourceType": "github"
+    },
+    "vitest": {
+      "commit": "33347c73b1227a4e15ee653fc4d617ac2e820b86",
+      "computedHash": "bd95e41d66d76da9008893c9bc48c30f0a68f352cd2b00017767f5e4c129501d",
+      "skillPath": "skills/vitest/SKILL.md",
+      "source": "antfu/skills",
       "sourceType": "github"
     },
     "web-design-guidelines": {

@@ -5,6 +5,8 @@ import { MemoryRouter } from "react-router";
 
 import Journal from "@/app/routes/my/Journal";
 
+const journalHydration = vi.hoisted(() => ({ hasHydrated: true }));
+
 vi.mock("@/features/journal/stores/journal-store", () => {
   const entries: Array<{
     id: string;
@@ -42,6 +44,7 @@ vi.mock("@/features/journal/stores/journal-store", () => {
     useUpdateNote: () => updateNote,
     useDeleteNote: () => deleteNote,
     useGetStreak: () => getStreak,
+    useJournalHasHydrated: () => journalHydration.hasHydrated,
     useJournalStore: {
       getState: () => ({
         entries,
@@ -177,9 +180,23 @@ vi.mock("react-chartjs-2", () => ({
 
 afterEach(() => {
   vi.clearAllMocks();
+  journalHydration.hasHydrated = true;
 });
 
 describe("Journal page", () => {
+  it("waits for journal hydration before rendering journal content", () => {
+    journalHydration.hasHydrated = false;
+
+    render(
+      <MemoryRouter>
+        <Journal />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading journal...");
+    expect(screen.queryByTestId("daily-entry")).not.toBeInTheDocument();
+  });
+
   it("renders the page title", () => {
     render(
       <MemoryRouter>

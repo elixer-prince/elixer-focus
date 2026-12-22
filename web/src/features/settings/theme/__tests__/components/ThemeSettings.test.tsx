@@ -3,6 +3,10 @@ import userEvent from "@testing-library/user-event";
 import ThemeSettings from "@/features/settings/theme/components/Index";
 import { vi } from "vitest";
 
+vi.mock("@/features/backgrounds/components/CustomBackgroundsSection", () => ({
+  default: () => <div>Custom backgrounds section</div>,
+}));
+
 vi.mock("@/stores/theme", () => ({
   useCurrentTheme: () => "dark",
   useSetCurrentTheme: () => vi.fn(),
@@ -63,5 +67,11 @@ describe("ThemeSettings", () => {
     expect(screen.getByText("Light")).toBeInTheDocument();
     expect(screen.getByText("Cupcake")).toBeInTheDocument();
     expect(screen.getByText("Dracula")).toBeInTheDocument();
+  });
+
+  it("should render the custom backgrounds section", () => {
+    render(<ThemeSettings />);
+
+    expect(screen.getByText("Custom backgrounds section")).toBeInTheDocument();
   });
 });

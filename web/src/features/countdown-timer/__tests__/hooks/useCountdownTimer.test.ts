@@ -42,10 +42,6 @@ vi.mock("@/features/countdown-timer/stores/countdown-store", () => ({
   useTimerPaused: () => mocks.timerPaused,
 }));
 
-vi.mock("@/features/countdown-timer/hooks/usePreventTabThrottling", () => ({
-  default: vi.fn(),
-}));
-
 vi.mock("@/utils/interval", () => ({
   clearIntervalIfItExists: mocks.clearIntervalIfItExists,
 }));

@@ -1,7 +1,11 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
-import { createPersistOptions, persist } from "@/stores/persist-config";
+import {
+  createPersistOptions,
+  persist,
+  simpleMigrate,
+} from "@/stores/persist-config";
 
 export type SyncFeatureStatus = "pending" | "synced" | "error";
 
@@ -88,6 +92,7 @@ export const useSyncStore = create<SyncStore>()(
       applySyncResult: ({ version, serverTime, sentAt, features }) => {
         const offset = Date.parse(serverTime) - sentAt;
         if (Math.abs(offset) > SKEW_WARNING_THRESHOLD_MS) {
+          // eslint-disable-next-line no-console
           console.warn(
             `Clock skew of ${Math.round(offset / 1000)}s detected; adjusting sync timestamps.`,
           );
@@ -128,6 +133,7 @@ export const useSyncStore = create<SyncStore>()(
     createPersistOptions<SyncStore>({
       name: "sync-storage",
       version: 1,
+      migrate: simpleMigrate<SyncStore>,
       partialize: (state) => ({
         outbox: state.outbox,
         lastSyncVersion: state.lastSyncVersion,

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\AccountDeletionRetentionService;
 use App\Services\DatabaseBackup\BackupFailure;
 use App\Services\DatabaseBackup\BackupObjectStore;
 use App\Services\DatabaseBackup\DatabaseBackupService;
@@ -94,12 +95,18 @@ class DatabaseBackupServiceTest extends TestCase
         $objects->shouldReceive('prune')->once()->andReturnUsing(function () use (&$events): void {
             $events[] = 'prune';
         });
+        $deletionRetention = Mockery::mock(AccountDeletionRetentionService::class);
+        $deletionRetention->shouldReceive('prune')->once()->andReturnUsing(function () use (&$events): int {
+            $events[] = 'deletion-prune';
 
-        $result = (new DatabaseBackupService(new SecretStreamArchive, $objects))
+            return 1;
+        });
+
+        $result = (new DatabaseBackupService(new SecretStreamArchive, $objects, $deletionRetention))
             ->createBackup($backupId, hrtime(true) + 90_000_000_000);
 
         $this->assertSame($backupId, $result->backupId);
-        $this->assertSame(['upload', 'verify', 'manifest', 'prune'], $events);
+        $this->assertSame(['upload', 'verify', 'manifest', 'prune', 'deletion-prune'], $events);
         $this->assertSame($artifactKey, $verifiedKey);
         $this->assertSame($uploadedSize, $verifiedSize);
         $this->assertSame($uploadedDigest, $verifiedDigest);
@@ -126,7 +133,7 @@ class DatabaseBackupServiceTest extends TestCase
         $objects->shouldNotReceive('prune');
 
         $this->assertBackupFailure(
-            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects))
+            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects, $this->mockDeletionRetention()))
                 ->createBackup('c2a00000-0000-4000-8000-000000000002', hrtime(true) + 90_000_000_000),
             'archive_validation',
         );
@@ -147,7 +154,7 @@ class DatabaseBackupServiceTest extends TestCase
         $objects->shouldNotReceive('prune');
 
         $this->assertBackupFailure(
-            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects))
+            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects, $this->mockDeletionRetention()))
                 ->createBackup($backupId, hrtime(true) + 90_000_000_000),
             'checksum',
         );
@@ -165,7 +172,7 @@ class DatabaseBackupServiceTest extends TestCase
         $objects->shouldNotReceive('publishManifest');
 
         $this->assertBackupFailure(
-            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects))
+            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects, $this->mockDeletionRetention()))
                 ->createBackup('c2a00000-0000-4000-8000-000000000004', hrtime(true) + 90_000_000_000),
             'database_changed',
         );
@@ -181,7 +188,7 @@ class DatabaseBackupServiceTest extends TestCase
         $objects->shouldNotReceive('publishManifest');
 
         $this->assertBackupFailure(
-            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects))
+            fn () => (new DatabaseBackupService(new SecretStreamArchive, $objects, $this->mockDeletionRetention()))
                 ->createBackup('c2a00000-0000-4000-8000-000000000005', hrtime(true) + 90_000_000_000),
             'client_version',
         );
@@ -209,6 +216,14 @@ class DatabaseBackupServiceTest extends TestCase
         } catch (BackupFailure $failure) {
             $this->assertSame($category, $failure->category);
         }
+    }
+
+    private function mockDeletionRetention(): AccountDeletionRetentionService
+    {
+        $retention = Mockery::mock(AccountDeletionRetentionService::class);
+        $retention->shouldReceive('prune')->zeroOrMoreTimes();
+
+        return $retention;
     }
 
     private function fakePgDump(int $major = 16): string

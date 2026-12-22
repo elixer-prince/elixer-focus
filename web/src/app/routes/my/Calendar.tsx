@@ -27,7 +27,7 @@ import {
   isValidSleepScheduleSettings,
 } from "@/features/sleep-schedule/utils/sleep-schedule";
 import SleepCalendarPanel from "@/features/sleep-schedule/components/SleepCalendarPanel";
-import { useTimerRunning } from "@/features/countdown-timer/stores/countdown-store";
+import useOpenTaskDrawer from "@/features/tasks/context/useOpenTaskDrawer";
 import {
   useActualSleepRecords,
   useCalendarStore,
@@ -35,6 +35,7 @@ import {
   useTasks,
   useTrackedIntervals,
 } from "@/stores";
+import { useTimeFormat, type TimeFormat } from "@/stores/date";
 import usePageTitle from "@/hooks/usePageTitle";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/react/daygrid";
@@ -93,6 +94,22 @@ const calendarViews = [
 ] as const;
 
 type CalendarView = (typeof calendarViews)[number]["id"];
+
+const getTimeFormatOptions = (timeFormat: TimeFormat) => ({
+  hour: "numeric" as const,
+  minute: "2-digit" as const,
+  hour12: timeFormat === "12h",
+});
+
+const formatCalendarTime = (date: Date, timeFormat: TimeFormat) =>
+  new Intl.DateTimeFormat(undefined, getTimeFormatOptions(timeFormat))
+    .format(date)
+    .replace(/\b(am|pm)\b/i, (period) => period.toUpperCase());
+
+const formatLocalTime = (time: string, timeFormat: TimeFormat) => {
+  const [hours, minutes] = time.split(":").map(Number);
+  return formatCalendarTime(new Date(2000, 0, 1, hours, minutes), timeFormat);
+};
 
 type CalendarEvent = {
   id: string;
@@ -184,7 +201,8 @@ const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const CalendarRoute = () => {
   const { updatePageTitle } = usePageTitle();
-  const timerRunning = useTimerRunning();
+  const openTaskDrawer = useOpenTaskDrawer();
+  const timeFormat = useTimeFormat();
   const tasks = useTasks();
   const scheduledOccurrences = useCalendarStore(
     (state) => state.scheduledOccurrences,
@@ -204,10 +222,7 @@ const CalendarRoute = () => {
   );
 
   const today = formatLocalDate(currentTime);
-  const currentTimeLabel = new Intl.DateTimeFormat(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(currentTime);
+  const currentTimeLabel = formatCalendarTime(currentTime, timeFormat);
   const [selectedDate, setSelectedDate] = useState(today);
   const [calendarView, setCalendarView] = useState<CalendarView>("day");
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
@@ -256,7 +271,7 @@ const CalendarRoute = () => {
     "occurrence" | "future" | "series"
   >("occurrence");
 
-  if (!timerRunning) updatePageTitle("Elixer Focus | Calendar");
+  updatePageTitle("Elixer Focus | Calendar");
 
   const dayOccurrences = useMemo(() => {
     const selectedDayRange = getLocalDayRange(selectedDate);
@@ -764,14 +779,24 @@ const CalendarRoute = () => {
             from task completion and due dates.
           </p>
         </div>
-        <Button
-          className="min-h-11 shrink-0 gap-2"
-          onClick={openScheduleDialog}
-          aria-label="Add a task to this day"
-        >
-          <MdAdd aria-hidden="true" size={20} />
-          Add to day
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            color="outline"
+            className="min-h-11 shrink-0"
+            onClick={openTaskDrawer}
+            aria-label="Open tasks"
+          >
+            Tasks
+          </Button>
+          <Button
+            className="min-h-11 shrink-0 gap-2"
+            onClick={openScheduleDialog}
+            aria-label="Add a task to this day"
+          >
+            <MdAdd aria-hidden="true" size={20} />
+            Add to day
+          </Button>
+        </div>
       </header>
 
       <section
@@ -916,7 +941,7 @@ const CalendarRoute = () => {
                           aria-hidden="true"
                         />
                         <span className="calendar-sleep-event-time">
-                          {format(start, "HH:mm")}
+                          {formatCalendarTime(start, timeFormat)}
                         </span>
                         <span className="calendar-sleep-event-title">
                           {info.event.title}
@@ -950,7 +975,9 @@ const CalendarRoute = () => {
                             : "calendar-task-event-time"
                         }
                       >
-                        {isCompact ? format(start, "HH:mm") : info.timeText}
+                        {isCompact
+                          ? formatCalendarTime(start, timeFormat)
+                          : info.timeText}
                       </span>
                       {!isCompact && (
                         <span className="calendar-task-event-duration">
@@ -996,6 +1023,42 @@ const CalendarRoute = () => {
                   setSelectedDate(info.dateStr);
                   setCalendarView("day");
                 }}
+                nowIndicatorLineDidMount={(info) => {
+                  if (calendarView === "month") return;
+
+                  let previousIndicatorTop: number | undefined;
+                  let stableFrames = 0;
+                  let framesWaited = 0;
+
+                  const scrollWhenLayoutSettles = () => {
+                    if (!info.el.isConnected) return;
+
+                    const indicatorTop =
+                      window.scrollY + info.el.getBoundingClientRect().top;
+                    if (
+                      previousIndicatorTop !== undefined &&
+                      Math.abs(indicatorTop - previousIndicatorTop) <= 1
+                    ) {
+                      stableFrames += 1;
+                    } else {
+                      stableFrames = 0;
+                    }
+
+                    if (stableFrames >= 2 || framesWaited >= 30) {
+                      window.scrollTo({
+                        top: Math.max(0, indicatorTop - window.innerHeight / 2),
+                        behavior: "instant",
+                      });
+                      return;
+                    }
+
+                    previousIndicatorTop = indicatorTop;
+                    framesWaited += 1;
+                    window.requestAnimationFrame(scrollWhenLayoutSettles);
+                  };
+
+                  window.requestAnimationFrame(scrollWhenLayoutSettles);
+                }}
                 slotMinTime="00:00:00"
                 slotMaxTime="24:00:00"
                 slotDuration="00:30:00"
@@ -1007,9 +1070,13 @@ const CalendarRoute = () => {
                 slotHeaderFormat={{
                   hour: "numeric",
                   minute: "2-digit",
-                  hour12: false,
+                  hour12: timeFormat === "12h",
                 }}
-                eventTimeFormat={{ hour: "numeric", minute: "2-digit" }}
+                eventTimeFormat={{
+                  hour: "numeric",
+                  minute: "2-digit",
+                  hour12: timeFormat === "12h",
+                }}
                 noEventsContent="No timed plans yet. Add a task to shape this day."
               />
             </div>
@@ -1051,7 +1118,7 @@ const CalendarRoute = () => {
                     </p>
                     <p className="text-error mt-2 text-sm font-medium">
                       {warning.suggestedStartTime
-                        ? `Next available: ${warning.suggestedStartTime} (${formatDuration(warning.durationMinutes)}).`
+                        ? `Next available: ${formatLocalTime(warning.suggestedStartTime, timeFormat)} (${formatDuration(warning.durationMinutes)}).`
                         : `No open slot for ${formatDuration(warning.durationMinutes)} fits on this date.`}
                     </p>
                   </li>
@@ -1590,7 +1657,7 @@ const CalendarRoute = () => {
               <p>{getDateLabel(selectedOccurrence.date)}</p>
               <p className="text-base-content/75 mt-1">
                 {selectedOccurrence.startTime
-                  ? `${selectedOccurrence.startTime} · ${formatDuration(selectedOccurrence.durationMinutes ?? 30)}`
+                  ? `${formatLocalTime(selectedOccurrence.startTime, timeFormat)} · ${formatDuration(selectedOccurrence.durationMinutes ?? 30)}`
                   : "No time set"}
               </p>
             </div>

@@ -7,8 +7,10 @@ on:
 
 jobs:
   release-web:
-    name: Release Web
+    name: Release Web and Desktop
     runs-on: ubuntu-latest
+    outputs:
+      update_feed: ${{ steps.update-feed.outputs.available }}
     permissions:
       contents: write
       issues: write
@@ -27,7 +29,74 @@ jobs:
         run: npm clean-install
         working-directory: web
       - name: Release
+        id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VITE_BASE_API_URL: ${{ vars.VITE_BASE_API_URL }}
         run: npx semantic-release
         working-directory: web
+      - name: Check for update feed manifest
+        id: update-feed
+        env:
+          UPDATE_FEED_MANIFEST: ${{ steps.release.outputs.update_feed_manifest }}
+        run: |
+          if [ -n "$UPDATE_FEED_MANIFEST" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload update feed manifest
+        if: steps.update-feed.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-update-feed
+          path: ${{ steps.release.outputs.update_feed_manifest }}
+          if-no-files-found: error
+
+  publish-update-feed:
+    name: Publish desktop update feed
+    needs: release-web
+    if: needs.release-web.outputs.update_feed == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Download update feed manifest
+        uses: actions/download-artifact@v5
+        with:
+          name: desktop-update-feed
+          path: update-feed
+      - name: Preserve other channel manifests
+        run: |
+          set -euo pipefail
+          mkdir -p site/updates
+          for channel in latest beta alpha; do
+            manifest="${channel}-linux.yml"
+            target="site/updates/${manifest}"
+            status="$(curl --location --silent --show-error --output "$target" --write-out '%{http_code}' "https://elixer-prince.github.io/elixer-focus/updates/${manifest}")"
+            if [ "$status" = "404" ]; then
+              rm -f "$target"
+            elif [ "$status" != "200" ]; then
+              printf 'Could not retrieve existing update manifest %s (HTTP %s).\n' "$manifest" "$status" >&2
+              exit 1
+            fi
+          done
+          cp update-feed/*.yml site/updates/
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

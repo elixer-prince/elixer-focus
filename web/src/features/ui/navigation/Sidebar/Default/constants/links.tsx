@@ -5,7 +5,6 @@ import {
   MdLibraryBooks,
   MdOutlineLightbulb,
   MdPerson,
-  MdTaskAlt,
 } from "react-icons/md";
 
 export const defaultLinks: {
@@ -32,11 +31,6 @@ export const defaultLinks: {
     to: "/my/calendar",
     icon: MdCalendarMonth,
     label: "Calendar",
-  },
-  {
-    to: "/my/tasks",
-    icon: MdTaskAlt,
-    label: "Tasks",
   },
   {
     to: "/my/profile",

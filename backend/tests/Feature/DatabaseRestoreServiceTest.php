@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Services\AccountDeletionRestoreService;
 use App\Services\DatabaseBackup\BackupFailure;
 use App\Services\DatabaseBackup\BackupObjectStore;
 use App\Services\DatabaseBackup\DatabaseRestoreService;
 use App\Services\DatabaseBackup\SecretStreamArchive;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Mockery;
 use Tests\TestCase;
@@ -15,6 +17,8 @@ class DatabaseRestoreServiceTest extends TestCase
     private const BACKUP_ID = 'c2a00000-0000-4000-8000-000000000010';
 
     private const MIGRATION = '2026_12_01_000000_create_users_table';
+
+    private const LATEST_MIGRATION = '2026_12_14_164900_add_deletion_pending_at_to_users_table';
 
     private array $temporaryPaths = [];
 
@@ -162,10 +166,19 @@ class DatabaseRestoreServiceTest extends TestCase
         $this->assertRestoreFailure($this->service($this->objectsFor()), 'schema_migration');
     }
 
+    public function test_fails_when_pending_restore_migrations_cannot_be_applied_ac_8(): void
+    {
+        $this->mockRestoreDatabase(migrationExitCode: 1);
+
+        $this->assertRestoreFailure($this->service($this->objectsFor()), 'restore_migrations');
+    }
+
     public function test_returns_success_only_after_restore_smoke_and_migration_checks_pass_ac_8(): void
     {
         $this->mockRestoreDatabase();
-        $restore = $this->service($this->objectsFor());
+        $deletions = Mockery::mock(AccountDeletionRestoreService::class);
+        $deletions->shouldReceive('applyToRestore')->once();
+        $restore = new DatabaseRestoreService(new SecretStreamArchive, $this->objectsFor(), $deletions);
 
         $result = $restore->restore(self::BACKUP_ID);
 
@@ -175,7 +188,10 @@ class DatabaseRestoreServiceTest extends TestCase
 
     private function service(BackupObjectStore $objects): DatabaseRestoreService
     {
-        return new DatabaseRestoreService(new SecretStreamArchive, $objects);
+        $deletions = Mockery::mock(AccountDeletionRestoreService::class);
+        $deletions->shouldReceive('applyToRestore')->zeroOrMoreTimes();
+
+        return new DatabaseRestoreService(new SecretStreamArchive, $objects, $deletions);
     }
 
     private function objectsFor(
@@ -210,6 +226,7 @@ class DatabaseRestoreServiceTest extends TestCase
         string $migration = self::MIGRATION,
         ?string $missingTable = null,
         int $connectionCalls = 2,
+        int $migrationExitCode = 0,
     ): void {
         $connection = Mockery::mock();
         $connection->shouldReceive('selectOne')->andReturnUsing(function (string $query) use ($objects, $ready): object {
@@ -225,7 +242,7 @@ class DatabaseRestoreServiceTest extends TestCase
         });
         $query = Mockery::mock();
         $query->shouldReceive('orderByDesc')->with('id')->andReturnSelf();
-        $query->shouldReceive('value')->with('migration')->andReturn($migration);
+        $query->shouldReceive('value')->with('migration')->andReturn($migration, self::LATEST_MIGRATION);
         $connection->shouldReceive('table')->with('migrations')->andReturn($query);
         DB::shouldReceive('connection')
             ->with('pgsql_restore')
@@ -238,6 +255,23 @@ class DatabaseRestoreServiceTest extends TestCase
             $schema->shouldReceive('hasTable')
                 ->with(Mockery::type('string'))
                 ->andReturnUsing(fn (string $table): bool => $table !== $missingTable);
+            $schema->shouldReceive('hasColumn')
+                ->with('users', 'deletion_pending_at')
+                ->andReturn(true);
+            if ($migration === self::MIGRATION) {
+                Artisan::shouldReceive('call')
+                    ->once()
+                    ->with('migrate', [
+                        '--database' => 'pgsql_restore',
+                        '--force' => true,
+                        '--no-interaction' => true,
+                    ])
+                    ->andReturn($migrationExitCode);
+            } else {
+                Artisan::shouldReceive('call')->never();
+            }
+        } else {
+            Artisan::shouldReceive('call')->never();
         }
     }
 

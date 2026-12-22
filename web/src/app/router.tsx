@@ -1,11 +1,11 @@
 import AuthLayout from "@/app/layout/Auth";
+import AppShell from "@/app/layout/AppShell";
 import DefaultLayout from "@/app/layout/Default";
 import SettingsLayout from "@/app/layout/Settings";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import HomeRoute from "@/app/routes/(root)/Index";
 import JournalRoute from "@/app/routes/my/Journal";
 import ProfileRoute from "@/app/routes/my/Profile";
-import TasksRoute from "@/app/routes/my/Tasks";
 import NotFoundRoute from "@/app/routes/404";
 import LoginRoute from "@/app/routes/auth/Login";
 import SignUpRoute from "@/app/routes/auth/SignUp";
@@ -19,14 +19,18 @@ import TimeFormatRoute from "@/app/routes/settings/TimeFormat";
 import ConnectionCheckRoute from "@/app/routes/connection-check/Index";
 import { Spinner } from "@/components/ui";
 import { lazy, Suspense } from "react";
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 
 const CalendarRoute = lazy(() => import("@/app/routes/my/Calendar"));
 const BrainDumpRoute = lazy(() => import("@/app/routes/my/BrainDump"));
+const DesignPreviewRoute = import.meta.env.DEV
+  ? lazy(() => import("@/app/routes/dev/DesignPreview"))
+  : null;
 
-export const router = createBrowserRouter([
+const appRoutes: RouteObject[] = [
   {
     path: "/",
+    id: "default-app",
     element: (
       <ErrorBoundary>
         <DefaultLayout />
@@ -95,7 +99,9 @@ export const router = createBrowserRouter([
           },
           {
             path: "tasks",
-            element: <TasksRoute />,
+            element: (
+              <Navigate to="/" replace state={{ openTaskDrawer: true }} />
+            ),
           },
           {
             path: "*",
@@ -117,12 +123,13 @@ export const router = createBrowserRouter([
       },
       {
         path: "tasks",
-        element: <Navigate to="/my/tasks" replace />,
+        element: <Navigate to="/" replace state={{ openTaskDrawer: true }} />,
       },
     ],
   },
   {
     path: "/auth",
+    id: "auth",
     element: (
       <ErrorBoundary>
         <AuthLayout />
@@ -153,6 +160,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/settings",
+    id: "settings",
     element: (
       <ErrorBoundary>
         <SettingsLayout />
@@ -181,4 +189,39 @@ export const router = createBrowserRouter([
       },
     ],
   },
-]);
+];
+
+export const createAppRoutes = (isDevelopment: boolean): RouteObject[] => [
+  {
+    path: "/",
+    element: <AppShell />,
+    children: [
+      ...appRoutes,
+      ...(isDevelopment && DesignPreviewRoute
+        ? [
+            {
+              id: "design-preview",
+              path: "dev/design-preview",
+              element: (
+                <Suspense
+                  fallback={
+                    <div
+                      className="flex min-h-64 items-center justify-center gap-3"
+                      role="status"
+                    >
+                      <Spinner aria-hidden="true" size="lg" />
+                      <span className="sr-only">Loading design preview…</span>
+                    </div>
+                  }
+                >
+                  <DesignPreviewRoute />
+                </Suspense>
+              ),
+            },
+          ]
+        : []),
+    ],
+  },
+];
+
+export const router = createBrowserRouter(createAppRoutes(import.meta.env.DEV));

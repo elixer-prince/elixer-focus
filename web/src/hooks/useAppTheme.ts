@@ -1,5 +1,9 @@
 import { validThemeNames } from "@/config/themes";
-import { useCurrentTheme, useSetCurrentTheme } from "@/stores/theme";
+import {
+  DEFAULT_THEME,
+  useCurrentTheme,
+  useSetCurrentTheme,
+} from "@/stores/theme";
 import { useLayoutEffect, useState } from "react";
 
 interface UseAppThemeResult {
@@ -24,11 +28,11 @@ const useAppTheme = (): UseAppThemeResult => {
       return;
     }
 
-    const themeToApply = storeTheme || "dark";
+    const themeToApply = storeTheme || DEFAULT_THEME;
 
     // Validate theme before applying
-    if (storeTheme && !validThemeNames.has(storeTheme)) {
-      setStoreTheme("dark");
+    if (!storeTheme || !validThemeNames.has(storeTheme)) {
+      setStoreTheme(DEFAULT_THEME);
       return;
     }
 
@@ -59,7 +63,7 @@ const useAppTheme = (): UseAppThemeResult => {
   };
 
   return {
-    currentTheme: storeTheme || "dark",
+    currentTheme: storeTheme || DEFAULT_THEME,
     setTheme,
     isValidTheme,
     error,

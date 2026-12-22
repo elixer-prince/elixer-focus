@@ -1,6 +1,10 @@
-import { useGetTotalFocusTimeForRanges } from "@/features/countdown-timer/stores/session-history-store";
 import useTrackedTimeTotalsForRanges from "@/features/countdown-timer/hooks/useTrackedTimeTotals";
+import {
+  useGetTotalFocusTimeForRanges,
+  useSessions,
+} from "@/features/countdown-timer/stores/session-history-store";
 import { useCalendarStore } from "@/features/calendar/stores/calendar-store";
+import { getJournalTimeTotalsForRange } from "@/features/journal/utils/journal-time-totals";
 import { formatElapsedTime } from "@/utils/formatting";
 import {
   BarElement,
@@ -27,6 +31,7 @@ ChartJS.register(
 
 const FocusTimeChart = () => {
   const weekStartsOn = useCalendarStore((state) => state.weekStartsOn);
+  const sessions = useSessions();
 
   // Build the 7-day ranges for the current week using the shared preference.
   const dayRanges = useMemo(() => {
@@ -61,7 +66,19 @@ const FocusTimeChart = () => {
     [dayRanges],
   );
   const trackedTotals = useTrackedTimeTotalsForRanges(trackedRanges);
-  const idleTimes = trackedTotals.map((totals) => totals.idleSeconds);
+  const journalTimeTotals = useMemo(
+    () =>
+      dayRanges.map((range, index) =>
+        getJournalTimeTotalsForRange(
+          sessions,
+          focusTimes[index],
+          trackedTotals[index],
+          range.start,
+          range.end + 1,
+        ),
+      ),
+    [dayRanges, focusTimes, sessions, trackedTotals],
+  );
 
   const chartData = useMemo(() => {
     const labels = dayRanges.map((range) => {
@@ -79,15 +96,23 @@ const FocusTimeChart = () => {
       datasets: [
         {
           label: "Focus Time",
-          data: focusTimes,
+          data: journalTimeTotals.map((totals) => totals.focusSeconds),
           backgroundColor: primaryColor,
           borderColor: primaryColor,
           borderWidth: 1,
           borderRadius: 4,
         },
         {
+          label: "Break Time",
+          data: journalTimeTotals.map((totals) => totals.breakSeconds),
+          backgroundColor: styles.getPropertyValue("--color-accent").trim(),
+          borderColor: styles.getPropertyValue("--color-accent").trim(),
+          borderWidth: 1,
+          borderRadius: 4,
+        },
+        {
           label: "Idle Time",
-          data: idleTimes,
+          data: journalTimeTotals.map((totals) => totals.idleSeconds),
           backgroundColor: secondaryColor,
           borderColor: secondaryColor,
           borderWidth: 1,
@@ -95,7 +120,7 @@ const FocusTimeChart = () => {
         },
       ],
     };
-  }, [dayRanges, focusTimes, idleTimes]);
+  }, [dayRanges, journalTimeTotals]);
 
   const contentColor = getComputedStyle(document.documentElement)
     .getPropertyValue("--color-base-content")

@@ -14,6 +14,7 @@ import {
   getAdapterKeys,
   syncAdapters,
 } from "@/features/sync/services/sync-registry";
+import { useBackgroundStore } from "@/features/backgrounds/stores/background-store";
 import { useThemeStore } from "@/stores/theme";
 
 const LOCK_NAME = "elixer-focus-sync-coordinator";
@@ -33,6 +34,8 @@ type SyncCoordinatorMessage =
       state: SyncResponse;
       version: number;
       serverTime: string;
+      clockOffsetMs?: number;
+      backgroundInitialSyncComplete?: boolean;
     }
   | { type: "SYNC_ERROR"; subtype: SyncErrorSubtype; message: string };
 
@@ -213,7 +216,16 @@ const applyMergedState = async (
       const entities = state[adapter.key];
       // null only occurs for singleton features when the server has no row yet;
       // non-singleton features arrive as arrays (possibly empty).
-      if (entities === undefined || entities === null) continue;
+      if (entities === undefined) continue;
+      if (entities === null) {
+        if (
+          adapter.key === "backgroundSettings" &&
+          !useBackgroundStore.getState().backgroundSyncInitialized
+        ) {
+          await adapter.apply([], { clockOffsetMs });
+        }
+        continue;
+      }
       if (adapter.singleton) {
         if (typeof entities === "object" && !Array.isArray(entities)) {
           await adapter.apply([entities as SyncEntity], { clockOffsetMs });
@@ -310,6 +322,8 @@ const runSync = async () => {
       : outbox;
 
   const sentIds = itemsToSend.map((item) => item.clientId);
+  const backgroundInitialSync =
+    !useBackgroundStore.getState().backgroundSyncInitialized;
 
   coordinator.syncing = true;
   coordinator.retryAttempt = 0;
@@ -325,10 +339,17 @@ const runSync = async () => {
 
     const payload = buildPayload(itemsToSend);
     const localTimeAtSend = Date.now();
-    const response = await postSync({ lastSyncVersion, ...payload });
+    const response = await postSync({
+      lastSyncVersion,
+      ...payload,
+      ...(backgroundInitialSync ? { backgroundInitialSync: true } : {}),
+    });
     const clockOffsetMs = Date.parse(response.serverTime) - localTimeAtSend;
 
     await applyMergedState(response, clockOffsetMs);
+    if (backgroundInitialSync) {
+      useBackgroundStore.getState().markInitialSyncComplete();
+    }
     getSyncState().removeByClientIds(sentIds);
     getSyncState().applySyncResult({
       version: response.serverVersion,
@@ -342,6 +363,8 @@ const runSync = async () => {
       state: response,
       version: response.serverVersion,
       serverTime: response.serverTime,
+      clockOffsetMs,
+      backgroundInitialSyncComplete: backgroundInitialSync,
     });
 
     if (getSyncState().outbox.length > 0) scheduleFlush();
@@ -386,6 +409,9 @@ const runMigration = async (retryCount = 0) => {
     );
   });
 
+  const backgroundInitialSync =
+    !useBackgroundStore.getState().backgroundSyncInitialized;
+
   try {
     const initialThemeSync = !useThemeStore.getState().themeSyncInitialized;
     if (initialThemeSync) {
@@ -394,9 +420,16 @@ const runMigration = async (retryCount = 0) => {
     useThemeStore.setState({ themeSyncRequestInFlight: true });
 
     const localTimeAtSend = Date.now();
-    const response = await postSync({ lastSyncVersion: 0, ...payload });
+    const response = await postSync({
+      lastSyncVersion: 0,
+      ...payload,
+      ...(backgroundInitialSync ? { backgroundInitialSync: true } : {}),
+    });
     const clockOffsetMs = Date.parse(response.serverTime) - localTimeAtSend;
     await applyMergedState(response, clockOffsetMs);
+    if (backgroundInitialSync) {
+      useBackgroundStore.getState().markInitialSyncComplete();
+    }
     useThemeStore.setState({ themeSyncRequestInFlight: false });
     getSyncState().applySyncResult({
       version: response.serverVersion,
@@ -410,6 +443,8 @@ const runMigration = async (retryCount = 0) => {
       state: response,
       version: response.serverVersion,
       serverTime: response.serverTime,
+      clockOffsetMs,
+      backgroundInitialSyncComplete: backgroundInitialSync,
     });
     scheduleFlush();
     coordinator.syncing = false;
@@ -496,19 +531,21 @@ const enqueueDiffs = () => {
         }
       });
 
-      previous.forEach((_entityJson, id) => {
-        if (!next.has(id)) {
-          immediate = true;
-          items.push({
-            clientId: generateId(),
-            feature: adapter.key,
-            op: "delete",
-            entity: { id, deletedAt: new Date().toISOString() },
-            // Deletes are idempotent by entity id, so no idempotencyKey is needed.
-            queuedAt: Date.now(),
-          });
-        }
-      });
+      if (!adapter.skipDeletes) {
+        previous.forEach((_entityJson, id) => {
+          if (!next.has(id)) {
+            immediate = true;
+            items.push({
+              clientId: generateId(),
+              feature: adapter.key,
+              op: "delete",
+              entity: { id, deletedAt: new Date().toISOString() },
+              // Deletes are idempotent by entity id, so no idempotencyKey is needed.
+              queuedAt: Date.now(),
+            });
+          }
+        });
+      }
     }
 
     coordinator.caches.set(adapter.key, next);
@@ -557,12 +594,24 @@ const startLeaderWork = () => {
 
 const handleFollowerMessage = (message: SyncCoordinatorMessage) => {
   if (message.type === "SYNC_COMPLETE") {
-    void applyMergedState(message.state)
+    const serverTime = Date.parse(message.serverTime);
+    const clockOffsetMs =
+      typeof message.clockOffsetMs === "number" &&
+      Number.isFinite(message.clockOffsetMs)
+        ? message.clockOffsetMs
+        : Number.isFinite(serverTime)
+          ? serverTime - Date.now()
+          : 0;
+
+    void applyMergedState(message.state, clockOffsetMs)
       .then(() => {
+        if (message.backgroundInitialSyncComplete) {
+          useBackgroundStore.getState().markInitialSyncComplete();
+        }
         useSyncStore.getState().applySyncResult({
           version: message.version,
           serverTime: message.serverTime,
-          sentAt: Date.now(),
+          sentAt: Date.parse(message.serverTime) - clockOffsetMs,
           features: getAdapterKeys(),
         });
       })

@@ -46,6 +46,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'deletion_pending_at' => 'immutable_datetime',
             'password' => 'hashed',
         ];
     }

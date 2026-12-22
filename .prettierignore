@@ -15,6 +15,10 @@ web/src/app/themes/default/daisyui
 
 # Generated Playwright report
 web/playwright-report
+web/test-results
+
+# Generated Laravel testing data
+backend/storage/framework/testing
 
 # Junie plans are left out of prettier because they are just temporary files used by the agent
 # to build

@@ -10,7 +10,7 @@ const CountdownSeconds = () => {
       className={`${isEndingSoon ? "text-error" : ""} pointer-events-none z-10`.trim()}
     >
       <span className={`${isEndingSoon ? "animate-pulse" : ""}`}>
-        {remainingTimeInSeconds}
+        {Math.round(remainingTimeInSeconds)}
       </span>{" "}
       <span className="text-primary">seconds</span>
     </span>

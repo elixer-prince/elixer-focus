@@ -171,7 +171,9 @@ describe("NotificationStatus", () => {
 
     render(<NotificationStatus />);
 
-    const dismissButton = screen.getByRole("button", { name: /✕/ });
+    const dismissButton = screen.getByRole("button", {
+      name: "Dismiss notification status",
+    });
     await user.click(dismissButton);
 
     expect(mockClearNotificationFailed).toHaveBeenCalledTimes(1);

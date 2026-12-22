@@ -55,6 +55,23 @@ class AuthEmailService
         );
     }
 
+    public function queueAccountDeleted(
+        User $user,
+        AuthAuditEvent $event,
+        ?string $queueConnection = null,
+    ): void {
+        $this->queue(
+            $user,
+            $event,
+            'account_deleted',
+            'Your active account data and media have been removed. Encrypted recovery backups follow our normal retention period, and the last verified copy containing your account data may remain for longer.',
+            null,
+            null,
+            null,
+            $queueConnection,
+        );
+    }
+
     private function queue(
         User $user,
         AuthAuditEvent $event,
@@ -63,8 +80,9 @@ class AuthEmailService
         ?string $actionUrl,
         ?string $actionLabel,
         ?string $expiryText,
+        ?string $queueConnection = null,
     ): void {
-        Mail::to($user->email)->queue(new AuthEmail(
+        $email = new AuthEmail(
             auditEventId: $event->getKey(),
             recipientName: $user->name,
             purpose: $purpose,
@@ -72,6 +90,12 @@ class AuthEmailService
             actionUrl: $actionUrl,
             actionLabel: $actionLabel,
             expiryText: $expiryText,
-        ));
+        );
+
+        if ($queueConnection !== null) {
+            $email->onConnection($queueConnection);
+        }
+
+        Mail::to($user->email)->queue($email);
     }
 }

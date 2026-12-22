@@ -7,7 +7,7 @@ vi.mock("@atomic-editor/editor", () => ({
   AtomicCodeMirrorEditor: () => null,
 }));
 
-import { router } from "@/app/router";
+import { createAppRoutes, router } from "@/app/router";
 
 const getMatchedRoute = (pathname: string) => {
   const matches = matchRoutes(router.routes, pathname);
@@ -15,13 +15,22 @@ const getMatchedRoute = (pathname: string) => {
 };
 
 describe("application routes", () => {
+  it("registers the design preview only in development", () => {
+    expect(
+      matchRoutes(createAppRoutes(false), "/dev/design-preview"),
+    ).toBeNull();
+    expect(
+      matchRoutes(createAppRoutes(true), "/dev/design-preview")?.some(
+        ({ route }) => route.id === "design-preview",
+      ),
+    ).toBe(true);
+  });
   it("registers all personal pages under the default app layout", () => {
     const personalPaths = [
       "/my/profile",
       "/my/journal",
       "/my/brain-dump",
       "/my/calendar",
-      "/my/tasks",
     ];
 
     personalPaths.forEach((pathname) => {
@@ -37,7 +46,6 @@ describe("application routes", () => {
     ["/profile", "/my/profile"],
     ["/journal", "/my/journal"],
     ["/calendar", "/my/calendar"],
-    ["/tasks", "/my/tasks"],
     ["/my", "/my/profile"],
   ])("replaces %s with %s", (pathname, destination) => {
     expect(getMatchedRoute(pathname)?.element).toEqual(
@@ -50,6 +58,19 @@ describe("application routes", () => {
       createElement(NotFoundRoute),
     );
   });
+
+  it.each(["/my/tasks", "/tasks"])(
+    "opens the shared task drawer from the %s legacy route",
+    (pathname) => {
+      expect(getMatchedRoute(pathname)?.element).toEqual(
+        createElement(Navigate, {
+          to: "/",
+          replace: true,
+          state: { openTaskDrawer: true },
+        }),
+      );
+    },
+  );
 
   it("registers the temporary API connection check under the app layout", () => {
     const matches = matchRoutes(router.routes, "/connection-check");

@@ -83,13 +83,15 @@ Five layout components define the app structure:
 
 The layout uses CSS custom properties for dimensions:
 
-- `--navbar-height: 5rem` — main navigation bar height
-- `--sidebar-width: 14rem` — sidebar width when open
-- `--music-player-height: 4rem` — floating music player height
+- `--navbar-height` — main navigation bar height
+- `--sidebar-collapsed-width` — fixed width of the desktop main navigation rail
+- `--sidebar-width` — expanded desktop navigation panel and settings sidebar width
+- `--default-sidebar-width` — desktop navbar and main content offset, set to the collapsed rail width
+- `--music-player-height` — floating music player height
 
 ### Responsive Behavior
 
-The sidebar is hidden on mobile and toggled via a hamburger menu in the navbar. The main content area fills the remaining space after accounting for the sidebar width on desktop.
+The main sidebar is hidden on mobile, where navigation uses the hamburger drawer. At the desktop breakpoint it rests as a compact icon rail and expands over the page on hover or keyboard focus. The navbar and main content stay offset by the fixed rail width, while the settings sidebar uses the expanded width independently.
 
 ## Shared UI Primitives
 
@@ -230,9 +232,9 @@ The task matrix uses `@dnd-kit/react` v9 with `@dnd-kit/helpers`:
 - Handler signatures use `Parameters<DragOverEvent>[0]` and `Parameters<DragEndEvent>[0]`
 - Task reordering uses the pattern: `groupByCategory` → `move` → `flattenTasks`
 
-## Browser Throttle Prevention
+## Background Timer Behavior
 
-The countdown timer uses the Web Audio API via the `usePreventTabThrottling` hook to play a nearly silent oscillator (0.001 volume, 220 Hz) while the timer runs. This keeps the tab exempt from browser throttling in background tabs and power-saving modes, so `setInterval` fires normally and the end beep plays automatically.
+The timer does not use a Web Audio oscillator to prevent background throttling. Browsers can throttle or suspend background pages regardless of an audio graph, and earlier oscillator attempts caused noise without reliably keeping the timer awake. The timer restores from its saved end time when the page becomes active again, but exact alerts while it is in the background are not guaranteed.
 
 ## Desktop Notifications
 

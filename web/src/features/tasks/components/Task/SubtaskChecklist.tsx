@@ -107,6 +107,8 @@ type SubtaskNodeProps = {
   supported: boolean;
   actions: SubtaskActions;
   onRemoveSuccess: () => void;
+  navigationMode: boolean;
+  onOpenSubtasks?: (subtaskId: string) => void;
 };
 
 const SubtaskNode = ({
@@ -118,6 +120,8 @@ const SubtaskNode = ({
   supported,
   actions,
   onRemoveSuccess,
+  navigationMode,
+  onOpenSubtasks,
 }: SubtaskNodeProps) => {
   const children = childrenByParent.get(subtask.id) ?? [];
   const [isExpanded, setIsExpanded] = useState(false);
@@ -356,7 +360,18 @@ const SubtaskNode = ({
           </Button>
         )}
 
-        {children.length > 0 && (
+        {navigationMode ? (
+          <Button
+            type="button"
+            size="xs"
+            color="ghost"
+            className="focus-visible:outline-primary min-h-11 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+            aria-label={`Open subtasks for ${subtask.title}`}
+            onClick={() => onOpenSubtasks?.(subtask.id)}
+          >
+            Open subtasks
+          </Button>
+        ) : children.length > 0 ? (
           <Button
             ref={disclosureRef}
             type="button"
@@ -370,8 +385,7 @@ const SubtaskNode = ({
           >
             {completedChildren}/{children.length}
           </Button>
-        )}
-        {children.length === 0 && (
+        ) : (
           <Button
             ref={disclosureRef}
             type="button"
@@ -450,7 +464,7 @@ const SubtaskNode = ({
         </p>
       )}
 
-      {isExpanded && (
+      {!navigationMode && isExpanded && (
         <ul
           id={listId}
           className="border-base-content/15 ml-2 flex list-none flex-col gap-2 border-l pl-3"
@@ -466,6 +480,8 @@ const SubtaskNode = ({
               supported={supported}
               actions={actions}
               onRemoveSuccess={() => disclosureRef.current?.focus()}
+              navigationMode={navigationMode}
+              onOpenSubtasks={onOpenSubtasks}
             />
           ))}
           <SubtaskComposer
@@ -485,9 +501,20 @@ const SubtaskNode = ({
 type SubtaskChecklistProps = {
   taskId: string;
   taskTitle: string;
+  parentSubtaskId?: string | null;
+  parentTitle?: string;
+  navigationMode?: boolean;
+  onOpenSubtasks?: (subtaskId: string) => void;
 };
 
-const SubtaskChecklist = ({ taskId, taskTitle }: SubtaskChecklistProps) => {
+const SubtaskChecklist = ({
+  taskId,
+  taskTitle,
+  parentSubtaskId = null,
+  parentTitle = taskTitle,
+  navigationMode = false,
+  onOpenSubtasks,
+}: SubtaskChecklistProps) => {
   const subtasks = useSubtasks();
   const coordinatorSupport = useSubtaskCoordinatorSupport();
   const supported = coordinatorSupport === true;
@@ -497,6 +524,7 @@ const SubtaskChecklist = ({ taskId, taskTitle }: SubtaskChecklistProps) => {
   const remove = useRemoveSubtask();
   const [isExpanded, setIsExpanded] = useState(false);
   const disclosureRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const listId = useId();
 
   const childrenByParent = useMemo(() => {
@@ -513,7 +541,7 @@ const SubtaskChecklist = ({ taskId, taskTitle }: SubtaskChecklistProps) => {
     return grouped;
   }, [subtasks, taskId]);
 
-  const children = childrenByParent.get(null) ?? [];
+  const children = childrenByParent.get(parentSubtaskId) ?? [];
   const completedChildren = children.filter(
     (child) => child.isCompleted,
   ).length;
@@ -526,23 +554,29 @@ const SubtaskChecklist = ({ taskId, taskTitle }: SubtaskChecklistProps) => {
       data-task-click-ignore
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button
-          ref={disclosureRef}
-          type="button"
-          size="xs"
-          color="ghost"
-          aria-expanded={isExpanded}
-          aria-controls={isExpanded ? listId : undefined}
-          aria-label={`${isExpanded ? "Collapse" : "Expand"} subtasks for ${taskTitle}${children.length > 0 ? `, ${completedChildren} of ${children.length} complete` : ""}`}
-          onClick={() => setIsExpanded((expanded) => !expanded)}
-          className="focus-visible:outline-primary min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          {children.length > 0
-            ? `${completedChildren}/${children.length} subtasks`
-            : isExpanded
-              ? "Close checklist"
-              : "Add first subtask"}
-        </Button>
+        {navigationMode ? (
+          <p className="text-base-content/70 text-sm" role="status">
+            {completedChildren} of {children.length} direct subtasks complete
+          </p>
+        ) : (
+          <Button
+            ref={disclosureRef}
+            type="button"
+            size="xs"
+            color="ghost"
+            aria-expanded={isExpanded}
+            aria-controls={isExpanded ? listId : undefined}
+            aria-label={`${isExpanded ? "Collapse" : "Expand"} subtasks for ${taskTitle}${children.length > 0 ? `, ${completedChildren} of ${children.length} complete` : ""}`}
+            onClick={() => setIsExpanded((expanded) => !expanded)}
+            className="focus-visible:outline-primary min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            {children.length > 0
+              ? `${completedChildren}/${children.length} subtasks`
+              : isExpanded
+                ? "Close checklist"
+                : "Add first subtask"}
+          </Button>
+        )}
         {coordinatorSupport !== true && (
           <p className="text-warning text-xs" role="status">
             {coordinatorSupport === false
@@ -552,11 +586,18 @@ const SubtaskChecklist = ({ taskId, taskTitle }: SubtaskChecklistProps) => {
         )}
       </div>
 
-      {isExpanded && (
+      {(navigationMode || isExpanded) && (
         <ul
+          ref={listRef}
           id={listId}
+          tabIndex={navigationMode ? -1 : undefined}
           className="border-base-content/20 mt-2 flex list-none flex-col gap-2 border-l pl-3"
         >
+          {navigationMode && children.length === 0 && (
+            <li className="text-base-content/70 list-none py-3" role="status">
+              No subtasks yet.
+            </li>
+          )}
           {children.map((subtask, index) => (
             <SubtaskNode
               key={subtask.id}
@@ -567,14 +608,21 @@ const SubtaskChecklist = ({ taskId, taskTitle }: SubtaskChecklistProps) => {
               childrenByParent={childrenByParent}
               supported={supported}
               actions={actions}
-              onRemoveSuccess={() => disclosureRef.current?.focus()}
+              onRemoveSuccess={() =>
+                (navigationMode
+                  ? listRef.current
+                  : disclosureRef.current
+                )?.focus()
+              }
+              navigationMode={navigationMode}
+              onOpenSubtasks={onOpenSubtasks}
             />
           ))}
           <SubtaskComposer
             taskId={taskId}
             taskTitle={taskTitle}
-            parentSubtaskId={null}
-            parentTitle={taskTitle}
+            parentSubtaskId={parentSubtaskId}
+            parentTitle={parentTitle}
             supported={supported}
             add={add}
           />

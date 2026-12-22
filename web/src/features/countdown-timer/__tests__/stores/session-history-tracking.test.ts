@@ -11,6 +11,7 @@ const resetTrackingStore = () => {
     trackedIntervals: [],
     reflectionDraft: "",
     idleReminderProgress: {},
+    distractionLogs: [],
   });
 };
 
@@ -160,6 +161,8 @@ describe("session history tracking", () => {
       accumulatedAwakeMilliseconds: 60_000,
       accountedThrough: 61_000,
       reminded: false,
+      acknowledged: false,
+      notificationAttempted: false,
     };
 
     store.setIdleReminderProgress(interval.id, progress);
@@ -212,5 +215,70 @@ describe("session history tracking", () => {
       interval,
     ]);
     expect(useSessionHistoryStore.getState().idleReminderProgress).toEqual({});
+  });
+
+  it("migrates version 4 without rewriting intervals or reminder progress", async () => {
+    const stateBefore = useSessionHistoryStore.getState();
+    const persistedBefore = localStorage.getItem("session-history-storage");
+    const session = {
+      id: "legacy-session",
+      sessionType: "Focus" as const,
+      durationInSeconds: 1_500,
+      completedAt: 2_000,
+      createdAt: 2_000,
+      updatedAt: 2_000,
+    };
+    const interval = {
+      id: "legacy-interval",
+      kind: "idle" as const,
+      startedAt: 3_000,
+      endedAt: null,
+      sessionId: null,
+      userId: null,
+      createdAt: 3_000,
+      updatedAt: 3_000,
+    };
+    const oldProgress = {
+      accumulatedAwakeMilliseconds: 120_000,
+      accountedThrough: 123_000,
+      reminded: true,
+    };
+
+    try {
+      localStorage.setItem(
+        "session-history-storage",
+        JSON.stringify({
+          state: {
+            sessions: [session],
+            lastCompletedSession: session,
+            trackedIntervals: [interval],
+            reflectionDraft: "Keep this reflection",
+            idleReminderProgress: { [interval.id]: oldProgress },
+          },
+          version: 4,
+        }),
+      );
+
+      await useSessionHistoryStore.persist.rehydrate();
+
+      const state = useSessionHistoryStore.getState();
+      expect(state.sessions).toEqual([session]);
+      expect(state.lastCompletedSession).toEqual(session);
+      expect(state.trackedIntervals).toEqual([interval]);
+      expect(state.reflectionDraft).toBe("Keep this reflection");
+      expect(state.distractionLogs).toEqual([]);
+      expect(state.idleReminderProgress[interval.id]).toEqual({
+        ...oldProgress,
+        acknowledged: false,
+        notificationAttempted: false,
+      });
+    } finally {
+      useSessionHistoryStore.setState(stateBefore);
+      if (persistedBefore === null) {
+        localStorage.removeItem("session-history-storage");
+      } else {
+        localStorage.setItem("session-history-storage", persistedBefore);
+      }
+    }
   });
 });

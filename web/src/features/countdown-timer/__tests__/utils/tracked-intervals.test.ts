@@ -121,7 +121,7 @@ describe("tracked interval helpers", () => {
     ]);
   });
 
-  it("splits a cross midnight interval at local day boundaries", () => {
+  it("AC-2, AC-9: splits a cross midnight interval at local day boundaries", () => {
     const start = new Date(2026, 0, 1).getTime();
     const nextDay = new Date(2026, 0, 2).getTime();
     const dayAfter = new Date(2026, 0, 3).getTime();
@@ -147,6 +147,96 @@ describe("tracked interval helpers", () => {
 
     expect(firstDay.idleSeconds).toBe(1_800);
     expect(secondDay.idleSeconds).toBe(1_800);
+  });
+
+  it("AC-9: counts overlapping idle intervals once", () => {
+    const first = makeInterval({
+      id: "idle-1",
+      startedAt: 1_000,
+      endedAt: 5_000,
+    });
+    const second = makeInterval({
+      id: "idle-2",
+      startedAt: 3_000,
+      endedAt: 7_000,
+    });
+
+    const totals = getTrackedTimeTotalsForRange(
+      [first, second],
+      [],
+      0,
+      10_000,
+      10_000,
+    );
+
+    expect(totals.idleSeconds).toBe(6);
+  });
+
+  it("AC-2, AC-9: keeps a daily idle total within one day when duplicate intervals overlap", () => {
+    const from = new Date(2026, 11, 9).getTime();
+    const to = new Date(2026, 11, 10).getTime();
+    const overlapEnd = new Date(2026, 11, 9, 7, 22, 1).getTime();
+    const intervals = [
+      makeInterval({
+        id: "idle-1",
+        startedAt: new Date(2026, 11, 8, 14, 10, 10).getTime(),
+        endedAt: overlapEnd,
+      }),
+      makeInterval({
+        id: "idle-2",
+        startedAt: new Date(2026, 11, 8, 16, 0, 35).getTime(),
+        endedAt: overlapEnd,
+      }),
+      makeInterval({
+        id: "idle-3",
+        startedAt: new Date(2026, 11, 8, 22, 4, 20).getTime(),
+        endedAt: overlapEnd,
+      }),
+      makeInterval({
+        id: "idle-4",
+        startedAt: new Date(2026, 11, 8, 19, 9, 9).getTime(),
+        endedAt: overlapEnd,
+      }),
+    ];
+
+    const totals = getTrackedTimeTotalsForRange(intervals, [], from, to, to);
+
+    expect(totals.idleSeconds).toBe(7 * 60 * 60 + 22 * 60 + 1);
+    expect(totals.idleSeconds).toBeLessThanOrEqual((to - from) / 1000);
+  });
+
+  it("AC-9: counts overlapping overrun intervals for one session type once", () => {
+    const session: CompletedSession = {
+      id: "session-1",
+      sessionType: "Focus",
+      durationInSeconds: 1_500,
+      completedAt: 1_000,
+    };
+    const first = makeInterval({
+      id: "overrun-1",
+      kind: "overrun",
+      sessionId: session.id,
+      startedAt: 1_000,
+      endedAt: 5_000,
+    });
+    const second = makeInterval({
+      id: "overrun-2",
+      kind: "overrun",
+      sessionId: "session-2",
+      startedAt: 3_000,
+      endedAt: 7_000,
+    });
+    const sessions = [session, { ...session, id: "session-2" }];
+
+    const totals = getTrackedTimeTotalsForRange(
+      [first, second],
+      sessions,
+      0,
+      10_000,
+      10_000,
+    );
+
+    expect(totals.overrunBySessionType.Focus).toBe(6);
   });
 
   it("derives overrun totals from the linked session type", () => {

@@ -25,7 +25,7 @@ describe("auth token storage", () => {
   });
 
   it("keeps a token in memory when browser storage is unavailable", () => {
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new DOMException("Storage is unavailable", "SecurityError");
     });
 
@@ -34,7 +34,7 @@ describe("auth token storage", () => {
   });
 
   it("does not fail when browser storage rejects removal", () => {
-    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+    vi.spyOn(localStorage, "removeItem").mockImplementation(() => {
       throw new DOMException("Storage is unavailable", "SecurityError");
     });
 

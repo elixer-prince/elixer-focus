@@ -25,6 +25,7 @@ class SyncContractTest extends TestCase
         'timerSettings',
         'profile',
         'themeSettings',
+        'backgroundSettings',
     ];
 
     /**
@@ -46,7 +47,7 @@ class SyncContractTest extends TestCase
         $token = $user->createToken('web', ['data:read', 'data:write'])->plainTextToken;
 
         $payload = $this->fixture();
-        $this->assertCount(18, $payload);
+        $this->assertCount(20, $payload);
 
         $response = $this->withToken($token)->postJson('/api/sync', [
             'lastSyncVersion' => 0,

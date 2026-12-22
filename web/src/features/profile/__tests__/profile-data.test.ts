@@ -118,6 +118,42 @@ describe("profile data", () => {
     ]);
   });
 
+  it("includes idle activity by start time and exposes labels without notes", () => {
+    const idleInterval = {
+      id: "idle-1",
+      kind: "idle" as const,
+      startedAt: 100,
+      endedAt: null,
+      sessionId: null,
+      userId: null,
+      createdAt: 100,
+      updatedAt: 100,
+    };
+    const logs = [
+      {
+        id: "reason-1",
+        intervalId: idleInterval.id,
+        reasonCode: "phone-social" as const,
+        note: "Private note",
+        userId: null,
+        createdAt: 100,
+        updatedAt: 100,
+      },
+    ];
+
+    expect(
+      getRecentProfileActivity([], [], [idleInterval], 5, 120_100, logs),
+    ).toEqual([
+      {
+        id: "idle-idle-1",
+        kind: "idle",
+        title: "Idle period",
+        detail: "2 minutes · Phone or social",
+        completedAt: 100,
+      },
+    ]);
+  });
+
   it("AC-5: unlocks starter badges when the related activity exists", () => {
     const sessions = [createSession("break", "Short Break", 1)];
     const tasks = [createTask("done", true)];

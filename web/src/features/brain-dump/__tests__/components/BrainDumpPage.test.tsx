@@ -107,7 +107,7 @@ describe("BrainDumpPage", () => {
       name: "What’s on your mind?",
     });
     fireEvent.change(capture, { target: { value: "Draft to keep" } });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new Error("Quota exceeded");
     });
 
@@ -274,7 +274,7 @@ describe("BrainDumpPage", () => {
     render(<BrainDumpPage />);
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = screen.getByRole("dialog", { name: "Delete this thought?" });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new Error("Quota exceeded");
     });
 

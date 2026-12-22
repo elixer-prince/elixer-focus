@@ -1,6 +1,15 @@
 import type { CompletedSession } from "@/features/countdown-timer/types/completed-session";
 import type { CountdownSession } from "@/features/countdown-timer/types/session";
 import type { TrackedInterval } from "@/features/countdown-timer/types/tracked-interval";
+import type {
+  DistractionLog,
+  DistractionLogChanges,
+  DistractionReasonInput,
+} from "@/features/countdown-timer/types/distraction-log";
+import {
+  isDistractionReasonCode,
+  normalizeDistractionNote,
+} from "@/features/countdown-timer/utils/distraction-logs";
 import {
   closeOpenTrackedIntervals,
   openTrackedInterval,
@@ -29,12 +38,15 @@ type SessionHistoryState = {
   trackedIntervals: TrackedInterval[];
   reflectionDraft: string;
   idleReminderProgress: Record<string, IdleReminderProgress>;
+  distractionLogs: DistractionLog[];
 };
 
 export type IdleReminderProgress = {
   accumulatedAwakeMilliseconds: number;
   accountedThrough: number;
   reminded: boolean;
+  acknowledged: boolean;
+  notificationAttempted: boolean;
 };
 
 type SessionHistoryActions = {
@@ -70,6 +82,16 @@ type SessionHistoryActions = {
     progress: IdleReminderProgress,
   ) => void;
   clearIdleReminderProgress: (intervalId: string) => void;
+  saveDistractionLogs: (
+    intervalId: string,
+    reasons: DistractionReasonInput[],
+  ) => DistractionLog[];
+  editDistractionLog: (
+    logId: string,
+    changes: DistractionLogChanges,
+  ) => DistractionLog;
+  removeDistractionLog: (logId: string) => void;
+  dismissIdleReminder: (intervalId: string) => void;
   removeSession: (id: string) => void;
   clearLastCompletedSession: () => void;
 };
@@ -84,6 +106,24 @@ const clearOpenIdleReminderProgress = (state: SessionHistoryState) => {
   });
 };
 
+const createIdleReminderProgress = (at: number): IdleReminderProgress => ({
+  accumulatedAwakeMilliseconds: 0,
+  accountedThrough: at,
+  reminded: false,
+  acknowledged: false,
+  notificationAttempted: false,
+});
+
+const initializeOpenIdleReminderProgress = (state: SessionHistoryState) => {
+  const openIdleInterval = state.trackedIntervals.find(
+    (interval) => interval.kind === "idle" && interval.endedAt === null,
+  );
+  if (openIdleInterval) {
+    state.idleReminderProgress[openIdleInterval.id] ??=
+      createIdleReminderProgress(openIdleInterval.startedAt);
+  }
+};
+
 export const useSessionHistoryStore = create<SessionHistoryStore>()(
   persist(
     immer((set, get) => ({
@@ -92,6 +132,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
       trackedIntervals: [],
       reflectionDraft: "",
       idleReminderProgress: {},
+      distractionLogs: [],
 
       addSession: (sessionType, durationInSeconds) =>
         get().completeSession(
@@ -153,6 +194,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
             attributeOverrun ? id : null,
             intervalId,
           );
+          initializeOpenIdleReminderProgress(state);
         }),
 
       initializeTracking: (at, timerActive, attributeOverrun, transitionId) =>
@@ -202,6 +244,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
             sessionId,
             createTrackedIntervalId(identity, kind),
           );
+          initializeOpenIdleReminderProgress(state);
         }),
 
       startIdleInterval: (at, transitionId) =>
@@ -216,6 +259,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
             null,
             createTrackedIntervalId(identity, "idle"),
           );
+          initializeOpenIdleReminderProgress(state);
         }),
 
       closeIdleInterval: (at) =>
@@ -271,6 +315,7 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
               null,
               createTrackedIntervalId(identity, "idle"),
             );
+            initializeOpenIdleReminderProgress(state);
           }
           state.lastCompletedSession = null;
           state.reflectionDraft = "";
@@ -282,14 +327,207 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
         }),
 
       setIdleReminderProgress: (intervalId, progress) =>
-        set((state) => {
-          state.idleReminderProgress[intervalId] = progress;
-        }),
+        (() => {
+          const previousState = get();
+          try {
+            set((state) => {
+              state.idleReminderProgress[intervalId] = progress;
+            });
+          } catch (error) {
+            try {
+              set(previousState, true);
+            } catch {
+              // Preserve the original storage error for the caller.
+            }
+            throw error;
+          }
+        })(),
 
       clearIdleReminderProgress: (intervalId) =>
         set((state) => {
           delete state.idleReminderProgress[intervalId];
         }),
+
+      saveDistractionLogs: (intervalId, reasons) => {
+        const current = get();
+        const interval = current.trackedIntervals.find(
+          (trackedInterval) => trackedInterval.id === intervalId,
+        );
+        if (!interval || interval.kind !== "idle") {
+          throw new Error("This idle interval is no longer available.");
+        }
+        if (!Array.isArray(reasons) || reasons.length === 0) {
+          throw new Error("Choose at least one distraction reason.");
+        }
+
+        const usedReasons = new Set(
+          current.distractionLogs
+            .filter((log) => log.intervalId === intervalId)
+            .map((log) => log.reasonCode),
+        );
+        const createdAt = Date.now();
+        const logs = reasons.map(({ reasonCode, note }) => {
+          if (!isDistractionReasonCode(reasonCode)) {
+            throw new Error("Choose a valid distraction reason.");
+          }
+          if (usedReasons.has(reasonCode)) {
+            throw new Error("This reason is already saved for the interval.");
+          }
+          usedReasons.add(reasonCode);
+          return {
+            id: crypto.randomUUID(),
+            intervalId,
+            reasonCode,
+            note: normalizeDistractionNote(note),
+            userId: null,
+            createdAt,
+            updatedAt: createdAt,
+          } satisfies DistractionLog;
+        });
+        const previousState = get();
+
+        try {
+          set((state) => {
+            state.distractionLogs.push(...logs);
+            const progress =
+              state.idleReminderProgress[intervalId] ??
+              createIdleReminderProgress(interval.startedAt);
+            state.idleReminderProgress[intervalId] = {
+              ...progress,
+              acknowledged: true,
+            };
+          });
+        } catch (error) {
+          try {
+            set(previousState, true);
+          } catch {
+            // The original storage error is the one the caller needs to handle.
+          }
+          throw error;
+        }
+
+        return logs;
+      },
+
+      editDistractionLog: (logId, changes) => {
+        const current = get();
+        const existing = current.distractionLogs.find(
+          (log) => log.id === logId,
+        );
+        if (!existing)
+          throw new Error("This distraction reason no longer exists.");
+        const interval = current.trackedIntervals.find(
+          (trackedInterval) => trackedInterval.id === existing.intervalId,
+        );
+        if (!interval || interval.kind !== "idle") {
+          throw new Error(
+            "This distraction reason is not linked to idle time.",
+          );
+        }
+
+        const reasonCode = changes.reasonCode ?? existing.reasonCode;
+        if (!isDistractionReasonCode(reasonCode)) {
+          throw new Error("Choose a valid distraction reason.");
+        }
+        if (
+          current.distractionLogs.some(
+            (log) =>
+              log.id !== existing.id &&
+              log.intervalId === existing.intervalId &&
+              log.reasonCode === reasonCode,
+          )
+        ) {
+          throw new Error("This reason is already saved for the interval.");
+        }
+        const note = Object.hasOwn(changes, "note")
+          ? normalizeDistractionNote(changes.note)
+          : existing.note;
+        const updatedAt = Date.now();
+        const updatedLog = { ...existing, reasonCode, note, updatedAt };
+        const previousState = get();
+
+        try {
+          set((state) => {
+            const index = state.distractionLogs.findIndex(
+              (log) => log.id === logId,
+            );
+            if (index < 0)
+              throw new Error("This distraction reason no longer exists.");
+            state.distractionLogs[index] = updatedLog;
+            const progress =
+              state.idleReminderProgress[existing.intervalId] ??
+              createIdleReminderProgress(interval.startedAt);
+            state.idleReminderProgress[existing.intervalId] = {
+              ...progress,
+              acknowledged: true,
+            };
+          });
+        } catch (error) {
+          try {
+            set(previousState, true);
+          } catch {
+            // The original storage error is the one the caller needs to handle.
+          }
+          throw error;
+        }
+
+        return updatedLog;
+      },
+
+      removeDistractionLog: (logId) => {
+        const current = get();
+        if (!current.distractionLogs.some((log) => log.id === logId)) {
+          throw new Error("This distraction reason no longer exists.");
+        }
+        const previousState = get();
+
+        try {
+          set((state) => {
+            state.distractionLogs = state.distractionLogs.filter(
+              (log) => log.id !== logId,
+            );
+          });
+        } catch (error) {
+          try {
+            set(previousState, true);
+          } catch {
+            // The original storage error is the one the caller needs to handle.
+          }
+          throw error;
+        }
+      },
+
+      dismissIdleReminder: (intervalId) => {
+        const current = get();
+        const interval = current.trackedIntervals.find(
+          (trackedInterval) =>
+            trackedInterval.id === intervalId &&
+            trackedInterval.kind === "idle" &&
+            trackedInterval.endedAt === null,
+        );
+        if (!interval)
+          throw new Error("This idle reminder is no longer active.");
+        const previousState = get();
+
+        try {
+          set((state) => {
+            const progress =
+              state.idleReminderProgress[intervalId] ??
+              createIdleReminderProgress(interval.startedAt);
+            state.idleReminderProgress[intervalId] = {
+              ...progress,
+              acknowledged: true,
+            };
+          });
+        } catch (error) {
+          try {
+            set(previousState, true);
+          } catch {
+            // The original storage error is the one the caller needs to handle.
+          }
+          throw error;
+        }
+      },
 
       removeSession: (id) =>
         set((state) => {
@@ -332,24 +570,33 @@ export const useSessionHistoryStore = create<SessionHistoryStore>()(
     })),
     createPersistOptions<SessionHistoryStore>({
       name: "session-history-storage",
-      version: 4,
-      migrate: (state) => {
+      version: 5,
+      migrate: (state, version) => {
         const persisted = state as Partial<SessionHistoryStore> | null;
-        if (persisted) persisted.idleReminderProgress ??= {};
-        persisted?.sessions?.forEach((session) => {
-          session.createdAt ??= session.completedAt;
-          session.updatedAt ??= session.completedAt;
+        if (!persisted) return state as SessionHistoryStore;
+        persisted.idleReminderProgress ??= {};
+        persisted.distractionLogs ??= [];
+        Object.values(persisted.idleReminderProgress).forEach((progress) => {
+          if (!progress || typeof progress !== "object") return;
+          progress.acknowledged ??= false;
+          progress.notificationAttempted ??= false;
         });
-        if (persisted?.lastCompletedSession) {
-          persisted.lastCompletedSession.createdAt ??=
-            persisted.lastCompletedSession.completedAt;
-          persisted.lastCompletedSession.updatedAt ??=
-            persisted.lastCompletedSession.completedAt;
+        if (version < 4) {
+          persisted.sessions?.forEach((session) => {
+            session.createdAt ??= session.completedAt;
+            session.updatedAt ??= session.completedAt;
+          });
+          if (persisted.lastCompletedSession) {
+            persisted.lastCompletedSession.createdAt ??=
+              persisted.lastCompletedSession.completedAt;
+            persisted.lastCompletedSession.updatedAt ??=
+              persisted.lastCompletedSession.completedAt;
+          }
+          persisted.trackedIntervals?.forEach((interval) => {
+            interval.createdAt ??= interval.startedAt;
+            interval.updatedAt ??= interval.startedAt;
+          });
         }
-        persisted?.trackedIntervals?.forEach((interval) => {
-          interval.createdAt ??= interval.startedAt;
-          interval.updatedAt ??= interval.startedAt;
-        });
         return persisted as SessionHistoryStore;
       },
     }),
@@ -558,6 +805,12 @@ export const useLastCompletedSession = () =>
 
 export const useTrackedIntervals = () =>
   useSessionHistoryStore((state) => state.trackedIntervals);
+
+export const useIdleReminderProgress = () =>
+  useSessionHistoryStore((state) => state.idleReminderProgress);
+
+export const useDistractionLogs = () =>
+  useSessionHistoryStore((state) => state.distractionLogs);
 
 export const useReflectionDraft = () =>
   useSessionHistoryStore((state) => state.reflectionDraft);

@@ -181,6 +181,47 @@ class SyncApiTest extends TestCase
         $this->assertSame('Newer', $response->json('data.tasks.0.title'));
     }
 
+    public function test_category_move_does_not_overwrite_newer_task_edit_in_the_same_second(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->token($user);
+        $taskId = (string) Str::uuid();
+        $createdAt = '2026-12-09T12:34:00.000000Z';
+
+        $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+            'tasks' => [[
+                'id' => $taskId,
+                'title' => 'Remote edit',
+                'category' => 'urgent-important',
+                'isCompleted' => false,
+                'isSelected' => false,
+                'description' => 'Remote notes',
+                'createdAt' => $createdAt,
+                'updatedAt' => '2026-12-09T12:34:56.900000Z',
+            ]],
+        ])->assertOk();
+
+        $response = $this->withToken($token)->postJson('/api/sync', [
+            'lastSyncVersion' => 0,
+            'tasks' => [[
+                'id' => $taskId,
+                'title' => 'Stale local title',
+                'category' => 'not-urgent-important',
+                'isCompleted' => false,
+                'isSelected' => false,
+                'description' => 'Stale local notes',
+                'createdAt' => $createdAt,
+                'updatedAt' => '2026-12-09T12:34:56.800000Z',
+            ]],
+        ])->assertOk();
+
+        $this->assertCount(1, $response->json('data.conflicts'));
+        $this->assertSame('Remote edit', $response->json('data.tasks.0.title'));
+        $this->assertSame('urgent-important', $response->json('data.tasks.0.category'));
+        $this->assertSame('Remote notes', $response->json('data.tasks.0.description'));
+    }
+
     public function test_soft_delete_syncs_and_removes_locally(): void
     {
         $user = User::factory()->create();

@@ -39,8 +39,10 @@ describe("pauseButton", () => {
   it("should render a pause icon", () => {
     render(<MockPauseButton />);
 
-    const pauseIcon = screen.getByRole("img", { name: /pause music button/i });
-    expect(pauseIcon).toBeInTheDocument();
+    const pauseButton = screen.getByRole("button", {
+      name: /pause music button/i,
+    });
+    expect(pauseButton.querySelector("svg")).toBeInTheDocument();
   });
 
   it("should pause the song when clicked", async () => {

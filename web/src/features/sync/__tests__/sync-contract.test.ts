@@ -16,6 +16,7 @@ import { useSessionStore } from "@/features/countdown-timer/stores/session-store
 import { useSessionHistoryStore } from "@/features/countdown-timer/stores/session-history-store";
 import { useProfileStore } from "@/features/profile/stores/profile-store";
 import { useMusicPlayerStore } from "@/features/music-player/stores/store";
+import { useBackgroundStore } from "@/features/backgrounds/stores/background-store";
 import { syncAdapters } from "@/features/sync/services/sync-registry";
 import { useThemeStore } from "@/stores/theme";
 
@@ -382,6 +383,13 @@ const seedStores = () => {
     themeSelectionChangedDuringSync: false,
     themeSyncNeedsPush: false,
   });
+  useBackgroundStore.getState().reset();
+  useBackgroundStore.setState({
+    activeBackgroundId: null,
+    createdAt: T0,
+    updatedAt: T1,
+    backgroundSyncInitialized: true,
+  });
 };
 
 const extractPayload = () => {
@@ -400,7 +408,27 @@ describe("sync wire contract fixture", () => {
     expect(Object.keys(payload).sort()).toEqual(
       syncAdapters.map((adapter) => adapter.key).sort(),
     );
-    expect(Object.keys(payload)).toHaveLength(18);
+    expect(Object.keys(payload)).toHaveLength(20);
+  });
+
+  it("extracts background metadata only and keeps settings as a singleton", () => {
+    const payload = extractPayload();
+    const assets = payload.backgroundAssets as Array<Record<string, unknown>>;
+    const settings = payload.backgroundSettings as Array<
+      Record<string, unknown>
+    >;
+
+    expect(assets).toEqual([]);
+    expect(settings).toEqual([
+      {
+        activeBackgroundId: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-02T00:00:00.000Z",
+      },
+    ]);
+    expect(settings[0]).not.toHaveProperty("id");
+    expect(settings[0]).not.toHaveProperty("url");
+    expect(settings[0]).not.toHaveProperty("objectKey");
   });
 
   it("extracts theme settings as a singleton without an id", () => {

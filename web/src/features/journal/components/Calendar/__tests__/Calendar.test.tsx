@@ -7,6 +7,12 @@ import { subMonths } from "date-fns";
 
 import JournalCalendar from "@/features/journal/components/Calendar/Index";
 
+const mockSessions: Array<{
+  id: string;
+  sessionType: "Focus" | "Short Break" | "Long Break";
+  durationInSeconds: number;
+  completedAt: number;
+}> = [];
 const mockEntries: Array<{
   id: string;
   date: string;
@@ -38,8 +44,13 @@ vi.mock("@/features/journal/stores/journal-store", () => {
   };
 });
 
+vi.mock("@/features/countdown-timer/stores/session-history-store", () => ({
+  useSessions: () => mockSessions,
+}));
+
 afterEach(() => {
   vi.clearAllMocks();
+  mockSessions.length = 0;
   mockEntries.length = 0;
   mockNotes.length = 0;
 });
@@ -93,6 +104,75 @@ describe("Journal Calendar", () => {
 
     const dayWithEntry = document.querySelector(".day-with-entry");
     expect(dayWithEntry).toBeInTheDocument();
+  });
+
+  it("marks days with focus sessions even without journal content", () => {
+    const focusDate = new Date();
+    focusDate.setHours(12, 0, 0, 0);
+    mockSessions.push({
+      id: "focus-session",
+      sessionType: "Focus",
+      durationInSeconds: 1500,
+      completedAt: focusDate.getTime(),
+    });
+
+    render(
+      <JournalCalendar onSelectDate={onSelectDate} selectedDate={undefined} />,
+    );
+
+    expect(
+      document.querySelector(".day-with-focus-session"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows separate dots for focus sessions and journal entries", () => {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    const dateString = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    mockEntries.push({
+      id: "entry-1",
+      date: dateString,
+      userId: null,
+      content: "Journal content",
+      createdAt: 1000,
+      updatedAt: 1000,
+    });
+    mockSessions.push({
+      id: "focus-session",
+      sessionType: "Focus",
+      durationInSeconds: 1500,
+      completedAt: date.getTime(),
+    });
+
+    render(
+      <JournalCalendar onSelectDate={onSelectDate} selectedDate={undefined} />,
+    );
+
+    expect(
+      document.querySelector(".day-with-entry.day-with-focus-session"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Focus session")).toBeInTheDocument();
+    expect(screen.getByText("Journal entry")).toBeInTheDocument();
+    expect(
+      screen.getByText("Focus session").previousElementSibling,
+    ).toHaveClass("focus-indicator-color");
+    expect(
+      screen.getByText("Journal entry").previousElementSibling,
+    ).toHaveClass("bg-secondary");
+    const calendarStyles = document.querySelector(
+      ".journal-calendar style",
+    )?.textContent;
+    expect(calendarStyles).toContain(
+      "--focus-indicator-color: color-mix(in srgb, var(--color-primary) 55%, var(--color-base-content));",
+    );
+    expect(calendarStyles).toContain(
+      ".day-with-entry.day-with-focus-session::before",
+    );
+    expect(calendarStyles).toContain(
+      ".day-with-entry.day-with-focus-session::after",
+    );
+    expect(calendarStyles).toContain("left: calc(50% - 7px);");
+    expect(calendarStyles).toContain("left: calc(50% + 2px);");
   });
 
   it("does not mark days with empty content", () => {

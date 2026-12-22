@@ -1,5 +1,4 @@
 import NewTaskInput from "@/features/tasks/components/NewTaskInput";
-import GhostTask from "@/features/tasks/components/Task/Ghost";
 import Task from "@/features/tasks/components/Task/Index";
 import { useTasks } from "@/stores";
 import type {
@@ -22,28 +21,32 @@ type CompletionTransition = {
 
 interface TaskListProps {
   columnCategory: TaskCategory;
-  inputShown: boolean;
-  setInputShown: Dispatch<SetStateAction<boolean>>;
-  placeholder: string;
+  inputShown?: boolean;
+  setInputShown?: Dispatch<SetStateAction<boolean>>;
+  placeholder?: string;
   isDragging?: boolean;
   isSortingDisabled?: boolean;
   tasks?: TaskData[];
-  taskSurface?: "matrix" | "home";
+  taskSurface?: "drawer" | "home" | "matrix";
   onTaskExitStart?: (id: string) => void;
   onTaskExitEnd?: (id: string, wasFocused: boolean) => void;
+  onOpenSubtasks?: (taskId: string) => void;
+  onMoveCategory?: (id: string, category: TaskCategory) => void;
 }
 
 const TaskList = ({
   columnCategory,
-  inputShown,
+  inputShown = false,
   setInputShown,
   placeholder,
   isDragging = false,
   isSortingDisabled = false,
   tasks: previewTasks,
-  taskSurface = "home",
+  taskSurface = "drawer",
   onTaskExitStart,
   onTaskExitEnd,
+  onOpenSubtasks,
+  onMoveCategory,
 }: TaskListProps) => {
   const allTasks = useTasks();
   const [completionTransitions, setCompletionTransitions] = useState<
@@ -149,19 +152,14 @@ const TaskList = ({
       tabIndex={-1}
       className="tasks-container__task-list focus-visible:outline-primary flex flex-col gap-4 overflow-auto pt-1 pr-1 pb-4 pl-4 focus-visible:outline-2 focus-visible:outline-offset-2"
     >
-      {columnCategory !== "uncategorised" && inputShown && (
-        <div className="mr-3">
-          <NewTaskInput
-            columnCategory={columnCategory}
-            setInputShown={setInputShown}
-            placeholder={placeholder}
-            disabled={isDragging}
-          />
-        </div>
+      {inputShown && setInputShown && (
+        <NewTaskInput
+          columnCategory={columnCategory}
+          setInputShown={setInputShown}
+          placeholder={placeholder}
+          disabled={isDragging}
+        />
       )}
-
-      {tasks.length === 0 && !inputShown && <GhostTask />}
-
       {tasks.map(
         (
           {
@@ -189,6 +187,10 @@ const TaskList = ({
             index={index}
             isSortingDisabled={isSortingDisabled}
             taskSurface={taskSurface}
+            onOpenSubtasks={
+              onOpenSubtasks ? () => onOpenSubtasks(id) : undefined
+            }
+            onMoveCategory={onMoveCategory}
             completionTransition={{
               status: completionTransitions.get(id)?.status,
               onStart: handleCompletionStart,

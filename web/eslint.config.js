@@ -21,6 +21,7 @@ export default defineConfig([
       parserOptions: {
         projectService: {
           allowDefaultProject: [
+            "e2e/journal.spec.ts",
             "e2e/music-player.spec.ts",
             "e2e/profile.spec.ts",
             "e2e/tasks.spec.ts",

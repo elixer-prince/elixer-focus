@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AuthRateLimit;
 use App\Http\Middleware\CaptureAuthRequestUuid;
+use App\Http\Middleware\EnsureAccountNotPending;
 use App\Http\Middleware\EnsureAuthApiEnabled;
 use App\Http\Middleware\NormalizeAuthEmail;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'auth.api.enabled' => EnsureAuthApiEnabled::class,
+            'auth.account.active' => EnsureAccountNotPending::class,
             'auth.email.normalize' => NormalizeAuthEmail::class,
             'auth.request.context' => CaptureAuthRequestUuid::class,
             'auth.rate' => AuthRateLimit::class,

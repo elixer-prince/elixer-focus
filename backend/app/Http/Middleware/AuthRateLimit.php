@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Services\AuthAuditLogger;
 use Closure;
 use Illuminate\Http\Request;
@@ -22,6 +23,20 @@ class AuthRateLimit
         $emailDigest = hash_hmac('sha256', $normalizedEmail, $keySecret);
         $ipDigest = hash_hmac('sha256', $ip, $keySecret);
         $emailIpDigest = hash_hmac('sha256', serialize([$normalizedEmail, $ip]), $keySecret);
+        $userIpDigest = hash_hmac(
+            'sha256',
+            serialize([$request->user()?->getAuthIdentifier(), $ip]),
+            $keySecret,
+        );
+
+        if (
+            $policy === 'account-deletion'
+            && ($request->user()?->deletion_pending_at !== null
+                || ! is_string($request->input('password'))
+                || $request->input('password') === '')
+        ) {
+            return $next($request);
+        }
 
         [$key, $maximum, $auditEvent] = match ($policy) {
             'signup' => ['auth:signup:'.$ipDigest, 3, null],
@@ -30,6 +45,7 @@ class AuthRateLimit
             'password-reset-email' => ['auth:email:'.$emailDigest, 1, 'password_reset_request'],
             'register-email' => ['auth:email:'.$emailDigest, 1, 'verification_email_request'],
             'password-reset' => ['auth:reset:'.$emailIpDigest, 5, null],
+            'account-deletion' => ['auth:account-deletion:'.$userIpDigest, 5, null],
             default => throw new \InvalidArgumentException('Unknown auth rate limit policy.'),
         };
 
@@ -40,10 +56,17 @@ class AuthRateLimit
                 $this->auditLogger->record($auditEvent, 'rate_limited');
             }
 
-            $this->auditLogger->record('rate_limit_rejected', 'rate_limited');
+            $user = $policy === 'account-deletion' ? $request->user() : null;
+            $this->auditLogger->record(
+                'rate_limit_rejected',
+                'rate_limited',
+                $user instanceof User ? $user : null,
+                $user instanceof User ? $user->currentAccessToken()?->name : null,
+            );
 
             return response()->json([
                 'success' => false,
+                'data' => null,
                 'message' => 'Too Many Requests.',
             ], 429, ['Retry-After' => (string) $retryAfter]);
         }

@@ -5,29 +5,29 @@
 
 ## Summary
 
-Give your personal productivity pages a stable `/my/` route group while keeping the timer dashboard at `/`. The new paths make room for future social pages without changing how the existing pages work. Old page paths redirect to their new destinations, while public pages for other users remain future work.
+Keep the current user's Profile, Journal, Brain dump, and Calendar pages under `/my/`, with `/` as the timer dashboard. Tasks remain available through the shared drawer opened from Home. Former task URLs redirect to Home and open the drawer, so old bookmarks keep working without a separate Tasks page.
 
 ## Context
 
-The web app uses React Router, its existing browser navigation library, under a shared default layout. Profile, Journal, Calendar, and Tasks currently use top level paths. Brain dump already lives at `/my/brain-dump`. Desktop and mobile navigation share one ordered list of page links.
+The web app uses React Router under a shared default layout. Profile, Journal, and Calendar use personal routes, and Brain dump lives at `/my/brain-dump`. Task management is provided by a shared drawer that can open from Home. Desktop and mobile navigation share one ordered list of page links.
 
-The web scope calls for a consistent personal route group and requires existing URL behavior to be defined. The app is in alpha, and the timer is still the main home page. Future social sections such as Feed, Reels, and Discover are planned, but user identity and public page access are not part of this route change.
+The web scope calls for a consistent personal route group and defined behavior for existing URLs. The app is in alpha, and the timer remains the Home page. Future social sections such as Feed, Reels, and Discover are planned, but user identity and public page access are not part of this route change.
 
 ## Requirements
 
 **User stories**:
 
-- As a user, I want my productivity pages under a predictable `/my/` route group so I can distinguish them from future social sections.
-- As a user, I want old page paths to continue taking me to the right page while the new paths become canonical.
-- As a user, I want the timer dashboard to remain the home page until social features are available.
+- As a user, I want my personal pages under a predictable `/my/` route group so I can distinguish them from future social sections.
+- As a user, I want old page and task URLs to continue taking me to the right page or task drawer.
+- As a user, I want to manage tasks from Home without a separate Tasks page.
 
 **Acceptance criteria** (the contract, each criterion is IDed and independently checkable):
 
-- **AC-1**: The default app layout renders the existing Profile, Journal, Brain dump, Calendar, and Tasks pages at `/my/profile`, `/my/journal`, `/my/brain-dump`, `/my/calendar`, and `/my/tasks`, respectively. Page content and existing data behavior do not change.
-- **AC-2**: Visiting `/profile`, `/journal`, `/calendar`, or `/tasks` triggers a client side React Router redirect to the matching canonical `/my/` path and replaces the current history entry. `/my/brain-dump` remains unchanged.
+- **AC-1**: The default app layout renders Profile, Journal, Brain dump, and Calendar at `/my/profile`, `/my/journal`, `/my/brain-dump`, and `/my/calendar`. Home provides access to task management through the shared drawer, not a separate Tasks page.
+- **AC-2**: Visiting `/profile`, `/journal`, or `/calendar` redirects to the matching canonical `/my/` path and replaces the current history entry. Visiting `/tasks` or `/my/tasks` redirects to `/`, replaces the current history entry, and opens the shared task drawer.
 - **AC-3**: Visiting `/my` triggers a client side React Router redirect to `/my/profile` and replaces the current history entry. No new overview page is added.
-- **AC-4**: Desktop and mobile navigation keep their existing labels and order, Home, Journal, Brain dump, Calendar, Tasks, Profile, and link to `/`, `/my/journal`, `/my/brain-dump`, `/my/calendar`, `/my/tasks`, and `/my/profile`, respectively.
-- **AC-5**: The timer dashboard remains at `/`.
+- **AC-4**: Desktop and mobile navigation use the labels and order Home, Journal, Brain dump, Calendar, Profile, linking to `/`, `/my/journal`, `/my/brain-dump`, `/my/calendar`, and `/my/profile`. Tasks is not a navigation link.
+- **AC-5**: The timer dashboard remains at `/`, and its Tasks button opens the shared task drawer.
 - **AC-6**: Existing authentication and settings routes remain unchanged.
 - **AC-7**: An unknown child path under `/my/` uses the existing not found behavior.
 - **AC-8**: Directly opening or refreshing any canonical `/my/` page path renders the matching existing page.
@@ -35,59 +35,59 @@ The web scope calls for a consistent personal route group and requires existing 
 
 ## Options considered
 
-### Option 1: Keep the current mixed paths
+### Option 1: Keep mixed paths and a Tasks page
 
-Leave Profile, Journal, Calendar, and Tasks at their current top level paths, with Brain dump as the only personal route.
+Keep Profile, Journal, Calendar, and Tasks as pages at their current top level paths, with Brain dump as the only personal route.
 
 **Pros**:
 
 - No route or navigation changes are needed.
-- Existing links keep their current destinations.
+- Existing links and the separate Tasks page keep their current destinations.
 
 **Cons**:
 
 - Personal pages remain split between unrelated path shapes.
 - The route structure does not match the planned personal workspace or leave a clear boundary for future social sections.
 
-### Option 2: Keep both path forms as aliases
+### Option 2: Put every page under `/my/`
 
-Add the `/my/` paths but keep old paths rendering the same pages indefinitely.
-
-**Pros**:
-
-- Both path forms work without redirect behavior.
-- The change can be introduced alongside current links.
-
-**Cons**:
-
-- Each page has multiple working URLs, making it less clear which path is canonical.
-- Future links, tests, and route changes must account for both forms.
-
-### Option 3: Use `/my/` as canonical and redirect old paths
-
-Move the personal pages to `/my/` paths and redirect the former paths to their new destinations.
+Make Profile, Journal, Brain dump, Calendar, and Tasks pages under `/my/`, and redirect their old paths to the new locations.
 
 **Pros**:
 
-- Each page has one canonical path while people who enter an old path still reach the page.
-- The app can make the change in one release without a data migration or new service.
+- Every productivity page follows one route pattern.
+- The existing navigation and task page can continue to work as page based experiences.
 
 **Cons**:
 
-- Redirects add a small amount of route configuration and need coverage in route tests.
-- This establishes a personal route convention before the future user identity and public page rules are built.
+- Tasks remains a separate page even though the shared drawer is the task management experience.
+- Removing the task page later would require another route and navigation change.
+
+### Option 3: Keep personal pages under `/my/` and tasks in the shared drawer
+
+Use `/my/` for Profile, Journal, Brain dump, and Calendar. Keep task management in the shared drawer opened from Home, and redirect both former task URLs to Home with the drawer open.
+
+**Pros**:
+
+- Personal pages have one canonical path, and old URLs still lead users to their content or tasks.
+- The existing shared drawer remains the single task management experience, with no data migration or new service.
+
+**Cons**:
+
+- Redirects add route configuration and need coverage in route tests. The task redirects also pass one time navigation state to Home.
+- This establishes a personal route convention before future user identity and public page rules are built.
 
 ## Decision
 
-**Chosen option**: Option 3: Use `/my/` as canonical and redirect old paths
+**Chosen option**: Option 3: Keep personal pages under `/my/` and tasks in the shared drawer
 
-Use `/my/` for the current user's productivity workspace, including pages that will not have public user equivalents. Keep the existing page slugs beneath the prefix, use client side React Router redirects for old paths with history replacement, and leave `/` as the timer dashboard. Future user pages may use the same page slug after a username, such as `/:username/profile` and `/:username/calendar`; only Profile and Calendar are planned as possible other user views, and Calendar would be available only when its owner makes it public. Do not add those username routes or public access behavior in this feature.
+Use `/my/` for the current user's Profile, Journal, Brain dump, and Calendar pages. Redirect old paths for those pages with history replacement. Keep `/` as the timer dashboard and keep task management in the shared drawer opened from Home. Redirect `/tasks` and `/my/tasks` to `/` with history replacement and state that opens the drawer. Future user pages may use the same page slug after a username, such as `/:username/profile` and `/:username/calendar`; only Profile and Calendar are planned as possible other user views, and Calendar would be available only when its owner makes it public. Do not add those username routes or public access behavior in this feature.
 
 Keep future social sections such as Feed, Reels, and Discover as their own top level routes. The `/my/` prefix describes the current user's productivity workspace, not a permission rule.
 
 ## Rationale
 
-This is a small route change in an existing React Router app, and the scope calls for a consistent personal URL structure. Redirects give old manually entered paths a useful outcome without maintaining duplicate page aliases. Since the app is in alpha and the routes do not change stored data, a direct route migration is simpler than a staged migration.
+This is a small route change in an existing React Router app, and the scope calls for a consistent personal URL structure. The shared drawer is already the task management experience, and Home can open it directly. Redirecting old task URLs to Home with one time navigation state keeps bookmarks useful without bringing back a separate page or adding data migration.
 
 Keeping `/` as the timer dashboard preserves the current entry point while social sections are not yet available. Deferring username routes also avoids implying that local Profile or Calendar data is already safe or available for other users to view.
 
@@ -108,11 +108,10 @@ There are no HTTP endpoints. The existing React Router configuration resolves th
 | `/my/journal` | Render the existing Journal page |
 | `/my/brain-dump` | Render the existing Brain dump page |
 | `/my/calendar` | Render the existing Calendar page |
-| `/my/tasks` | Render the existing Tasks page |
 | `/profile` | Client side React Router redirect to `/my/profile` with history replacement |
 | `/journal` | Client side React Router redirect to `/my/journal` with history replacement |
 | `/calendar` | Client side React Router redirect to `/my/calendar` with history replacement |
-| `/tasks` | Client side React Router redirect to `/my/tasks` with history replacement |
+| `/tasks` and `/my/tasks` | Client side React Router redirect to `/` with history replacement and `openTaskDrawer` navigation state |
 | Unknown `/my/` child | Render the existing not found page |
 
 **Value sourcing**:
@@ -122,18 +121,21 @@ There are no HTTP endpoints. The existing React Router configuration resolves th
 | Render a personal page | Page component | Existing route component mapped to the canonical path in `web/src/app/router.tsx` |
 | Redirect an old path | Destination path | Fixed path mapping in the router, as listed above |
 | Resolve `/my` | Default destination `/my/profile` | This decision |
+| Open the task drawer from a legacy URL | `/` destination and `openTaskDrawer` state | Fixed redirect in `web/src/app/router.tsx`, consumed once by `web/src/app/layout/Default.tsx` |
+| Open the task drawer from Home | Open drawer action | Shared `useOpenTaskDrawer` hook used by `web/src/app/routes/(root)/Index.tsx` |
 | Render desktop and mobile links | Labels, order, and canonical destinations | Shared `defaultLinks` in `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx` |
 | Render an unknown personal path | Not found page | Existing router error handling and `web/src/app/routes/404.tsx` |
 
 **Key invariants**:
 
 - `/my/` identifies the current user's productivity workspace. It does not make its pages public or enforce access control.
-- The five named personal pages use the canonical paths in the route table. Brain dump keeps its existing path.
-- Old paths redirect rather than remain as page aliases. Redirects replace the current history entry.
+- Profile, Journal, Brain dump, and Calendar use the canonical paths in the route table.
+- Old personal paths redirect rather than remain as page aliases. Redirects replace the current history entry.
+- Tasks are managed in the shared drawer, opened from Home or by the `/tasks` and `/my/tasks` compatibility redirects. The default layout consumes and clears the redirect state.
 - `/my` redirects to `/my/profile`; it is not a new overview page.
 - `/` remains the timer dashboard. Authentication and settings routes are outside this change.
 - Username routes are a future convention only. Profile and Calendar are the selected candidates for other user views; a Calendar view is public only when its owner has made it public. No username route or public data access is implemented here.
-- Navigation keeps the same labels and order on desktop and mobile, using the shared link list.
+- Navigation keeps the labels and order Home, Journal, Brain dump, Calendar, Profile on desktop and mobile, using the shared link list. Tasks is not a navigation link.
 
 **Security model**:
 
@@ -141,11 +143,12 @@ No authentication or authorization behavior changes. The route prefix is organiz
 
 **Critical test scenarios** (each maps to an acceptance criterion in Requirements):
 
-- Open each canonical `/my/` path and confirm it renders the existing page under the default layout; verify **AC-1** and **AC-8**.
-- Open each old path and confirm it redirects to the corresponding canonical path, replacing the current history entry; verify **AC-2**.
+- Open each canonical `/my/` page path and confirm it renders under the default layout; verify **AC-1** and **AC-8**.
+- Open `/profile`, `/journal`, and `/calendar` and confirm each redirects to its canonical path, replacing the current history entry; verify **AC-2**.
+- Open `/tasks` and `/my/tasks` and confirm each redirects to `/`, opens the shared drawer, and consumes its navigation state; verify **AC-2**.
 - Open `/my` and confirm it redirects to `/my/profile` without rendering an overview page; verify **AC-3**.
-- Compare desktop and mobile navigation labels, order, and destinations; verify **AC-4**.
-- Confirm `/` still renders the timer dashboard; verify **AC-5**.
+- Compare desktop and mobile navigation labels, order, and destinations, with no Tasks link; verify **AC-4**.
+- Confirm `/` renders the timer dashboard and its Tasks button opens the shared drawer; verify **AC-5**.
 - Confirm authentication and settings routes still resolve; verify **AC-6**.
 - Visit an unknown `/my/` child and confirm the existing not found page appears; verify **AC-7**.
 - Directly open and refresh each canonical path and confirm its page renders; verify **AC-8**.
@@ -153,10 +156,10 @@ No authentication or authorization behavior changes. The route prefix is organiz
 
 ## Build plan
 
-Follow the Skateboard approach by first making the complete personal route set usable with compatibility redirects, then point the shared navigation at the canonical paths.
+Follow the Skateboard approach by first making the personal routes and task compatibility redirects usable, then point the shared navigation at the canonical paths.
 
-1. [x] Add the `/my/` route group, map the existing page components to the canonical paths, add the `/my` and old path redirects, and cover route resolution, history replacement, root behavior, existing route groups, direct access, and not found behavior. Satisfies **AC-1**, **AC-2**, **AC-3**, **AC-5**, **AC-6**, **AC-7**, **AC-8**, and **AC-9**.
-2. [x] Update the shared desktop and mobile navigation destinations while preserving labels and order, then update the focused navigation tests. Satisfies **AC-4**.
+1. [x] Add the `/my/` routes for the four personal pages, the `/my` redirect, the old personal path redirects, and the task URL redirects that open the shared drawer. Cover route resolution, history replacement, Home task access, existing route groups, direct access, and not found behavior. Satisfies **AC-1**, **AC-2**, **AC-3**, **AC-5**, **AC-6**, **AC-7**, **AC-8**, and **AC-9**.
+2. [x] Update the shared desktop and mobile navigation to the canonical personal paths, with no Tasks link, then update the focused navigation tests. Satisfies **AC-4**.
 
 ## Consequences
 

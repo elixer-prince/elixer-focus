@@ -92,6 +92,22 @@ return [
             ],
         ],
 
+        'background_r2' => [
+            'driver' => 's3',
+            'key' => env('BACKGROUND_R2_ACCESS_KEY_ID'),
+            'secret' => env('BACKGROUND_R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('BACKGROUND_R2_BUCKET'),
+            'endpoint' => env('BACKGROUND_R2_ENDPOINT'),
+            'use_path_style_endpoint' => false,
+            'throw' => true,
+            'report' => false,
+            'http' => [
+                'connect_timeout' => 5,
+                'timeout' => 20,
+            ],
+        ],
+
     ],
 
     /*

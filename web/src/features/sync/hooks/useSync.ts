@@ -17,6 +17,8 @@ import {
   useProfileStore,
 } from "@/features/profile/stores/profile-store";
 import { useMusicPlayerStore } from "@/features/music-player/stores/store";
+import { useBackgroundStore } from "@/features/backgrounds/stores/background-store";
+import { cancelBackgroundUpload } from "@/features/backgrounds/services/background-upload";
 import {
   requestSyncNow,
   startSyncCoordinator,
@@ -36,6 +38,8 @@ const PULL_INTERVAL_MS = 10 * 1000;
 const WIPE_TIMESTAMP = 0;
 
 const wipeSyncedData = () => {
+  cancelBackgroundUpload();
+  useBackgroundStore.getState().reset();
   const { currentSessionType, currentSessionCount } =
     useSessionStore.getState();
   getSyncState().reset();

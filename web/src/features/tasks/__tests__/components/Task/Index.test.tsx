@@ -3,6 +3,7 @@ import {
   formatDueAt,
   formatDueAtForInput,
 } from "@/features/tasks/utils/task-due-date";
+import { formatRelativeTime } from "@/utils/date";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { useCallback, useState } from "react";
 
@@ -86,6 +87,30 @@ describe("Task", () => {
     const task = screen.getByRole("listitem");
 
     expect(task).toBeInTheDocument();
+  });
+
+  it("shows the relative and full timestamp for the task updatedAt", () => {
+    const updatedAt = new Date("2024-01-02T03:04:05.000Z").getTime();
+
+    render(
+      <Task
+        index={0}
+        id="task-updated"
+        title="Recently changed"
+        category="uncategorised"
+        isCompleted={false}
+        isSelected={false}
+        updatedAt={updatedAt}
+      />,
+    );
+
+    const relativeTimestamp = screen.getByText("just now");
+
+    expect(relativeTimestamp).toHaveAttribute(
+      "title",
+      new Date(updatedAt).toLocaleString(),
+    );
+    expect(formatRelativeTime).toHaveBeenCalledWith(updatedAt);
   });
 
   it("registers the task and drag handle with the sortable", () => {
@@ -292,7 +317,7 @@ describe("Task", () => {
     expect(button).toBeInTheDocument();
   });
 
-  it("shows the checklist on the Tasks matrix surface", () => {
+  it("shows an explicit Subtask navigation action in the drawer", () => {
     render(
       <Task
         index={0}
@@ -302,18 +327,20 @@ describe("Task", () => {
         isCompleted={false}
         isSelected={false}
         updatedAt={Date.now()}
-        taskSurface="matrix"
+        taskSurface="drawer"
+        onOpenSubtasks={vi.fn()}
       />,
     );
 
     expect(
-      screen.getByRole("button", {
-        name: "Expand subtasks for A random Task!",
-      }),
+      screen.getByRole("button", { name: "Open subtasks for A random Task!" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /expand subtasks/i }),
+    ).not.toBeInTheDocument();
   });
 
-  it("AC-7: keeps the checklist visible on the completed archive surface", () => {
+  it("offers Subtask navigation on the completed archive surface", () => {
     render(
       <Task
         index={0}
@@ -324,13 +351,12 @@ describe("Task", () => {
         isSelected={false}
         updatedAt={Date.now()}
         taskSurface="archive"
+        onOpenSubtasks={vi.fn()}
       />,
     );
 
     expect(
-      screen.getByRole("button", {
-        name: "Expand subtasks for A random Task!",
-      }),
+      screen.getByRole("button", { name: "Open subtasks for A random Task!" }),
     ).toBeInTheDocument();
   });
 
@@ -358,7 +384,7 @@ describe("Task", () => {
     expect(mockToggleTaskCompletion).toHaveBeenCalledWith("task-1", false);
   });
 
-  it("does not show Subtask controls on the Home surface", () => {
+  it("does not render an inline Subtask list without a navigation callback", () => {
     mockedStore.useSubtaskCount.mockReturnValue(2);
     render(
       <Task

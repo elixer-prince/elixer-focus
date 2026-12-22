@@ -1493,14 +1493,10 @@ describe("calendar coordinator commands", () => {
     useTasksStore.setState({ tasks: [{ ...task }] });
     useCalendarStore.setState({ ...initialCalendarData });
     const previousTasks = localStorage.getItem("tasks-storage");
-    const originalSetItem = Storage.prototype.setItem;
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
-      this: Storage,
-      key: string,
-      value: string,
-    ) {
+    const originalSetItem = localStorage.setItem;
+    vi.spyOn(localStorage, "setItem").mockImplementation((key, value) => {
       if (key === "calendar-storage") throw new Error("storage is full");
-      originalSetItem.call(this, key, value);
+      originalSetItem.call(localStorage, key, value);
     });
 
     const result = await dispatchCalendarCommand({
@@ -1538,14 +1534,10 @@ describe("calendar coordinator commands", () => {
     const stateMessageCount = channels[0].messages.filter(
       (message) => (message as { type?: string }).type === "state",
     ).length;
-    const originalSetItem = Storage.prototype.setItem;
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
-      this: Storage,
-      key: string,
-      value: string,
-    ) {
+    const originalSetItem = localStorage.setItem;
+    vi.spyOn(localStorage, "setItem").mockImplementation((key, value) => {
       if (key === "tasks-storage") throw new Error("storage is full");
-      originalSetItem.call(this, key, value);
+      originalSetItem.call(localStorage, key, value);
     });
 
     const result = await dispatchCalendarCommand({
@@ -1573,14 +1565,10 @@ describe("calendar coordinator commands", () => {
     useCalendarStore.setState({ ...initialCalendarData });
     const previousTasks = localStorage.getItem("tasks-storage");
     const previousCalendar = localStorage.getItem("calendar-storage");
-    const originalSetItem = Storage.prototype.setItem;
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
-      this: Storage,
-      key: string,
-      value: string,
-    ) {
+    const originalSetItem = localStorage.setItem;
+    vi.spyOn(localStorage, "setItem").mockImplementation((key, value) => {
       if (key === "subtasks-storage") throw new Error("storage is full");
-      originalSetItem.call(this, key, value);
+      originalSetItem.call(localStorage, key, value);
     });
 
     const result = await dispatchCalendarCommand({
@@ -1646,14 +1634,10 @@ describe("calendar coordinator commands", () => {
       ];
       useSubtasksStore.setState({ subtasks: previousSubtasks });
       const previousStorage = localStorage.getItem("subtasks-storage");
-      const originalSetItem = Storage.prototype.setItem;
-      vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
-        this: Storage,
-        key: string,
-        value: string,
-      ) {
+      const originalSetItem = localStorage.setItem;
+      vi.spyOn(localStorage, "setItem").mockImplementation((key, value) => {
         if (key === "subtasks-storage") throw new Error("storage is full");
-        originalSetItem.call(this, key, value);
+        originalSetItem.call(localStorage, key, value);
       });
 
       const result = await dispatchCalendarCommand(command);

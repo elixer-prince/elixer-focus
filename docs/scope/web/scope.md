@@ -28,8 +28,10 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 23  | Performance audit                  | Foundation            | done        |
 | 27  | Design documentation               | Foundation            | done        |
 | 21  | API response types                 | Foundation            | done        |
+| 59  | App shell layout redesign          | Foundation            | done        |
 | 5   | Countdown timer (adaptive pomodoro) | Slice 1 (core loop)   | existing    |
 | 45  | Idle and session overrun tracking  | Slice 1 (core loop)   | done        |
+| 68  | Idle distraction tracking          | Slice 1 (core loop)   | in-progress |
 | 6   | Music player                       | Slice 1 (core loop)   | existing    |
 | 7   | Task matrix (Eisenhower)           | Slice 1 (core loop)   | existing    |
 | 18  | Task editing (inline)              | Slice 1 (core loop)   | done        |
@@ -37,37 +39,50 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 46  | Focus sessions before long break   | Slice 2 (settings)    | done        |
 | 32  | Timer keyboard shortcuts           | Slice 2 (settings)    | cancelled   |
 | 9   | Theme settings                     | Slice 2 (settings)    | done        |
+| 62  | Custom page backgrounds            | Slice 2 (settings)    | done        |
 | 53  | Time format settings               | Slice 2 (settings)    | done        |
 | 55  | Adaptive timer mode                | Slice 2 (settings)    | done        |
 | 56  | Stopwatch mode                     | Slice 2 (settings)    | done        |
 | 57  | Timer settings restyle             | Slice 2 (settings)    | planned     |
 | 50  | Settings page redesign             | Slice 2 (settings)    | done        |
+| 61  | Settings route modal presentation  | Slice 2 (settings)    | in-progress |
 | 35  | Music player custom playlist       | Slice 2 (settings)    | done        |
-| 36  | Music player progress display      | Slice 2 (settings)    | done        |
+| 36  | Music player progress display      | Slice 2 (settings)    | dropped     |
 | 40  | Music player song validation       | Slice 2 (settings)    | done        |
 | 41  | Music player default song fix      | Slice 2 (settings)    | done        |
 | 42  | Music player live stream fix       | Slice 2 (settings)    | done        |
 | 43  | Music player duplicate songs fix   | Slice 2 (settings)    | done        |
 | 44  | Music player dedup migration fix   | Slice 2 (settings)    | done        |
 | 10  | Journal                            | Slice 3 (pages)       | done        |
+| 63  | Journal entry templates            | Slice 3 (pages)       | in-progress |
+| 64  | Journal editor size review         | Slice 3 (pages)       | planned     |
+| 66  | Journal search                     | Slice 3 (pages)       | planned     |
+| 70  | Journal calorie tracker            | Slice 3 (pages)       | planned     |
 | 11  | Profile                            | Slice 3 (pages)       | done        |
 | 54  | Profile highest streak             | Slice 3 (pages)       | done        |
 | 12  | Calendar                           | Slice 3 (pages)       | done        |
 | 13  | Brain dump (Bin)                   | Slice 3 (pages)       | done        |
 | 52 | Brain dump edited timestamps | Slice 3 (pages) | done |
 | 48  | Mobile navigation redesign         | Slice 3 (pages)       | done        |
+| 60  | Mobile sidebar layout redesign     | Slice 3 (pages)       | planned     |
 | 49  | Personal URL structure             | Slice 3 (pages)       | done        |
 | 19  | Subtasks (nested)                  | Slice 3 (pages)       | done        |
 | 37  | Task search and filtering          | Slice 3 (pages)       | done        |
 | 38  | Task completion animation and archive | Slice 3 (pages)   | done        |
 | 39  | Task due dates and priority        | Slice 3 (pages)       | done        |
+| 71  | Event and task reminders           | Slice 3 (pages)       | planned     |
 | 34  | Adaptive duration logic            | Slice 3 (pages)       | planned     |
 | 14  | Auth (login/signup)                | Slice 4 (auth)        | done        |
 | 15  | Onboarding flow                    | Slice 4 (auth)        | in-progress |
+| 58  | Tasks, timer, and Calendar redesign | Slice 4 (auth)       | in-progress |
 | 16  | Gamification & streaks             | Slice 5 (future)      | planned     |
 | 17  | Social features                    | Slice 5 (future)      | planned     |
 | 51  | Account management                 | Slice 5 (future)      | planned     |
 | 47  | Sleep schedule                     | Slice 5 (future)      | done        |
+| 65  | Theme and template marketplace     | Slice 5 (future)      | planned     |
+| 67  | Elixer AI mascot                   | Slice 5 (future)      | planned     |
+| 69  | Notes & notebooks                  | Slice 5 (future)      | planned     |
+| 72  | Music player playlist grouping     | Slice 5 (future)      | planned     |
 
 ## Foundations
 
@@ -234,6 +249,22 @@ code in `backend/app/Http/Controllers/ApiResponse.php`, `packages/shared/src/typ
 
       Spec [0001](../../specs/_root/0001-api-response-envelope.md)
 
+### 59. App shell layout redesign · done
+
+Keep the desktop sidebar as a 72px icon rail at rest. Hover or keyboard focus opens its 280px navigation panel over page content without shifting the navbar or main layout. Keep a compact music control reachable from the rail and reveal the existing full player card on hover or focus. Preserve routes, settings navigation, and mobile behavior.
+
+**Done when:** the desktop rail defaults to icon only, hover and keyboard focus reveal the navigation overlay, the navbar and main content remain aligned to the fixed rail, and the player stays reachable without interrupting playback. Mobile navigation and settings behavior remain unchanged.
+
+- [x] Design it (spec): `/architect app shell layout redesign`
+- [x] Build it: `/develop app shell layout redesign`
+  - [x] Keep the desktop rail fixed and add the accessible hover and focus overlay without shifting page layout (AC-1, AC-2, AC-3, AC-5)
+  - [x] Keep the player reachable from the compact rail and preserve its single instance, playback, and route placement (AC-4, AC-7)
+  - [x] Update the development preview and focused interaction and layout tests (AC-1 through AC-7)
+
+**Spec**: [0019](../../specs/web/0019-app-shell-layout-redesign/index.md)
+
+code in `web/src/app/layout/`, `web/src/features/ui/navigation/Sidebar/Default/`, `web/src/features/music-player/components/`, and `web/src/app/routes/dev/`
+
 ## Slice 1: core focus loop (MVP)
 
 ### 5. Countdown timer (adaptive pomodoro) · existing
@@ -256,6 +287,25 @@ Track time when no timer is active, including before the first session and betwe
   - [x] Add daily Journal stats and the paired weekly comparison chart (AC-2, AC-9, AC-10, AC-11)
 
 code in `web/src/features/countdown-timer/`, `web/src/features/journal/`, `web/src/features/settings/timer/`, and `web/src/app/provider.tsx`
+
+### 68. Idle distraction tracking · in-progress
+
+Log a distraction reason during an idle period, then review recurring reasons to understand what contributes to high idle time.
+
+**Done when:** users can log a distraction against a specific idle instance and review recurring reasons alongside idle time.
+
+- [x] Design it (spec): `/architect idle distraction tracking`
+- [x] Build it: `/develop idle distraction tracking`
+  - [x] Add the version 5 reason model, migration, and coordinated writes
+  - [x] Build the shared prompt and Journal capture and summary loop
+  - [x] Add Profile reason summaries, idle history, and the live browser title
+  - [x] Add hidden tab notifications and failure handling
+- [x] Verify it: `/check verify idle distraction tracking`
+- [x] Test it: `/test idle distraction tracking`
+- [ ] Review it (fresh model): `/check review idle distraction tracking`
+- [x] Document it: `/document idle distraction tracking`
+
+Reason logging remains implemented, and the feature spec is [0024](../../specs/web/0024-idle-distraction-tracking/index.md). The fresh model review remains open, so the feature stays in progress.
 
 ### 6. Music player · existing
 
@@ -345,6 +395,27 @@ Pick and preview a theme; persist the choice across sessions. The page displays 
 
 code in `web/src/features/settings/theme/`
 
+### 62. Custom page backgrounds · done
+
+Let users add and use their own still or live backgrounds across app pages, alongside the existing theme choices.
+
+**Done when:** users can add, preview, switch, and remove custom still or live backgrounds, their choice persists across visits, and page content remains readable.
+
+- [x] Design it (spec): `/architect custom page backgrounds`
+- [x] Build it: `/develop custom page backgrounds`
+  - [x] Add owner scoped media tables, private storage endpoints, and sync support
+  - [x] Build the Theme settings collection, upload progress, preview, apply, and still image layer
+  - [x] Add video playback, motion handling, and device fallback
+  - [x] Add object cleanup and production storage configuration
+- [x] Verify it: `/check verify custom page backgrounds`
+- [x] Test it: `/test custom page backgrounds`
+- [x] Review it (fresh model): `/check review custom page backgrounds`
+- [x] Document it: `/document custom page backgrounds`
+
+**Spec**: [0020](../../specs/web/0020-custom-page-backgrounds/index.md), shared with backend feature 5
+
+code in `web/src/features/backgrounds/`, `web/src/app/layout/AppShell.tsx`, and `backend/app/Services/Backgrounds/`
+
 ### 53. Time format settings · done
 
 Choose between 12 hour (AM/PM) and 24 hour time display across the entire app. The setting persists and applies immediately to the navbar clock, timer, session history, and journal entries.
@@ -413,6 +484,26 @@ Refresh Calendar, Timer, and Themes without changing their routes, existing cont
 
 code in `web/src/app/layout/Settings.tsx`, `web/src/features/settings/`, and `web/src/features/ui/navigation/Sidebar/Settings/`
 
+### 61. Settings route modal presentation · in-progress
+
+Explore a route backed settings modal while keeping the existing settings URLs. Decide how direct navigation and a page refresh should behave before implementation.
+
+**Done when:** settings can open over the previously viewed page without losing their current URLs, browser history behavior is defined, and direct navigation and refresh behavior are specified.
+
+- [x] Design it (spec): `/architect settings route modal presentation`
+- **Spec**: [0023](../../specs/web/0023-settings-route-modal.md)
+- [ ] Build it: `/develop settings route modal presentation`
+  - [ ] Capture the app location and add the Timer dialog route while retaining direct route fallback
+  - [ ] Reuse the settings visual shell across all four routes with desktop and mobile layouts
+  - [ ] Implement history, refresh, dismissal, and the unsaved draft guard
+  - [ ] Add regression checks for focus, responsive behavior, and single mounted services
+- [ ] Verify it: `/check verify settings route modal presentation`
+- [ ] Test it: `/test settings route modal presentation`
+- [ ] Review it (fresh model): `/check review settings route modal presentation`
+- [ ] Document it: `/document settings route modal presentation`
+
+The current settings routes remain direct page routes.
+
 ### 35. Music player custom playlist · done
 
 Let users add their own YouTube links as favorites. A text input in the MusicSwitcher dropdown accepts a YouTube URL, extracts the video ID, and appends it to the songs array in localStorage.
@@ -423,13 +514,11 @@ Let users add their own YouTube links as favorites. A text input in the MusicSwi
 
 code in `web/src/features/music-player/`
 
-### 36. Music player progress display · done
+### 36. Music player progress display · dropped
 
-Add a thin progress bar to the floating player that reads currentTime and duration from the YouTube player. Shows current position and time remaining.
+The progress bar was removed to match the published music player. The player shows whether music is Playing or Paused instead of track progress and remaining time.
 
-**Done when:** floating player displays a progress bar with current time and duration.
-
-- [x] Build it: `/develop music player progress display`
+This feature is no longer part of the current player design.
 
 ### 40. Music player song validation · done
 
@@ -500,11 +589,56 @@ Daily writing space with Markdown editor, session stats, calendar navigation, an
   - [x] Focus time chart with Chart.js and theme-aware colors (AC-8)
   - [x] Streak counter component (AC-9)
   - [x] Wire Journal route, integrate all components (AC-1, AC-2)
+  - [x] Double click on the read only preview enters editing without toggling back (AC-12)
 - [x] Verify it: `/check verify journal`
 - [x] Test it: `/test journal`
 - [x] Sync (record conventions): `/sync`
 
-code in `web/src/app/routes/my/Journal.tsx`
+code in `web/src/app/routes/my/Journal.tsx`, `web/src/features/journal/components/DailyEntry/Index.tsx`, `web/src/features/journal/components/DailyEntry/__tests__/DailyEntry.test.tsx`
+
+### 63. Journal entry templates · in-progress
+
+Let users create and manage personal Markdown Journal templates, with fixed prompts to help start a daily entry. Templates stay in the current browser and are not shared or synced.
+
+**Done when:** users can create and choose a reusable template, prompt, or blank start for an empty daily entry, then continue editing and saving it as Markdown without changing existing entries.
+
+- [x] Design it (spec): `/architect journal entry templates`
+- **Spec**: [0022](../../specs/web/0022-journal-entry-templates.md)
+- [ ] Build it: `/develop journal entry templates`
+  - [ ] Add template records, entry choice state, and a safe Journal migration
+  - [ ] Ship the create and apply path from Journal header to Markdown editor
+  - [ ] Complete template editing, deletion, prompts, blank starts, and empty entry handling
+  - [ ] Add focused coverage for persistence, failures, and accessible dialogs
+- [ ] Verify it: `/check verify journal entry templates`
+- [ ] Test it: `/test journal entry templates`
+- [ ] Review it (fresh model): `/check review journal entry templates`
+- [ ] Document it: `/document journal entry templates`
+
+No template implementation is present in the current Journal source.
+
+### 64. Journal editor size review · planned
+
+Measure the production bundle impact of the Journal editor and assess whether a smaller bundle would meaningfully help.
+
+**Done when:** the editor's production bundle impact is measured, and any justified size reduction preserves current Markdown editing behavior.
+
+- [ ] Build it: `/develop journal editor size review`
+
+### 66. Journal search · planned · needs a decision
+
+Search every Journal entry across all dates, including daily writing, session reflections, and quick notes. Leave room for future Journal tags, separate from tags used in posts.
+
+**Done when:** a single search finds matching daily entries, reflections, and quick notes across all dates, and can later include Journal tags without treating them as post tags.
+
+- [ ] Design it (spec): `/architect journal search`
+
+### 70. Journal calorie tracker · planned · needs a decision
+
+Track foods and their calorie amounts in the Journal, show each day's total, and compare it with a daily calorie goal.
+
+**Done when:** you can add, edit, and remove food entries for a date, set a daily calorie goal, and see the day's total and progress toward that goal when you revisit it.
+
+- [ ] Design it (spec): `/architect journal calorie tracker`
 
 ### 11. Profile · done
 
@@ -599,19 +733,27 @@ After the missing page links are added, improve the mobile navigation's appearan
 
 code in `web/src/features/ui/navigation/Navbar/`
 
+### 60. Mobile sidebar layout redesign · planned · needs a decision
+
+Use the forthcoming mobile reference image to redesign the mobile sidebar and determine how the navigation and player fit into that layout. Keep the current mobile routes and interactions unless a separate design decision changes them.
+
+**Done when:** the mobile sidebar follows the approved reference, remains usable at supported mobile sizes, and its navigation and player behavior are explicitly defined.
+
+- [ ] Design it (spec): `/architect mobile sidebar layout redesign`
+
 ### 49. Personal URL structure · done · from spec 0012
 
-Move personal pages such as Journal and Profile into the `/my/` route group, coordinated with the new `/my/brain-dump` path. Decide the full page list and behavior for existing URLs before changing them.
+Keep Profile, Journal, Brain dump, and Calendar under `/my/`. Tasks remain in the shared drawer on Home, and the old `/tasks` and `/my/tasks` URLs redirect to Home and open that drawer.
 
-**Done when:** the agreed personal pages use `/my/` paths and any behavior for their existing URLs is defined and verified.
+**Done when:** the four personal pages use their canonical `/my/` paths, old personal URLs redirect correctly, task URLs open the shared drawer, and navigation has no separate Tasks link.
 
 - [x] Design it (spec): `/architect personal URL structure`
       Spec: [0012](../../specs/web/0012-personal-url-structure.md)
 - [x] Build it: `/develop personal URL structure`
-  - [x] Add canonical personal routes and old path redirects, then test matching and route boundaries (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7, AC-8, AC-9)
-  - [x] Point shared desktop and mobile navigation to the canonical paths (AC-4)
+  - [x] Add canonical routes for personal pages and redirects for old personal and task URLs, with Home drawer access (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7, AC-8, AC-9)
+  - [x] Point shared desktop and mobile navigation to the canonical personal paths, without a Tasks link (AC-4)
 
-code in `web/src/app/router.tsx`, `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`, `web/src/app/__tests__/router.test.ts`, and `web/src/features/ui/navigation/__tests__/page-links.test.tsx`
+code in `web/src/app/router.tsx`, `web/src/app/layout/Default.tsx`, `web/src/app/routes/(root)/Index.tsx`, `web/src/features/tasks/components/TaskDrawer/Index.tsx`, `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`, `web/src/app/__tests__/router.test.ts`, and `web/src/features/ui/navigation/__tests__/page-links.test.tsx`
 
 ### 19. Subtasks (nested) · done
 
@@ -626,11 +768,11 @@ Tasks can contain subtasks, and subtasks can contain their own subtasks, forming
   - [x] Add inline editing and confirmed subtree deletion, including Task deletion cleanup (AC-3, AC-5, AC-7)
   - [x] Add keyboard and pointer sibling reordering with concurrent move handling (AC-6, AC-8)
 
-code in `web/src/features/tasks/components/Task/SubtaskChecklist.tsx`, `web/src/features/tasks/stores/subtasks-store.ts`, `web/src/features/tasks/utils/subtask-tree.ts`, `web/src/features/calendar/services/calendar-coordinator.ts`, and `web/src/app/routes/my/Tasks.tsx`
+code in `web/src/features/tasks/components/Task/SubtaskChecklist.tsx`, `web/src/features/tasks/components/TaskDrawer/Index.tsx`, `web/src/features/tasks/stores/subtasks-store.ts`, `web/src/features/tasks/utils/subtask-tree.ts`, and `web/src/features/calendar/services/calendar-coordinator.ts`
 
 ### 37. Task search and filtering · done
 
-Add a search input in the TaskPageHeader that filters tasks by title or description across all quadrants. Helps users find specific tasks as the matrix grows.
+Add a search input in the shared task drawer that filters tasks by title, description, or subtask across the categories. Helps users find specific tasks as the list grows.
 
 **Done when:** user can type a search query and see only matching tasks across all columns.
 
@@ -649,7 +791,7 @@ Add a slide out animation when a task is completed. Move completed tasks to a co
   - [x] Add reduced motion animation, keyboard disclosure, and focus handoff (AC-8)
   - [x] Add regression coverage for Calendar independence, coordinator errors, and updates across tabs (AC-6, AC-9)
 
-code in `web/src/features/tasks/utils/task-archive.ts`, `web/src/features/tasks/components/TaskArchive.tsx`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, `web/src/app/routes/my/Tasks.tsx`, `web/src/app/routes/(root)/Index.tsx`, and `web/e2e/tasks.spec.ts`
+code in `web/src/features/tasks/utils/task-archive.ts`, `web/src/features/tasks/components/TaskArchive.tsx`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, `web/src/features/tasks/components/TaskDrawer/Index.tsx`, `web/src/app/routes/(root)/Index.tsx`, and `web/e2e/tasks.spec.ts`
 
 ### 39. Task due dates and priority · done
 
@@ -664,7 +806,15 @@ Add an optional due date field to the Task type with visual indicators (e.g., re
   - [x] Add local deadline editing and active card indicators (AC-2, AC-4, AC-5, AC-6)
   - [x] Add temporary due date sorting and preserve manual order (AC-7, AC-8)
 
-code in `web/src/features/tasks/types/task.ts`, `web/src/features/tasks/utils/task-due-date.ts`, `web/src/features/tasks/stores/tasks-store.ts`, `web/src/features/calendar/services/calendar-coordinator.ts`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, `web/src/features/tasks/components/TaskPageHeader.tsx`, and `web/src/app/routes/my/Tasks.tsx`
+code in `web/src/features/tasks/types/task.ts`, `web/src/features/tasks/utils/task-due-date.ts`, `web/src/features/tasks/stores/tasks-store.ts`, `web/src/features/calendar/services/calendar-coordinator.ts`, `web/src/features/tasks/components/Task/Index.tsx`, `web/src/features/tasks/components/Column/TaskList.tsx`, and `web/src/features/tasks/components/TaskDrawer/Index.tsx`
+
+### 71. Event and task reminders · planned · needs a decision
+
+Send browser notifications five minutes before a scheduled Calendar event, when it starts, and when a task reaches its due time. Keep the event lead time fixed for this first version; user configurable timing can come later.
+
+**Done when:** browser alerts arrive five minutes before and at the start of scheduled events, and when tasks reach their due times.
+
+- [ ] Design it (spec): `/architect event and task reminders`
 
 ### 34. Adaptive duration logic · planned
 
@@ -700,6 +850,24 @@ Placeholder onboarding steps; implement the first-run flow.
 - [ ] Design it (spec): `/architect onboarding`
 
 code in `web/src/app/routes/onboarding/`
+
+### 58. Tasks, timer, and Calendar redesign · in-progress
+
+After the shared task drawer prototype has been tried, define a unified visual direction for task management, the timer, and Calendar. The Calendar timeline shows the time remaining until scheduled sleep and the duration of open gaps between scheduled tasks.
+
+**Done when:** the approved visual redesign is implemented across task management, the timer dashboard, and Calendar without changing existing behavior, and the Calendar timeline shows the time remaining until scheduled sleep and the time between scheduled tasks.
+
+- [x] Design it (spec): `/architect tasks timer and Calendar redesign`
+- [ ] Build it: `/develop tasks timer and Calendar redesign`
+  - [ ] Derive bedtime countdowns and task gaps from existing schedule data, including overnight occurrences
+  - [ ] Render the countdown across time grid views, with rollover and header fallback
+  - [ ] Render accessible gap labels and verify existing Calendar behavior remains unchanged
+- [ ] Verify it: `/check verify tasks timer and Calendar redesign`
+- [ ] Test it: `/test tasks timer and Calendar redesign`
+- [ ] Review it (fresh model): `/check review tasks timer and Calendar redesign`
+- [ ] Document it: `/document tasks timer and Calendar redesign`
+
+The previous design spec is absent from the current working tree. The current scope keeps its earlier in progress status for review.
 
 ## Slice 5: future vision (deferred)
 
@@ -743,3 +911,36 @@ Spec: [0008](../../specs/web/0008-sleep-schedule/index.md); Calendar integration
 
 code in `web/src/features/sleep-schedule/`, `web/src/features/calendar/`, `web/src/features/settings/calendar/Index.tsx`, and `web/src/app/routes/my/Calendar.tsx`
 
+### 65. Theme and template marketplace · planned · needs a decision
+
+Expand the planned theme store so creators can also publish Journal and website templates. Treat official and user created plugins as a separate future feature.
+
+**Done when:** creators can publish theme packages and Journal or website templates, and users can browse, acquire, and apply them; the spec defines package contents and publishing rules.
+
+- [ ] Design it (spec): `/architect theme and template marketplace`
+
+The earlier marketplace spec is absent from the current working tree.
+
+### 67. Elixer AI mascot · planned · needs a decision
+
+Elixer is a conversational AI mascot, visible throughout the web app by default and opened when someone wants focus coaching. It uses Journal entries and focus sessions only when someone chooses to share them, can be turned off in settings, and is planned for mobile as a later app wide step.
+
+**Done when:** Elixer offers conversational coaching grounded only in information the person chooses to share, explains what information it uses, and can be turned off.
+
+- [ ] Design it (spec): `/architect Elixer AI mascot`
+
+### 69. Notes & notebooks · planned · needs a decision
+
+Create a standalone Notes page for notes about anything, separate from Journal entries and Brain dump captures. Group notes in notebooks and use labels to group them across notebooks.
+
+**Done when:** you can create and edit standalone notes on their own page, organize them in notebooks, and apply labels to group and filter notes across notebooks.
+
+- [ ] Design it (spec): `/architect notes and notebooks`
+
+### 72. Music player playlist grouping · planned · needs a decision
+
+Organize music into groups. When a Spotify playlist link is added, create a group titled with the playlist title.
+
+**Done when:** adding a Spotify playlist link creates a group named from its Spotify title and users can manage the group as a music collection.
+
+- [ ] Design it (spec): `/architect music player playlist grouping`

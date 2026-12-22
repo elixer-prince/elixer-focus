@@ -247,7 +247,7 @@ class AuthApiTest extends TestCase
 
         $this->assertSame($login->json('data.expires_at'), $webToken->expires_at->utc()->toISOString());
         $this->assertStringEndsWith('Z', $login->json('data.expires_at'));
-        $this->assertSame(['account:read', 'account:logout', 'data:read', 'data:write'], $webToken->abilities);
+        $this->assertSame(['account:read', 'account:logout', 'account:delete', 'data:read', 'data:write'], $webToken->abilities);
 
         $mobileLogin = $this->postJson('/api/login', [
             'email' => 'login@example.com',
@@ -258,7 +258,7 @@ class AuthApiTest extends TestCase
         $mobileToken = $user->tokens()->where('name', 'mobile')->firstOrFail();
 
         $this->assertSame($mobileLogin->json('data.expires_at'), $mobileToken->expires_at->utc()->toISOString());
-        $this->assertSame(['account:read', 'account:logout', 'data:read', 'data:write'], $mobileToken->abilities);
+        $this->assertSame(['account:read', 'account:logout', 'account:delete', 'data:read', 'data:write'], $mobileToken->abilities);
 
         foreach ([$webToken, $mobileToken] as $issuedToken) {
             $expectedExpiry = now()->addDays(30);

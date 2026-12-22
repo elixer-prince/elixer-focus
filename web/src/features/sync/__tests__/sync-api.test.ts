@@ -47,6 +47,31 @@ describe("postSync", () => {
     expect(result).toEqual(syncResponse);
   });
 
+  it("keeps background initial reconciliation metadata outside feature data", async () => {
+    mockAxiosPost.mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          serverVersion: 4,
+          serverTime: "2026-12-06T00:00:00.000Z",
+          conflicts: [],
+        },
+      },
+    });
+
+    await postSync({
+      lastSyncVersion: 3,
+      backgroundInitialSync: true,
+      backgroundAssets: [],
+    });
+
+    expect(mockAxiosPost.mock.calls[0][1]).toEqual({
+      lastSyncVersion: 3,
+      backgroundInitialSync: true,
+      backgroundAssets: [],
+    });
+  });
+
   it("AC-24: classifies a network error when there is no response", async () => {
     mockAxiosPost.mockRejectedValue(axiosError());
 
@@ -119,6 +144,7 @@ describe("postSync chunking (AC-16, AC-19)", () => {
 
     const result = await postSync({
       lastSyncVersion: 0,
+      backgroundInitialSync: true,
       journalEntries: [{ content: big }],
       brainDumpThoughts: [{ content: big }],
     });
@@ -131,11 +157,13 @@ describe("postSync chunking (AC-16, AC-19)", () => {
     expect(firstBody.payloadSha256).toHaveLength(64);
     expect(typeof firstBody.chunkJson).toBe("string");
     expect(firstBody.chunkSha256).toHaveLength(64);
+    expect(firstBody.backgroundInitialSync).toBe(true);
     expect(Object.keys(JSON.parse(firstBody.chunkJson))).toEqual([
       "journalEntries",
     ]);
     expect(secondBody.chunkIndex).toBe(1);
     expect(secondBody.payloadSha256).toBe(firstBody.payloadSha256);
+    expect(secondBody.backgroundInitialSync).toBe(true);
     expect(result).toEqual(finalResponse);
   });
 

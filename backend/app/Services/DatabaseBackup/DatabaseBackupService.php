@@ -2,6 +2,7 @@
 
 namespace App\Services\DatabaseBackup;
 
+use App\Services\AccountDeletionRetentionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
@@ -13,6 +14,7 @@ class DatabaseBackupService
     public function __construct(
         private readonly SecretStreamArchive $archive,
         private readonly BackupObjectStore $objects,
+        private readonly AccountDeletionRetentionService $deletionRetention,
     ) {}
 
     public function createBackup(string $backupId, int $deadlineNanoseconds): BackupResult
@@ -102,6 +104,7 @@ class DatabaseBackupService
 
             try {
                 $this->objects->prune();
+                $this->deletionRetention->prune();
             } catch (BackupFailure $failure) {
                 Log::warning('Database backup retention cleanup failed.', [
                     'backup_id' => $backupId,

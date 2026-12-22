@@ -3,7 +3,7 @@ import { settingsLinks } from "@/features/ui/navigation/Sidebar/Settings/constan
 
 const LinkContainer = () => {
   return (
-    <ul className="max-sm:hidden">
+    <ul className="flex flex-col gap-(--sidebar-link-stack-gap) max-sm:hidden">
       {settingsLinks.map((link) => (
         <li key={link.to}>
           <SidebarLink to={link.to}>

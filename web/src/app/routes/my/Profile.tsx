@@ -1,4 +1,5 @@
 import CharacterStats from "@/features/profile/components/CharacterStats";
+import DistractionSummary from "@/features/profile/components/DistractionSummary";
 import ProfileBadges from "@/features/profile/components/ProfileBadges";
 import ProfileHeader from "@/features/profile/components/ProfileHeader";
 import ProfileStats from "@/features/profile/components/ProfileStats";
@@ -29,6 +30,7 @@ const ProfileRoute = () => {
       <ProfileHeader />
       <ProfileStats />
       <CharacterStats />
+      <DistractionSummary />
       <RecentActivity />
       <div className="grid gap-6 lg:grid-cols-2">
         <ProfileBadges />

@@ -30,9 +30,13 @@ const useNotification = () => {
   const requestNotificationPermission = useCallback(async () => {
     if (!isNotificationSupported()) return;
     if (permissionRef.current !== "default") return;
-    const result = await requestPermission();
-    permissionRef.current = result;
-    setNotificationPermission(result);
+    try {
+      const result = await requestPermission();
+      permissionRef.current = result;
+      setNotificationPermission(result);
+    } catch {
+      setNotificationFailed(true);
+    }
   }, []);
 
   const sendTimerEndNotification = useCallback(
@@ -101,6 +105,51 @@ const useNotification = () => {
     [],
   );
 
+  const sendIdleReminderNotification = useCallback(async () => {
+    if (!isNotificationSupported()) {
+      permissionRef.current = "denied";
+      setNotificationPermission("denied");
+      setNotificationFailed(true);
+      return;
+    }
+
+    const currentPermission = Notification.permission;
+    permissionRef.current = currentPermission;
+    setNotificationPermission(currentPermission);
+    if (currentPermission !== "granted") {
+      setNotificationFailed(true);
+      return;
+    }
+
+    setNotificationFailed(false);
+    try {
+      const notification = new Notification(`${APP_NAME} idle reminder`, {
+        body: "You have an open idle interval. Return when you are ready to focus.",
+        icon: "/favicon.png",
+        tag: "idle-reminder",
+      });
+      let showed = false;
+
+      notification.onshow = () => {
+        showed = true;
+      };
+
+      notification.onclick = () => {
+        window.focus();
+        notification.close();
+      };
+
+      setTimeout(() => {
+        const notifClosed =
+          "closed" in notification &&
+          (notification as { closed: boolean }).closed;
+        if (!showed && !notifClosed) setNotificationFailed(true);
+      }, 2000);
+    } catch {
+      setNotificationFailed(true);
+    }
+  }, []);
+
   const clearNotificationFailed = useCallback(() => {
     setNotificationFailed(false);
   }, []);
@@ -108,6 +157,7 @@ const useNotification = () => {
   return {
     requestNotificationPermission,
     sendTimerEndNotification,
+    sendIdleReminderNotification,
     notificationPermission,
     notificationFailed,
     clearNotificationFailed,

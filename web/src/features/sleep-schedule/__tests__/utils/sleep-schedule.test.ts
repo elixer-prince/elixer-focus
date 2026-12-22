@@ -166,6 +166,41 @@ describe("Sleep Schedule calculations", () => {
     ]);
   });
 
+  it("AC-6: does not count overlapping idle intervals twice inside awake windows", () => {
+    const idleIntervals: TrackedInterval[] = [
+      {
+        id: "idle-copy-1",
+        kind: "idle",
+        startedAt: new Date(2026, 10, 25, 8).getTime(),
+        endedAt: new Date(2026, 10, 25, 9).getTime(),
+        sessionId: null,
+        userId: null,
+        createdAt: 0,
+        updatedAt: 0,
+      },
+      {
+        id: "idle-copy-2",
+        kind: "idle",
+        startedAt: new Date(2026, 10, 25, 8).getTime(),
+        endedAt: new Date(2026, 10, 25, 9).getTime(),
+        sessionId: null,
+        userId: null,
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ];
+
+    const totals = getAwakeIdleTotals(
+      { ...settings, targetSleepDurationMinutes: 60 },
+      idleIntervals,
+      "2026-11-25",
+      "2026-11-25",
+      new Date(2026, 10, 26, 12).getTime(),
+    );
+
+    expect(totals).toEqual([{ date: "2026-11-25", idleSeconds: 3_600 }]);
+  });
+
   it("returns unavailable totals and no events for an unconfigured plan", () => {
     expect(
       getPlannedSleepEvents(settings, "2026-11-25", "2026-11-25"),

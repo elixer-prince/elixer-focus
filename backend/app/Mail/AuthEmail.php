@@ -40,6 +40,7 @@ class AuthEmail extends Mailable implements ShouldBeEncrypted, ShouldQueue
             subject: match ($this->purpose) {
                 'verification' => 'Verify your email for '.config('app.name'),
                 'password_reset' => 'Reset your password for '.config('app.name'),
+                'account_deleted' => 'Your account deletion is complete for '.config('app.name'),
                 default => 'Your password was changed for '.config('app.name'),
             },
         );

@@ -104,8 +104,7 @@ export const useMusicPlayerStore = create<MusicPlayerStore>()(
         let chosenSongId = persisted.chosenSongId;
         // Deduplicate songs on every restore so duplicates can never accumulate
         if (songs) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const persistedSongs = songs as any[];
+          const persistedSongs = songs;
           const seen = new Set<string>();
           const uniqueSongs = persistedSongs.filter((song) => {
             if (seen.has(song.id)) {
@@ -133,7 +132,6 @@ export const useMusicPlayerStore = create<MusicPlayerStore>()(
           const defaultOrder = new Map(
             defaultSongs.map((s, index) => [s.id, index]),
           );
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const orderedDefaults = mergedSongs
             .filter((song: { id: string }) => defaultOrder.has(song.id))
             .sort(

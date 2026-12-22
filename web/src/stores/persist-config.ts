@@ -4,7 +4,7 @@ import { persist, type PersistStorage } from "zustand/middleware";
  * Default localStorage backend for Zustand persist middleware.
  * Parses JSON on read and serializes on write.
  */
-const localStorageStorage: PersistStorage<object, unknown> = {
+export const localStorageStorage: PersistStorage<object, unknown> = {
   getItem: (name: string) => {
     const value = localStorage.getItem(name);
     return value ? JSON.parse(value) : null;
@@ -33,6 +33,7 @@ const localStorageStorage: PersistStorage<object, unknown> = {
  *     createPersistOptions({
  *       name: "my-store",
  *       version: 1,
+ *       migrate: simpleMigrate<MyStore>,
  *     }),
  *   ),
  * );

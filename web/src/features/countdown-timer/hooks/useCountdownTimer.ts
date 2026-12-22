@@ -1,6 +1,5 @@
 import useCountdownContext from "@/features/countdown-timer/hooks/useCountdownContext";
 import useEndTicking from "@/features/countdown-timer/hooks/useEndTicking";
-import usePreventTabThrottling from "@/features/countdown-timer/hooks/usePreventTabThrottling";
 import useStartCountdown from "@/features/countdown-timer/hooks/useStartCountdown";
 import useTimerCoordinator from "@/features/countdown-timer/hooks/useTimerCoordinator";
 import {
@@ -19,9 +18,6 @@ const useCountdownTimer = () => {
   const timerPaused = useTimerPaused();
   const { timerEndTimeRef, timerIntervalRef, sessionProgressIntervalRef } =
     useCountdownContext();
-
-  // Prevent browser from throttling the tab while timer is running
-  usePreventTabThrottling();
 
   // Store the latest function in a ref so the effect can call it
   // without re-running when the function reference changes.

@@ -1,25 +1,36 @@
 import { useSessions, useTaskHistory, useTasks } from "@/stores";
-import { useTrackedIntervals } from "@/features/countdown-timer/stores/session-history-store";
+import {
+  useDistractionLogs,
+  useTrackedIntervals,
+} from "@/features/countdown-timer/stores/session-history-store";
 import { useEffect, useMemo, useState } from "react";
 import { getRecentProfileActivity } from "@/features/profile/utils/profile-data";
-import { MdCheckCircle, MdHistory, MdTimer } from "react-icons/md";
+import {
+  MdCheckCircle,
+  MdHistory,
+  MdOutlineTimelapse,
+  MdTimer,
+} from "react-icons/md";
 
 const RecentActivity = () => {
   const sessions = useSessions();
   const tasks = useTasks();
   const taskHistory = useTaskHistory();
   const trackedIntervals = useTrackedIntervals();
+  const distractionLogs = useDistractionLogs();
   const [now, setNow] = useState(Date.now());
-  const hasOpenOverrun = trackedIntervals.some(
-    (interval) => interval.kind === "overrun" && interval.endedAt === null,
+  const hasOpenTrackedInterval = trackedIntervals.some(
+    (interval) =>
+      (interval.kind === "overrun" || interval.kind === "idle") &&
+      interval.endedAt === null,
   );
 
   useEffect(() => {
-    if (!hasOpenOverrun) return;
+    if (!hasOpenTrackedInterval) return;
 
     const intervalId = setInterval(() => setNow(Date.now()), 1_000);
     return () => clearInterval(intervalId);
-  }, [hasOpenOverrun]);
+  }, [hasOpenTrackedInterval]);
 
   const activity = useMemo(
     () =>
@@ -29,8 +40,9 @@ const RecentActivity = () => {
         trackedIntervals,
         5,
         now,
+        distractionLogs,
       ),
-    [sessions, tasks, taskHistory, trackedIntervals, now],
+    [sessions, tasks, taskHistory, trackedIntervals, now, distractionLogs],
   );
 
   return (
@@ -46,7 +58,7 @@ const RecentActivity = () => {
           Recent activity
         </h2>
         <p className="text-base-content/60 mt-1 text-sm">
-          Your five latest completed sessions and tasks.
+          Your five latest sessions, tasks, and idle periods.
         </p>
       </header>
 
@@ -58,13 +70,19 @@ const RecentActivity = () => {
           />
           <h3 className="text-base-content font-medium">No activity yet</h3>
           <p className="text-base-content/60 mt-1 text-sm">
-            Complete a focus session or task and it will appear here.
+            Idle intervals, completed sessions, and finished tasks will appear
+            here.
           </p>
         </div>
       ) : (
         <ol aria-label="Recent activity" className="divide-base-300 divide-y">
           {activity.map((item) => {
-            const Icon = item.kind === "session" ? MdTimer : MdCheckCircle;
+            const Icon =
+              item.kind === "session"
+                ? MdTimer
+                : item.kind === "idle"
+                  ? MdOutlineTimelapse
+                  : MdCheckCircle;
             const completedAt = new Date(item.completedAt);
 
             return (

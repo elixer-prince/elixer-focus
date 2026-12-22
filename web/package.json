@@ -29,11 +29,24 @@
     "plugins": [
       "@semantic-release/commit-analyzer",
       "@semantic-release/release-notes-generator",
-      "@semantic-release/github"
+      [
+        "@semantic-release/exec",
+        {
+          "prepareCmd": "cd .. && node desktop/scripts/prepare-appimage-release.mjs ${nextRelease.version}",
+          "successCmd": "cd .. && node desktop/scripts/prepare-appimage-update-manifest.mjs ${nextRelease.version}"
+        }
+      ],
+      [
+        "@semantic-release/github",
+        {
+          "assets": [
+            "../desktop/release/*.AppImage"
+          ]
+        }
+      ]
     ]
   },
   "dependencies": {
-    "@elixer-focus/shared": "1.0.0",
     "@atomic-editor/editor": "^0.6.2",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.1",
@@ -44,6 +57,7 @@
     "@codemirror/view": "^6.43.15",
     "@dnd-kit/helpers": "^0.3.2",
     "@dnd-kit/react": "^0.3.2",
+    "@elixer-focus/shared": "1.0.0",
     "@fullcalendar/react": "^7.1.5",
     "@lezer/common": "^1.5.6",
     "@lezer/highlight": "^1.2.5",
@@ -70,6 +84,7 @@
   "devDependencies": {
     "@eslint/js": "^9.36.0",
     "@playwright/test": "^1.64.1",
+    "@semantic-release/exec": "^8.0.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",

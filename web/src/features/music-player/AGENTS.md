@@ -15,13 +15,20 @@ Floating YouTube based music player for the focus timer. It plays a list of reco
 | `utils/playback.ts`       | `playVideo` and `pauseVideo` wrappers around the player ref                                        |
 | `contexts/Context.ts`     | Player refs shared across the player components                                                    |
 | `components/`             | Player UI: MusicSwitcher, PlayButton, PauseButton, Volume Controls                                 |
+| `components/Index.tsx`    | Sidebar, floating, or hidden placement for the shared player                                       |
 
 ## Conventions
 
 - Default songs live in `data/default-songs.ts`. The store merge appends any missing defaults on restore, so adding a default extends existing users playlists instead of replacing them.
 - Only custom songs (`isCustom`) can be removed. `setChosenSongId` throws when the id is not in the song list.
-- The store persists under `music-player-storage` at version 10. `partialize` drops `musicPaused` and `showVolumeSlider` so playback always starts paused and the slider starts closed.
+- The store persists under `music-player-storage` at version 11. `partialize` drops `musicPaused` and `showVolumeSlider` so playback always starts paused and the slider starts closed.
 - Custom songs are added from a YouTube URL. `getVideoId` extracts the `v=` id and duplicates are ignored.
+- `AppShell` selects sidebar, floating, or hidden placement. In sidebar placement, the compact player stays on the fixed rail and its full card opens on hover or keyboard focus, without stopping playback.
+- In sidebar placement, the compact Play/Pause control stays centered on the rail; when expanded, it moves into the controls row on the right side of the full card.
+- Keep the full current track title available on hover when the visible label is truncated.
+- Align the music dropdown toward the screen center in sidebar placement and to the right in floating placement so its options remain on screen.
+- Keep the song list vertically scrollable and non-wrapping so every playlist entry stays accessible.
+- The floating player shell and the sidebar shell below the `md` breakpoint let pointer events pass through outside their controls. Keep interactive controls opted back in, and desktop sidebar event handling enabled.
 
 ## Gotchas
 

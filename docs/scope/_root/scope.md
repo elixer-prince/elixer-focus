@@ -1,6 +1,6 @@
 # Scope: Elixer Focus System (repo wide)
 
-Cross workspace concerns for the monorepo: shared packages, tooling, CI, and infrastructure. The product has an ambitious vision to scale like Instagram or TikTok.
+Cross workspace concerns for the monorepo. The current focus is a free, solo developer learning project with a web app, mobile companion, backend API, and planned Electron desktop companion.
 
 **Build approach:** Skateboard (MVP first; ship the thinnest usable whole, then grow).
 **Workflow:** GA (after /develop, run /check verify, /test, a fresh model /check review, then /document). Project default level of rigor.
@@ -150,7 +150,7 @@ Provide signed in sync for the supported data across web and mobile, including m
   - [x] Mobile foundation: SecureStore credentials, persisted outbox, foreground sync, and Task, Subtask, and timer adapters
   - [x] Backend and web: add the `theme_settings` singleton, account first reconciliation, web theme adapter, and preserve newer selections made during initial sync (AC-5, AC-12, AC-13, AC-20, AC-21, AC-28, AC-37, AC-38, AC-39, AC-40)
   - [ ] Mobile parity: durable entity storage, remaining feature adapters, full migration, and sign out wipe
-  - [ ] Integration: full web and mobile sync cycle, web theme convergence and in flight selection race, and remaining spec 0006 verification gaps (AC-1 to AC-7, AC-10, AC-11, AC-37 to AC-40)
+  - [ ] Integration: full web and mobile sync cycle, web theme convergence and in flight selection race, remaining spec 0006 verification gaps (AC-1 to AC-7, AC-10, AC-11, AC-37 to AC-40), and align the shared accounts token abilities with the spec 0006 follow-up
 
 code in `backend/app/Http/Controllers/Api/SyncController.php`, `backend/app/Services/SyncService.php`, `backend/database/migrations/`, `web/src/stores/theme.ts`, `web/src/config/themes.ts`, `web/src/features/countdown-timer/services/timer-coordinator.ts`, `web/src/features/countdown-timer/stores/session-history-store.ts`, `web/src/features/sync/`, and `app/services/sync/`.
 - [ ] Verify it: `/check verify account data sync`

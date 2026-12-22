@@ -174,13 +174,7 @@ const SessionReflection = ({
   };
 
   return (
-    <dialog
-      id="session-reflection-modal"
-      className="modal modal-open"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) handleSkip();
-      }}
-    >
+    <dialog id="session-reflection-modal" className="modal modal-open">
       <div className="modal-box max-w-lg">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base-content text-lg font-bold">

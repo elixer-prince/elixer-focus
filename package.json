@@ -4,6 +4,7 @@
   "workspaces": [
     "web",
     "app",
+    "desktop",
     "packages/shared"
   ],
   "devDependencies": {
@@ -35,7 +36,12 @@
     "test": "npm run test:shared && npm run test:web",
     "test:shared": "npm run test --workspace=@elixer-focus/shared",
     "test:web": "cd web && npm run test -- --run",
-    "test:backend": "cd backend && composer test"
+    "test:backend": "cd backend && composer test",
+    "desktop:dev": "npm run dev --workspace=@elixer-focus/desktop",
+    "desktop:build": "npm run build --workspace=@elixer-focus/desktop",
+    "desktop:test": "npm run test --workspace=@elixer-focus/desktop",
+    "desktop:test:e2e": "npm run test:e2e --workspace=@elixer-focus/desktop",
+    "desktop:package:linux": "npm run package:linux --workspace=@elixer-focus/desktop"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,json,css,md}": [

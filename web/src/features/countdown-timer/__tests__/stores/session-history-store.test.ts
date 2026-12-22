@@ -83,10 +83,12 @@ vi.mock(
 );
 
 import {
+  getSessionsByDateRange,
   getRunningTimerProgress,
   getTotalFocusTime,
   useGetTotalFocusTime,
   useGetTotalFocusTimeForRanges,
+  useSessionHistoryStore,
 } from "@/features/countdown-timer/stores/session-history-store";
 
 describe("session-history-store", () => {
@@ -98,11 +100,265 @@ describe("session-history-store", () => {
     mocks.currentSessionType = "Focus";
   });
 
+  describe("Immer state updates", () => {
+    let stateBefore: ReturnType<typeof useSessionHistoryStore.getState>;
+    let persistedStateBefore: string | null;
+
+    beforeEach(() => {
+      stateBefore = useSessionHistoryStore.getState();
+      persistedStateBefore = localStorage.getItem("session-history-storage");
+      useSessionHistoryStore.setState({
+        sessions: [],
+        lastCompletedSession: null,
+        trackedIntervals: [],
+        reflectionDraft: "stale draft",
+        idleReminderProgress: {},
+        distractionLogs: [],
+      });
+    });
+
+    afterEach(() => {
+      useSessionHistoryStore.setState(stateBefore);
+      if (persistedStateBefore === null) {
+        localStorage.removeItem("session-history-storage");
+      } else {
+        localStorage.setItem("session-history-storage", persistedStateBefore);
+      }
+    });
+
+    it("appends a completed session and updates the pending reflection", () => {
+      const previousSession: CompletedSession = {
+        id: "previous-session",
+        sessionType: "Focus",
+        durationInSeconds: 90,
+        completedAt: 1_000,
+      };
+      useSessionHistoryStore.setState({ sessions: [previousSession] });
+
+      useSessionHistoryStore
+        .getState()
+        .completeSession(
+          "Focus",
+          120,
+          2_000,
+          "new-session",
+          false,
+          "transition",
+        );
+
+      const state = useSessionHistoryStore.getState();
+      expect(state.sessions.map((session) => session.id)).toEqual([
+        "previous-session",
+        "new-session",
+      ]);
+      expect(state.lastCompletedSession).toMatchObject({
+        id: "new-session",
+        durationInSeconds: 120,
+        completedAt: 2_000,
+      });
+      expect(state.reflectionDraft).toBe("");
+    });
+
+    it("sets and clears nested idle reminder progress", () => {
+      const progress = {
+        accumulatedAwakeMilliseconds: 60_000,
+        accountedThrough: 2_000,
+        reminded: false,
+        acknowledged: false,
+        notificationAttempted: false,
+      };
+
+      useSessionHistoryStore
+        .getState()
+        .setIdleReminderProgress("interval-1", progress);
+
+      expect(useSessionHistoryStore.getState().idleReminderProgress).toEqual({
+        "interval-1": progress,
+      });
+
+      useSessionHistoryStore.getState().clearIdleReminderProgress("interval-1");
+
+      expect(useSessionHistoryStore.getState().idleReminderProgress).toEqual(
+        {},
+      );
+    });
+
+    it("saves, edits, and removes linked distraction reasons", () => {
+      useSessionHistoryStore.getState().startIdleInterval(1_000);
+      const intervalId = useSessionHistoryStore
+        .getState()
+        .trackedIntervals.find((interval) => interval.endedAt === null)!.id;
+
+      const logs = useSessionHistoryStore
+        .getState()
+        .saveDistractionLogs(intervalId, [
+          { reasonCode: "phone-social", note: "  quick check  " },
+          { reasonCode: "low-energy", note: "   " },
+        ]);
+
+      expect(logs).toHaveLength(2);
+      expect(logs).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            intervalId,
+            reasonCode: "phone-social",
+            note: "  quick check  ",
+            userId: null,
+          }),
+          expect.objectContaining({
+            intervalId,
+            reasonCode: "low-energy",
+            note: null,
+            userId: null,
+          }),
+        ]),
+      );
+      expect(
+        useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+      ).toMatchObject({ acknowledged: true });
+
+      const edited = useSessionHistoryStore
+        .getState()
+        .editDistractionLog(logs[0]!.id, {
+          reasonCode: "web-browsing",
+          note: "Updated note",
+        });
+      expect(edited).toMatchObject({
+        intervalId,
+        reasonCode: "web-browsing",
+        note: "Updated note",
+      });
+
+      useSessionHistoryStore.getState().removeDistractionLog(logs[1]!.id);
+      expect(useSessionHistoryStore.getState().distractionLogs).toEqual([
+        edited,
+      ]);
+      expect(useSessionHistoryStore.getState().trackedIntervals).toHaveLength(
+        1,
+      );
+    });
+
+    it("rejects an invalid batch without saving any of its reasons", () => {
+      useSessionHistoryStore.getState().startIdleInterval(1_000);
+      const intervalId = useSessionHistoryStore
+        .getState()
+        .trackedIntervals.find((interval) => interval.endedAt === null)!.id;
+
+      expect(() =>
+        useSessionHistoryStore.getState().saveDistractionLogs(intervalId, [
+          { reasonCode: "web-browsing", note: "Valid" },
+          { reasonCode: "web-browsing", note: "Duplicate" },
+        ]),
+      ).toThrow("This reason is already saved for the interval.");
+      expect(useSessionHistoryStore.getState().distractionLogs).toEqual([]);
+
+      expect(() =>
+        useSessionHistoryStore.getState().saveDistractionLogs(intervalId, [
+          {
+            reasonCode: "low-energy",
+            note: "x".repeat(501),
+          },
+        ]),
+      ).toThrow("Notes must be 500 characters or fewer.");
+      expect(useSessionHistoryStore.getState().distractionLogs).toEqual([]);
+    });
+
+    it("restores unsaved reason state when local persistence fails", () => {
+      useSessionHistoryStore.getState().startIdleInterval(1_000);
+      const intervalId = useSessionHistoryStore
+        .getState()
+        .trackedIntervals.find((interval) => interval.endedAt === null)!.id;
+      const originalSetItem = localStorage.setItem;
+      const setItemSpy = vi
+        .spyOn(localStorage, "setItem")
+        .mockImplementation((key, value) => {
+          if (key === "session-history-storage") {
+            throw new Error("Storage full");
+          }
+          return originalSetItem.call(localStorage, key, value);
+        });
+
+      try {
+        expect(() =>
+          useSessionHistoryStore
+            .getState()
+            .saveDistractionLogs(intervalId, [
+              { reasonCode: "phone-social", note: "Keep this draft" },
+            ]),
+        ).toThrow("Storage full");
+        expect(useSessionHistoryStore.getState().distractionLogs).toEqual([]);
+        expect(
+          useSessionHistoryStore.getState().idleReminderProgress[intervalId],
+        ).toMatchObject({ acknowledged: false });
+      } finally {
+        setItemSpy.mockRestore();
+      }
+    });
+  });
+
   describe("getTotalFocusTime", () => {
     it("should return 0 when there are no sessions", () => {
       const now = Date.now();
       const result = getTotalFocusTime(now - 86400000, now);
       expect(result).toBe(0);
+    });
+  });
+
+  describe("getSessionsByDateRange", () => {
+    it("includes sessions at both range boundaries and excludes outside sessions", () => {
+      const storeStateBefore = useSessionHistoryStore.getState();
+      const persistedStateBefore = localStorage.getItem(
+        "session-history-storage",
+      );
+      const from = 1_000;
+      const to = 2_000;
+      try {
+        useSessionHistoryStore.setState({
+          sessions: [
+            {
+              id: "before",
+              sessionType: "Focus",
+              durationInSeconds: 100,
+              completedAt: from - 1,
+            },
+            {
+              id: "at-start",
+              sessionType: "Focus",
+              durationInSeconds: 200,
+              completedAt: from,
+            },
+            {
+              id: "at-end",
+              sessionType: "Short Break",
+              durationInSeconds: 300,
+              completedAt: to,
+            },
+            {
+              id: "after",
+              sessionType: "Long Break",
+              durationInSeconds: 400,
+              completedAt: to + 1,
+            },
+          ],
+        });
+
+        expect(getSessionsByDateRange(from, to).map(({ id }) => id)).toEqual([
+          "at-start",
+          "at-end",
+        ]);
+      } finally {
+        useSessionHistoryStore.setState(storeStateBefore);
+        if (persistedStateBefore === null) {
+          localStorage.removeItem("session-history-storage");
+        } else {
+          localStorage.setItem("session-history-storage", persistedStateBefore);
+        }
+      }
+
+      expect(useSessionHistoryStore.getState()).toEqual(storeStateBefore);
+      expect(localStorage.getItem("session-history-storage")).toBe(
+        persistedStateBefore,
+      );
     });
   });
 

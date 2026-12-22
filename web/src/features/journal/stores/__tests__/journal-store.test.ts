@@ -9,6 +9,23 @@ vi.mock("@/features/countdown-timer/stores/session-history-store", () => ({
   getSessionsByDateRange: vi.fn(() => []),
 }));
 
+vi.mock("@/stores/indexeddb-storage", () => ({
+  createIndexedDbStorage: () => ({
+    getItem: (name: string) => {
+      const value = localStorage.getItem(name);
+      return Promise.resolve(value ? JSON.parse(value) : null);
+    },
+    setItem: (name: string, value: unknown) => {
+      localStorage.setItem(name, JSON.stringify(value));
+      return Promise.resolve();
+    },
+    removeItem: (name: string) => {
+      localStorage.removeItem(name);
+      return Promise.resolve();
+    },
+  }),
+}));
+
 vi.mock("@/utils/date", () => ({
   getCurrentTimestamp: vi.fn(() => 1000),
 }));
@@ -19,6 +36,41 @@ afterEach(() => {
 });
 
 describe("journal store", () => {
+  it("rehydrates entries and notes from an older stored version", async () => {
+    const entry = {
+      id: "entry-1",
+      date: "2026-12-10",
+      userId: null,
+      content: "Saved journal content",
+      createdAt: 1_000,
+      updatedAt: 2_000,
+    };
+    const note: JournalNote = {
+      id: "note-1",
+      dailyEntryId: entry.id,
+      userId: null,
+      title: "Saved note",
+      content: "Saved note content",
+      imageUrls: [],
+      sessionId: null,
+      noteType: "quick",
+      createdAt: 1_000,
+      updatedAt: 2_000,
+    };
+    localStorage.setItem(
+      "journal-storage",
+      JSON.stringify({
+        state: { entries: [entry], notes: [note] },
+        version: 0,
+      }),
+    );
+
+    await useJournalStore.persist.rehydrate();
+
+    expect(useJournalStore.getState().entries).toEqual([entry]);
+    expect(useJournalStore.getState().notes).toEqual([note]);
+  });
+
   describe("saveEntry", () => {
     it("creates a new entry when none exists for the date", () => {
       useJournalStore.setState({ entries: [], notes: [] });
