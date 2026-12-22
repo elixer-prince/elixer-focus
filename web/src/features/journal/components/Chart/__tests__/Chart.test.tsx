@@ -205,6 +205,81 @@ describe("FocusTimeChart component", () => {
     ).toBe(String((end - start) / 1_000 - 9000 - 4200));
   });
 
+  it("caps combined focus, break, and idle totals at 24 hours", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 20, 12));
+
+    const start = startOfWeek(new Date(), { weekStartsOn: 0 }).getTime();
+    const focusCompletedAt = start + 60 * 60 * 1_000;
+    const breakCompletedAt = start + 2 * 60 * 60 * 1_000;
+    const focusSessionId = "focus-session";
+    const breakSessionId = "break-session";
+    chartState.focusTimes[0] = 20 * 60 * 60;
+    chartState.sessions = [
+      {
+        id: focusSessionId,
+        sessionType: "Focus",
+        durationInSeconds: 20 * 60 * 60,
+        completedAt: focusCompletedAt,
+      },
+      {
+        id: breakSessionId,
+        sessionType: "Short Break",
+        durationInSeconds: 2 * 60 * 60,
+        completedAt: breakCompletedAt,
+      },
+    ];
+    chartState.trackedIntervals = [
+      {
+        id: "idle-interval",
+        kind: "idle",
+        startedAt: start,
+        endedAt: start + 2 * 60 * 60 * 1_000,
+        sessionId: null,
+        userId: null,
+        createdAt: start,
+        updatedAt: start + 2 * 60 * 60 * 1_000,
+      },
+      {
+        id: "focus-overrun",
+        kind: "overrun",
+        startedAt: start + 20 * 60 * 60 * 1_000,
+        endedAt: start + 23 * 60 * 60 * 1_000,
+        sessionId: focusSessionId,
+        userId: null,
+        createdAt: start + 20 * 60 * 60 * 1_000,
+        updatedAt: start + 23 * 60 * 60 * 1_000,
+      },
+      {
+        id: "break-overrun",
+        kind: "overrun",
+        startedAt: start + 23 * 60 * 60 * 1_000,
+        endedAt: start + 24 * 60 * 60 * 1_000,
+        sessionId: breakSessionId,
+        userId: null,
+        createdAt: start + 23 * 60 * 60 * 1_000,
+        updatedAt: start + 24 * 60 * 60 * 1_000,
+      },
+    ];
+
+    render(<FocusTimeChart />);
+
+    const focusTime = Number(
+      screen.getByTestId("chart-values-Focus Time").textContent?.split(",")[0],
+    );
+    const breakTime = Number(
+      screen.getByTestId("chart-values-Break Time").textContent?.split(",")[0],
+    );
+    const idleTime = Number(
+      screen.getByTestId("chart-values-Idle Time").textContent?.split(",")[0],
+    );
+
+    expect(focusTime).toBe(23 * 60 * 60);
+    expect(breakTime).toBe(60 * 60);
+    expect(idleTime).toBe(0);
+    expect(focusTime + breakTime + idleTime).toBeLessThanOrEqual(24 * 60 * 60);
+  });
+
   it("uses the shared week start preference", () => {
     render(<FocusTimeChart />);
 

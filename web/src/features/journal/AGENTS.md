@@ -30,7 +30,7 @@ Daily writing space: a Markdown entry per day, session stats and time totals, a 
 - Double clicking the read only preview enters editing only. When comments are hidden, map the clicked preview text to its Markdown source offset and keep the caret visible after the transition.
 - Obsidian `%%...%%` comments use the `cm-obsidian-comment` CodeMirror decoration for muted italic styling, and code ranges are excluded.
 - The streak comes from `calculateFocusSessionStreak` over session history, anchored on today or yesterday.
-- Daily stats and the weekly chart use `getJournalTimeTotalsForRange()` to include Focus and break overruns, then cap Idle to the remaining local day duration.
+- Daily stats and the weekly chart use `getJournalTimeTotalsForRange()` to include overruns and cap combined totals at 24 hours or the shorter local day duration, allocating time to Focus first, then Break, then Idle.
 - Idle interval history reads tracked intervals and local distraction logs from the countdown session history store. Reason durations may overlap and are not a split of idle time.
 - Keep Focus Stats and Idle Intervals collapsed by default, and render Idle Intervals below the Journal entry text.
 

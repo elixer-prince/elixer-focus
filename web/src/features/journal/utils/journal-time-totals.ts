@@ -25,15 +25,23 @@ export const getJournalTimeTotalsForRange = (
 
     return total + session.durationInSeconds;
   }, 0);
-  const totalFocusSeconds =
-    focusSeconds + trackedTotals.overrunBySessionType.Focus;
-  const totalBreakSeconds =
+  const maximumDaySeconds = Math.min(
+    24 * 60 * 60,
+    Math.floor((to - from) / 1_000),
+  );
+  const totalFocusSeconds = Math.min(
+    maximumDaySeconds,
+    focusSeconds + trackedTotals.overrunBySessionType.Focus,
+  );
+  const totalBreakSeconds = Math.min(
+    maximumDaySeconds - totalFocusSeconds,
     breakSessionSeconds +
-    trackedTotals.overrunBySessionType["Short Break"] +
-    trackedTotals.overrunBySessionType["Long Break"];
+      trackedTotals.overrunBySessionType["Short Break"] +
+      trackedTotals.overrunBySessionType["Long Break"],
+  );
   const availableIdleSeconds = Math.max(
     0,
-    Math.floor((to - from) / 1_000) - totalFocusSeconds - totalBreakSeconds,
+    maximumDaySeconds - totalFocusSeconds - totalBreakSeconds,
   );
 
   return {

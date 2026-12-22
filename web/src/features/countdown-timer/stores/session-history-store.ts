@@ -670,7 +670,13 @@ export function getRunningTimerProgress(): number {
   const { timerRunning, timerPaused, sessionProgressInSeconds } =
     useCountdownTimerStore.getState();
   const { currentSessionType } = useSessionStore.getState();
-  if (timerRunning && !timerPaused && currentSessionType === "Focus") {
+  const { lastCompletedSession } = useSessionHistoryStore.getState();
+  if (
+    timerRunning &&
+    !timerPaused &&
+    currentSessionType === "Focus" &&
+    !lastCompletedSession
+  ) {
     return sessionProgressInSeconds;
   }
   return 0;
@@ -704,6 +710,7 @@ export function useGetTotalFocusTime(from: number, to: number): number {
   const timerPaused = useTimerPaused();
   const sessionProgress = useSessionProgressInSeconds();
   const currentSessionType = useCurrentSessionType();
+  const lastCompletedSession = useLastCompletedSession();
 
   const completedTime = sessions
     .filter(
@@ -719,6 +726,7 @@ export function useGetTotalFocusTime(from: number, to: number): number {
     timerRunning &&
     !timerPaused &&
     currentSessionType === "Focus" &&
+    !lastCompletedSession &&
     now >= from &&
     now <= to
       ? sessionProgress
@@ -744,10 +752,14 @@ export function useGetTotalFocusTimeForRanges(
   const timerPaused = useTimerPaused();
   const sessionProgress = useSessionProgressInSeconds();
   const currentSessionType = useCurrentSessionType();
+  const lastCompletedSession = useLastCompletedSession();
 
   const now = Date.now();
   const runningProgress =
-    timerRunning && !timerPaused && currentSessionType === "Focus"
+    timerRunning &&
+    !timerPaused &&
+    currentSessionType === "Focus" &&
+    !lastCompletedSession
       ? sessionProgress
       : 0;
 
