@@ -70,6 +70,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "lts/*"
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Download update feed manifest
@@ -92,7 +100,10 @@ jobs:
               exit 1
             fi
           done
-          cp update-feed/*.yml site/updates/
+          for candidate in update-feed/*.yml; do
+            manifest="${candidate##*/}"
+            node desktop/scripts/merge-appimage-update-manifest.mjs "$candidate" "site/updates/${manifest}"
+          done
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:

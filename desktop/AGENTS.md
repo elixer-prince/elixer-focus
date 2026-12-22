@@ -8,6 +8,7 @@ This workspace packages the existing React app as a Linux desktop app. Keep the 
 - `src/electron-shell.ts` owns protocol registration, renderer loading, navigation policy, and external links.
 - `src/auto-updates.ts` owns AppImage update checks, channel selection, and native update dialogs.
 - `scripts/prepare-appimage-update-manifest.mjs` creates the channel manifest from the matching release artifact.
+- `scripts/merge-appimage-update-manifest.mjs` keeps each channel manifest at its highest semantic version when release jobs finish out of order.
 - `src/electron-shell.test.ts` covers protocol security and window startup.
 - `e2e/` contains Playwright checks against the packaged app.
 - `test/fixtures/renderer/` contains static files for protocol handler tests.
