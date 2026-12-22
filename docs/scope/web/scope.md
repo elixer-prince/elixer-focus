@@ -305,7 +305,7 @@ Log a distraction reason during an idle period, then review recurring reasons to
 - [ ] Review it (fresh model): `/check review idle distraction tracking`
 - [x] Document it: `/document idle distraction tracking`
 
-Reason logging remains implemented, but the original feature spec is absent from the working tree. The fresh model review remains open, so the feature stays in progress.
+Reason logging remains implemented, and the feature spec is [0024](../../specs/web/0024-idle-distraction-tracking/index.md). The fresh model review remains open, so the feature stays in progress.
 
 ### 6. Music player · existing
 
