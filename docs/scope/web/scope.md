@@ -462,9 +462,9 @@ A standalone Stopwatch mode alongside Pomodoro and Adaptive: counts up only afte
 
 code in `web/src/features/countdown-timer/`, `web/src/features/settings/timer/`, `web/src/features/sync/`, `packages/shared/src/timer.ts`, and `backend/app/Services/SyncService.php`
 
-### 57. Timer settings restyle · planned · from spec 0017 follow-up
+### 57. Timer settings restyle · planned · from spec 0017 follow-up · deferred pending feature 61
 
-Restyle the timer settings layout in FigCraft while keeping the mode, ratio, duration, session count, and overrun controls inside the existing settings draft and coordinator flow, so the restyle changes appearance only.
+Restyle the timer settings layout in FigCraft while keeping the mode, ratio, duration, session count, and overrun controls inside the existing settings draft and coordinator flow, so the restyle changes appearance only. **Paused:** settings route modal presentation (feature 61) lands first. Decide the settings container before restyling inside it.
 
 **Done when:** the timer settings cards match the approved FigCraft design and every existing settings behavior, validation rule, and test still passes unchanged.
 
@@ -493,13 +493,13 @@ Explore a route backed settings modal while keeping the existing settings URLs. 
 
 - [x] Design it (spec): `/architect settings route modal presentation`
 - **Spec**: [0023](../../specs/web/0023-settings-route-modal.md)
-- [ ] Build it: `/develop settings route modal presentation`
-  - [ ] Capture the app location and add the Timer dialog route while retaining direct route fallback
-  - [ ] Reuse the settings visual shell across all four routes with desktop and mobile layouts
-  - [ ] Implement history, refresh, dismissal, and the unsaved draft guard
-  - [ ] Add regression checks for focus, responsive behavior, and single mounted services
-- [ ] Verify it: `/check verify settings route modal presentation`
-- [ ] Test it: `/test settings route modal presentation`
+- [x] Build it: `/develop settings route modal presentation`
+  - [x] Capture the app location and add the Timer dialog route while retaining direct route fallback
+  - [x] Reuse the settings visual shell across all four routes with desktop and mobile layouts
+  - [x] Implement history, refresh, dismissal, and the unsaved draft guard
+  - [x] Add regression checks for focus, responsive behavior, and single mounted services
+- [x] Verify it: `/check verify settings route modal presentation`
+- [x] Test it: `/test settings route modal presentation`
 - [ ] Review it (fresh model): `/check review settings route modal presentation`
 - [ ] Document it: `/document settings route modal presentation`
 

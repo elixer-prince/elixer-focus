@@ -19,6 +19,11 @@ import {
   useNavigate,
 } from "react-router";
 
+interface SettingsBackgroundState {
+  backgroundLocation?: string;
+  settingsModalDepth?: number;
+}
+
 const DefaultLayout = () => {
   const [isTaskDrawerOpen, setIsTaskDrawerOpen] = useState(false);
   const location = useLocation();
@@ -26,7 +31,14 @@ const DefaultLayout = () => {
   const openTaskDrawer = useCallback(() => setIsTaskDrawerOpen(true), []);
   const closeTaskDrawer = useCallback(() => setIsTaskDrawerOpen(false), []);
 
+  const backgroundState = location.state as SettingsBackgroundState | undefined;
+  const isSettingsModal = Boolean(backgroundState?.backgroundLocation);
+  const isDirectSettingsVisit =
+    location.pathname.startsWith("/settings") && !isSettingsModal;
+
   useEffect(() => {
+    if (isDirectSettingsVisit) return;
+
     const stopCalendarCoordinator = startCalendarCoordinator();
     const stopBrainDumpCoordinator = startBrainDumpCoordinator();
     const stopSleepScheduleCoordinator = startSleepScheduleCoordinator();
@@ -36,7 +48,7 @@ const DefaultLayout = () => {
       stopBrainDumpCoordinator();
       stopSleepScheduleCoordinator();
     };
-  }, []);
+  }, [isDirectSettingsVisit]);
 
   useEffect(() => {
     const navigationState = location.state as {
@@ -53,23 +65,27 @@ const DefaultLayout = () => {
 
   return (
     <>
-      <ScrollRestoration />
-      <Navbar hasSidebar />
+      {!isDirectSettingsVisit && <ScrollRestoration />}
+      {!isDirectSettingsVisit && <Navbar hasSidebar />}
 
-      <Sidebar />
+      {!isDirectSettingsVisit && <Sidebar />}
 
-      <Toaster />
+      {!isDirectSettingsVisit && <Toaster />}
 
-      <TimerModal />
+      {!isDirectSettingsVisit && <TimerModal />}
 
-      <SessionReflectionModal />
+      {!isDirectSettingsVisit && <SessionReflectionModal />}
 
-      <main className="main mt-(--navbar-height) mb-(--music-player-height) transition-[margin-left,color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to] duration-500 md:mb-0 md:ml-(--default-sidebar-width)">
-        <AuthStorageNotice />
-        <TaskDrawerProvider value={openTaskDrawer}>
-          <Outlet />
-        </TaskDrawerProvider>
-      </main>
+      {isDirectSettingsVisit ? (
+        <Outlet />
+      ) : (
+        <main className="main mt-(--navbar-height) mb-(--music-player-height) transition-[margin-left,color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to] duration-500 md:mb-0 md:ml-(--default-sidebar-width)">
+          <AuthStorageNotice />
+          <TaskDrawerProvider value={openTaskDrawer}>
+            <Outlet />
+          </TaskDrawerProvider>
+        </main>
+      )}
       <TaskDrawer isOpen={isTaskDrawerOpen} onClose={closeTaskDrawer} />
     </>
   );

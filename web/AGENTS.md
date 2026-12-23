@@ -6,6 +6,8 @@ Personal pages use `/my/profile`, `/my/journal`, `/my/brain-dump`, and `/my/cale
 
 Routes are declared explicitly in `web/src/app/router.tsx`; file and folder names do not automatically create URLs. Keep route component folders aligned with URL and layout groups when adding or moving pages (for example, `routes/my/` for personal pages and `routes/settings/` for settings). The `routes/(root)/` folder contains the home page, `routes/my/` contains personal pages, and `routes/settings/` contains settings pages. The router assigns their paths and layouts; update `router.tsx` whenever route components move or route paths change, preserving redirects, lazy loading, and missing route behavior.
 
+Settings routes stay under the default route. `SettingsDialogShell` uses `backgroundLocation` history state to choose the modal over the captured app route or the existing full page layout for direct visits.
+
 `AppShell` owns the shared `MusicPlayer` across route groups. It derives player placement from the route group and viewport; `SidebarLayoutProvider` owns transient desktop sidebar and player hover/focus state and mounts once in the shell. The sidebar overlay opens over the page without shifting the navbar or main content. `web/src/app/provider.tsx` mounts `BackgroundLayer` once around the route tree.
 
 The Journal store uses `createIndexedDbStorage()` for its persisted entries and notes. Preserve the existing localStorage migration fallback and `onIssue` reporting when changing the IndexedDB adapter.
@@ -13,6 +15,8 @@ The Journal store uses `createIndexedDbStorage()` for its persisted entries and 
 Theme application runs through `web/src/hooks/useAppTheme.ts`; normalize missing or invalid stored values to `DEFAULT_THEME` and validate names against the central theme registry.
 
 Mount app wide timer lifecycle hooks, including idle reminders, through `GlobalHooks` in `web/src/app/provider.tsx` so they remain active across routes.
+
+For responsive UI changes, verify the real app at representative widths and inspect text, controls, and horizontal overflow before claiming completion.
 
 [React best practices](../.agents/skills/vercel-react-best-practices/SKILL.md) covers React implementation and performance.
 

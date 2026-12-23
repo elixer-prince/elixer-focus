@@ -1,7 +1,6 @@
 import AuthLayout from "@/app/layout/Auth";
 import AppShell from "@/app/layout/AppShell";
 import DefaultLayout from "@/app/layout/Default";
-import SettingsLayout from "@/app/layout/Settings";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import HomeRoute from "@/app/routes/(root)/Index";
 import JournalRoute from "@/app/routes/my/Journal";
@@ -16,6 +15,7 @@ import ThemeRoute from "@/app/routes/settings/Theme";
 import TimerRoute from "@/app/routes/settings/Timer";
 import CalendarSettingsRoute from "@/app/routes/settings/Calendar";
 import TimeFormatRoute from "@/app/routes/settings/TimeFormat";
+import SettingsDialogShell from "@/features/settings/presentation/SettingsDialogShell";
 import ConnectionCheckRoute from "@/app/routes/connection-check/Index";
 import { Spinner } from "@/components/ui";
 import { lazy, Suspense } from "react";
@@ -125,6 +125,32 @@ const appRoutes: RouteObject[] = [
         path: "tasks",
         element: <Navigate to="/" replace state={{ openTaskDrawer: true }} />,
       },
+      {
+        path: "settings",
+        element: <SettingsDialogShell />,
+        children: [
+          {
+            path: "",
+            element: <ProfileRoute />,
+          },
+          {
+            path: "themes",
+            element: <ThemeRoute />,
+          },
+          {
+            path: "timer",
+            element: <TimerRoute />,
+          },
+          {
+            path: "calendar",
+            element: <CalendarSettingsRoute />,
+          },
+          {
+            path: "time-format",
+            element: <TimeFormatRoute />,
+          },
+        ],
+      },
     ],
   },
   {
@@ -155,37 +181,6 @@ const appRoutes: RouteObject[] = [
       {
         path: "reset-password",
         element: <ResetPasswordRoute />,
-      },
-    ],
-  },
-  {
-    path: "/settings",
-    id: "settings",
-    element: (
-      <ErrorBoundary>
-        <SettingsLayout />
-      </ErrorBoundary>
-    ),
-    children: [
-      {
-        path: "",
-        element: <ProfileRoute />,
-      },
-      {
-        path: "themes",
-        element: <ThemeRoute />,
-      },
-      {
-        path: "timer",
-        element: <TimerRoute />,
-      },
-      {
-        path: "calendar",
-        element: <CalendarSettingsRoute />,
-      },
-      {
-        path: "time-format",
-        element: <TimeFormatRoute />,
       },
     ],
   },

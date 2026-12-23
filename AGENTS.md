@@ -216,6 +216,7 @@ Installing skills: always name one skill per command, `npx skills add <owner>/<r
 - [web/src/features/backgrounds/AGENTS.md](web/src/features/backgrounds/AGENTS.md): Custom background uploads, metadata sync, signed URL rendering, and privacy boundaries.
 - [web/src/features/settings/time-format/AGENTS.md](web/src/features/settings/time-format/AGENTS.md): Time format preference, persistence, and display behavior.
 - [web/src/features/settings/timer/AGENTS.md](web/src/features/settings/timer/AGENTS.md): Timer settings drafts, validation, coordinator writes, and idle only auto apply.
+- [web/src/features/settings/presentation/AGENTS.md](web/src/features/settings/presentation/AGENTS.md): Settings route dialog shell, history state, direct visit fallback, and responsive overflow checks.
 - [web/src/features/countdown-timer/AGENTS.md](web/src/features/countdown-timer/AGENTS.md): Countdown timer coordinator, session stores, background timer behavior, notifications, and focus ring conventions.
 - [web/src/components/confirm/AGENTS.md](web/src/components/confirm/AGENTS.md): Shared promise based confirmation dialog provider and hook.
 - [web/src/features/journal/AGENTS.md](web/src/features/journal/AGENTS.md): Journal entries, notes, Markdown editor, reflection modal, and streak conventions.

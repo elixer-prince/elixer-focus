@@ -22,6 +22,7 @@ App navigation: the top navbar, the mobile drawer, and the default and settings 
 - Page links come from the shared ordered definitions `defaultLinks` and `settingsLinks`. Add a page link there so the desktop sidebar and the mobile drawer stay in sync.
 - Personal pages use the canonical `/my/` paths (`/my/journal`, `/my/brain-dump`, `/my/calendar`, `/my/profile`). Tasks are managed in the shared drawer, opened with the Home Tasks button; legacy `/my/tasks` and `/tasks` paths open that drawer and are not navigation links.
 - The navbar shows `AuthAccountAction` when a user is signed in and `LoginLink` otherwise.
+- The navbar Settings action navigates to `/settings/timer` with `backgroundLocation` and `settingsModalDepth` history state so the settings dialog can retain the current app route.
 - The desktop sidebar is a fixed 72px rail that opens its 280px navigation panel over page content on hover or keyboard focus, without shifting the navbar or main layout. Read its transient state from `useSidebarLayout()`. `SidebarLayoutProvider` is mounted once by `AppShell`; do not add a separate sidebar state to the navigation store.
 
 ## Gotchas
