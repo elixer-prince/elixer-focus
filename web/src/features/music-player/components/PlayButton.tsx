@@ -5,9 +5,9 @@ import {
 } from "@/features/music-player/stores/store";
 import useMusicPlayerContext from "@/features/music-player/hooks/useMusicPlayerContext";
 import { getVideoId } from "@/features/music-player/utils/conversion";
-import { MdPlayArrow } from "react-icons/md";
+import { MdMusicNote, MdPlayArrow } from "react-icons/md";
 
-const PlayButton = () => {
+const PlayButton = ({ compact = false }: { compact?: boolean }) => {
   const setMusicPaused = useSetMusicPaused();
   const chosenSongId = useChosenSongId();
   const songs = useSongs();
@@ -17,7 +17,7 @@ const PlayButton = () => {
   return (
     // Play Button
     <button
-      aria-label="Play music button"
+      aria-label={compact ? "Toggle music playback" : "Play music button"}
       className="border-base-content/50 hover:bg-base-content/10 pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
       onClick={() => {
         setMusicPaused(false);
@@ -51,7 +51,16 @@ const PlayButton = () => {
       }}
     >
       {/* Play Icon */}
-      <MdPlayArrow aria-hidden="true" className="size-6" focusable="false" />
+      {compact ? (
+        <MdMusicNote
+          aria-hidden="true"
+          className="size-6"
+          data-testid="music-player-note-icon"
+          focusable="false"
+        />
+      ) : (
+        <MdPlayArrow aria-hidden="true" className="size-6" focusable="false" />
+      )}
     </button>
   );
 };

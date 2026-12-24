@@ -10,7 +10,7 @@ import {
   useMusicPaused,
   useSongs,
 } from "@/features/music-player/stores/store";
-import { useEffect, useState, type FocusEvent } from "react";
+import { type MouseEvent } from "react";
 
 export type MusicPlayerPlacement = "sidebar" | "floating" | "hidden";
 
@@ -20,57 +20,32 @@ interface MusicPlayerProps {
 }
 
 const MusicPlayer = ({ placement = "floating", theme }: MusicPlayerProps) => {
-  const [isPointerOver, setPointerOver] = useState(false);
-  const [hasFocus, setFocusWithin] = useState(false);
-  const { setPlayerPointerOver, setPlayerFocusWithin } = useSidebarLayout();
-  const isPlayerExpanded = placement !== "sidebar" || isPointerOver || hasFocus;
+  const { isExpanded, setPointerOver } = useSidebarLayout();
+  const isPlayerExpanded = placement !== "sidebar" || isExpanded;
   const musicPaused = useMusicPaused();
   const chosenSongId = useChosenSongId();
   const songs = useSongs();
   const { playerRef } = useMusicPlayerContext();
   const chosenSong = songs.find(({ id }) => id === chosenSongId);
+  const isCompactControlVisible = placement === "sidebar" && !isPlayerExpanded;
 
   useMusicPlayer();
 
-  const handleBlurCapture = (event: FocusEvent<HTMLElement>) => {
+  const handleMouseLeave = (event: MouseEvent<HTMLElement>) => {
+    if (placement !== "sidebar") {
+      return;
+    }
+
+    const nextTarget = event.relatedTarget;
+
     if (
-      event.relatedTarget instanceof Node &&
-      event.currentTarget.contains(event.relatedTarget)
+      nextTarget instanceof Element &&
+      nextTarget.closest(".default-sidebar")
     ) {
       return;
     }
 
-    setFocusWithin(false);
-    setPlayerFocusWithin(false);
-  };
-
-  useEffect(() => {
-    setPlayerPointerOver(placement === "sidebar" && isPointerOver);
-    setPlayerFocusWithin(placement === "sidebar" && hasFocus);
-  }, [
-    hasFocus,
-    isPointerOver,
-    placement,
-    setPlayerFocusWithin,
-    setPlayerPointerOver,
-  ]);
-
-  const handlePointerEnter = () => {
-    setPointerOver(true);
-    setPlayerPointerOver(placement === "sidebar");
-  };
-
-  const handlePointerLeave = () => {
     setPointerOver(false);
-    setPlayerPointerOver(false);
-  };
-
-  const handleFocusCapture = (event: FocusEvent<HTMLElement>) => {
-    const hasVisibleFocus =
-      event.target instanceof HTMLElement &&
-      event.target.matches(":focus-visible");
-    setFocusWithin(hasVisibleFocus);
-    setPlayerFocusWithin(placement === "sidebar" && hasVisibleFocus);
   };
 
   return (
@@ -81,44 +56,51 @@ const MusicPlayer = ({ placement = "floating", theme }: MusicPlayerProps) => {
       data-player-expanded={isPlayerExpanded ? "true" : "false"}
       data-theme={theme}
       hidden={placement === "hidden"}
-      className={`music-player border-base-content/25 hover:outline-primary/75 fixed right-(--music-player-floating-inline-inset) bottom-(--music-player-floating-bottom-inset) z-30 flex min-h-(--music-player-sidebar-min-height) items-center rounded-xl border bg-transparent p-(--music-player-compact-padding) shadow-lg outline-2 outline-transparent transition-[width,outline-color,border-color,box-shadow] duration-500 select-none ${placement === "floating" ? "pointer-events-none" : ""}`}
-      onBlurCapture={handleBlurCapture}
-      onFocusCapture={handleFocusCapture}
-      onMouseEnter={handlePointerEnter}
-      onMouseLeave={handlePointerLeave}
+      className={`music-player border-base-content/25 hover:outline-primary/75 fixed right-(--music-player-floating-inline-inset) bottom-(--music-player-floating-bottom-inset) z-30 flex min-h-(--music-player-sidebar-min-height) items-center rounded-xl border bg-transparent p-(--music-player-compact-padding) shadow-lg outline-2 outline-transparent transition-[width,left,transform,border-color,box-shadow] duration-500 ease-in-out select-none ${placement === "floating" ? "pointer-events-none" : ""}`}
+      onMouseLeave={handleMouseLeave}
     >
       {/* Invisible Player */}
       <div ref={playerRef} className="hidden"></div>
 
-      <div className="music-player-controls grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-(--music-player-compact-control-gap)">
-        <div className="music-player-play-control">
-          {musicPaused ? <PlayButton /> : <PauseButton />}
-        </div>
-
+      <div className="music-player-controls grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-center">
         <div
-          role="group"
-          aria-label="Current track"
-          className="music-player-details min-w-0"
+          aria-hidden={!isCompactControlVisible}
+          inert={!isCompactControlVisible}
+          className="music-player-compact-control"
         >
-          <p
-            className="truncate text-sm font-semibold"
-            title={chosenSong?.title ?? "Music"}
+          {musicPaused ? <PlayButton compact /> : <PauseButton compact />}
+        </div>
+
+        <div className="music-player-expanded-controls grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-(--music-player-compact-control-gap)">
+          <div
+            role="group"
+            aria-label="Current track"
+            className="music-player-details min-w-0"
           >
-            {chosenSong?.title ?? "Music"}
-          </p>
-          <p className="text-base-content/60 text-xs">
-            {musicPaused ? "Paused" : "Playing"}
-          </p>
-        </div>
+            <p
+              className="truncate text-sm font-semibold"
+              title={chosenSong?.title ?? "Music"}
+            >
+              {chosenSong?.title ?? "Music"}
+            </p>
+            <p className="text-base-content/60 text-xs">
+              {musicPaused ? "Paused" : "Playing"}
+            </p>
+          </div>
 
-        <div className="music-player-details">
-          <VolumeControls />
-        </div>
+          <div className="music-player-details">
+            <MusicSwitcher
+              alignment={placement === "sidebar" ? "start" : "end"}
+            />
+          </div>
 
-        <div className="music-player-details">
-          <MusicSwitcher
-            alignment={placement === "sidebar" ? "start" : "end"}
-          />
+          <div className="music-player-play-control">
+            {musicPaused ? <PlayButton /> : <PauseButton />}
+          </div>
+
+          <div className="music-player-details">
+            <VolumeControls />
+          </div>
         </div>
       </div>
     </article>

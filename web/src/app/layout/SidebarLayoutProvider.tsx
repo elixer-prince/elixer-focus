@@ -4,10 +4,7 @@ import { useState, type PropsWithChildren } from "react";
 const SidebarLayoutProvider = ({ children }: PropsWithChildren) => {
   const [isPointerOver, setPointerOver] = useState(false);
   const [hasFocus, setFocusWithin] = useState(false);
-  const [isPlayerPointerOver, setPlayerPointerOver] = useState(false);
-  const [hasPlayerFocus, setPlayerFocusWithin] = useState(false);
-  const isExpanded =
-    isPointerOver || hasFocus || isPlayerPointerOver || hasPlayerFocus;
+  const isExpanded = isPointerOver || hasFocus;
 
   return (
     <SidebarLayoutContext.Provider
@@ -15,8 +12,6 @@ const SidebarLayoutProvider = ({ children }: PropsWithChildren) => {
         isExpanded,
         setPointerOver,
         setFocusWithin,
-        setPlayerPointerOver,
-        setPlayerFocusWithin,
       }}
     >
       <div

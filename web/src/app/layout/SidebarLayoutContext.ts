@@ -4,8 +4,6 @@ export interface SidebarLayoutContextValue {
   isExpanded: boolean;
   setPointerOver: (isPointerOver: boolean) => void;
   setFocusWithin: (hasFocus: boolean) => void;
-  setPlayerPointerOver: (isPointerOver: boolean) => void;
-  setPlayerFocusWithin: (hasFocus: boolean) => void;
 }
 
 export const SidebarLayoutContext =

@@ -2,7 +2,7 @@ import { useSidebarLayout } from "@/app/layout/SidebarLayoutContext";
 import { defaultLinks } from "@/features/ui/navigation/Sidebar/Default/constants/links";
 import SidebarLink from "@/features/ui/navigation/Sidebar/Link";
 import NavLogo from "@/features/ui/navigation/NavLogo";
-import { useEffect, type FocusEvent } from "react";
+import { useEffect, type FocusEvent, type MouseEvent } from "react";
 
 const Sidebar = () => {
   const { isExpanded, setPointerOver, setFocusWithin } = useSidebarLayout();
@@ -33,16 +33,29 @@ const Sidebar = () => {
     );
   };
 
+  const handleMouseLeave = (event: MouseEvent<HTMLElement>) => {
+    const nextTarget = event.relatedTarget;
+
+    if (
+      nextTarget instanceof Element &&
+      nextTarget.closest('.music-player[data-placement="sidebar"]')
+    ) {
+      return;
+    }
+
+    setPointerOver(false);
+  };
+
   return (
     // Default Sidebar
     <nav
       aria-label="Main navigation"
-      className="default-sidebar group/sidebar border-r-base-content/50 bg-base-300 fixed top-(--shell-viewport-edge-inset) bottom-(--shell-viewport-edge-inset) left-(--shell-viewport-edge-inset) z-40 hidden w-(--default-sidebar-width) flex-col border-r px-(--sidebar-inset-inline) pt-(--sidebar-inset-block-start) pb-(--sidebar-inset-block-end) backdrop-blur-md transition-[width] duration-500 select-none data-[expanded=true]:w-(--sidebar-width) md:flex"
+      className="default-sidebar group/sidebar border-r-base-content/25 bg-base-300 fixed top-(--shell-viewport-edge-inset) bottom-(--shell-viewport-edge-inset) left-(--shell-viewport-edge-inset) z-40 hidden w-(--default-sidebar-width) flex-col border-r px-(--sidebar-inset-inline) pt-(--sidebar-inset-block-start) pb-(--sidebar-inset-block-end) backdrop-blur-md transition-[width] duration-500 select-none data-[expanded=true]:w-(--sidebar-width) md:flex"
       data-expanded={isExpanded ? "true" : "false"}
       onBlurCapture={handleBlurCapture}
       onFocusCapture={handleFocusCapture}
       onMouseEnter={() => setPointerOver(true)}
-      onMouseLeave={() => setPointerOver(false)}
+      onMouseLeave={handleMouseLeave}
     >
       <div className="mb-(--sidebar-brand-link-gap) flex items-center justify-between">
         <NavLogo
@@ -57,11 +70,11 @@ const Sidebar = () => {
         {defaultLinks.map((link) => (
           <li key={link.to}>
             <SidebarLink
-              className="relative grid min-w-0 grid-cols-[var(--sidebar-icon-size)_minmax(0,1fr)] gap-(--sidebar-link-icon-gap) overflow-hidden px-(--sidebar-link-padding-inline) py-(--sidebar-link-padding-block) whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+              className="group relative grid min-w-0 grid-cols-[var(--sidebar-icon-size)_minmax(0,1fr)] gap-(--sidebar-link-icon-gap) overflow-hidden px-(--sidebar-link-padding-inline) py-(--sidebar-link-padding-block) whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
               to={link.to}
             >
               <link.icon
-                className="size-(--sidebar-icon-size) shrink-0"
+                className="size-(--sidebar-icon-size) shrink-0 transition-transform duration-200 group-hover:scale-105"
                 aria-hidden="true"
                 focusable="false"
               />

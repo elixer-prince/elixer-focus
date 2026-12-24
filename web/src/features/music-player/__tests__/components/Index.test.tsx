@@ -1,21 +1,39 @@
 import MusicProvider from "@/app/providers/Music";
+import { useSidebarLayout } from "@/app/layout/SidebarLayoutContext";
 import SidebarLayoutProvider from "@/app/layout/SidebarLayoutProvider";
+import Sidebar from "@/features/ui/navigation/Sidebar/Default/components/Index";
 import MusicPlayer, {
   type MusicPlayerPlacement,
 } from "@/features/music-player/components/Index";
 import { useMusicPaused } from "@/features/music-player/stores/store";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import type { Mock } from "vitest";
+
+const SidebarHoverTarget = () => {
+  const { setPointerOver } = useSidebarLayout();
+
+  return (
+    <div
+      data-testid="sidebar-hover-target"
+      onMouseEnter={() => setPointerOver(true)}
+      onMouseLeave={() => setPointerOver(false)}
+    />
+  );
+};
 
 const MusicPlayerMock = ({
   placement = "floating",
+  withSidebarHoverTarget = false,
 }: {
   placement?: MusicPlayerPlacement;
+  withSidebarHoverTarget?: boolean;
 }) => {
   return (
     <MusicProvider>
       <SidebarLayoutProvider>
+        {withSidebarHoverTarget && <SidebarHoverTarget />}
         <MusicPlayer placement={placement} />
       </SidebarLayoutProvider>
     </MusicProvider>
@@ -160,47 +178,71 @@ describe("Music Player", () => {
     ).toHaveAttribute("title", "Calming White Noise");
   });
 
-  it("keeps the play control anchored before the flexible track", () => {
+  it("places play between the settings and volume controls", () => {
+    (useMusicPaused as Mock).mockReturnValue(true);
     render(<MusicPlayerMock />);
 
     const currentTrack = screen.getByRole("group", { name: "Current track" });
-    expect(currentTrack.parentElement).toHaveClass(
-      "grid-cols-[auto_minmax(0,1fr)_auto_auto]",
+    const controls = currentTrack.parentElement;
+    expect(controls).toHaveClass("grid-cols-[minmax(0,1fr)_auto_auto_auto]");
+    expect(controls?.children[0]).toContainElement(currentTrack);
+    expect(controls?.children[1]).toContainElement(
+      screen.getByRole("button", { name: "Music settings" }),
     );
-    expect(currentTrack.parentElement?.firstElementChild).toContainElement(
+    expect(controls?.children[2]).toContainElement(
       screen.getByRole("button", { name: "Play music button" }),
+    );
+    expect(controls?.children[3]).toContainElement(
+      screen.getByRole("button", { name: "Toggle volume controls" }),
     );
   });
 
-  it("keeps a compact play control visible in the collapsed sidebar rail", () => {
+  it("shows only a centered music note control while the sidebar is collapsed", () => {
     (useMusicPaused as Mock).mockReturnValue(true);
-    render(<MusicPlayerMock placement="sidebar" />);
+    render(<MusicPlayerMock placement="sidebar" withSidebarHoverTarget />);
 
     const player = screen.getByRole("article", { name: /music player/i });
-    const playButton = screen.getByRole("button", {
-      name: /play music button/i,
+    const compactButton = screen.getByRole("button", {
+      name: "Toggle music playback",
     });
 
     expect(player).toHaveAttribute("data-player-expanded", "false");
     expect(player).not.toHaveAttribute("hidden");
-    expect(playButton).toBeInTheDocument();
-    expect(playButton).toHaveClass("size-11");
-    expect(playButton).toHaveClass("focus-visible:outline-2");
+    expect(compactButton).toBeInTheDocument();
+    expect(compactButton).toHaveClass("size-11");
+    expect(compactButton).toHaveClass("focus-visible:outline-2");
+    expect(compactButton.querySelector("svg")).toHaveAttribute(
+      "data-testid",
+      "music-player-note-icon",
+    );
+    expect(
+      player.querySelector(".music-player-expanded-controls"),
+    ).toBeInTheDocument();
+
+    fireEvent.mouseEnter(screen.getByTestId("sidebar-hover-target"));
+
+    expect(player).toHaveAttribute("data-player-expanded", "true");
+    expect(
+      screen.getByRole("button", { name: "Play music button" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Music settings" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Toggle volume controls" }),
+    ).toBeInTheDocument();
+    expect(
+      player.querySelector(".music-player-compact-control"),
+    ).toBeInTheDocument();
   });
 
-  it("expands the sidebar player on hover or keyboard focus", async () => {
+  it("does not expand the sidebar player from its own hover or focus", async () => {
     const user = userEvent.setup();
     render(<MusicPlayerMock placement="sidebar" />);
 
     const player = screen.getByRole("article", { name: /music player/i });
 
     fireEvent.mouseEnter(player);
-    expect(player).toHaveAttribute("data-player-expanded", "true");
-    expect(document.querySelector(".app-shell")).toHaveAttribute(
-      "data-sidebar-expanded",
-      "true",
-    );
-    fireEvent.mouseLeave(player);
     expect(player).toHaveAttribute("data-player-expanded", "false");
     expect(document.querySelector(".app-shell")).toHaveAttribute(
       "data-sidebar-expanded",
@@ -208,13 +250,6 @@ describe("Music Player", () => {
     );
 
     await user.tab();
-    expect(player).toHaveAttribute("data-player-expanded", "true");
-    expect(document.querySelector(".app-shell")).toHaveAttribute(
-      "data-sidebar-expanded",
-      "true",
-    );
-
-    await user.tab({ shift: true });
     expect(player).toHaveAttribute("data-player-expanded", "false");
     expect(document.querySelector(".app-shell")).toHaveAttribute(
       "data-sidebar-expanded",
@@ -222,19 +257,46 @@ describe("Music Player", () => {
     );
   });
 
-  it("does not stay expanded after a pointer focused control is left", async () => {
-    const user = userEvent.setup();
-    render(<MusicPlayerMock placement="sidebar" />);
+  it("expands automatically with the sidebar", () => {
+    render(<MusicPlayerMock placement="sidebar" withSidebarHoverTarget />);
 
     const player = screen.getByRole("article", { name: /music player/i });
-    await user.click(screen.getByRole("button", { name: "Music settings" }));
-    fireEvent.mouseLeave(player);
+    fireEvent.mouseEnter(screen.getByTestId("sidebar-hover-target"));
 
-    expect(player).toHaveAttribute("data-player-expanded", "false");
+    expect(player).toHaveAttribute("data-player-expanded", "true");
     expect(document.querySelector(".app-shell")).toHaveAttribute(
       "data-sidebar-expanded",
-      "false",
+      "true",
     );
+  });
+
+  it("stays expanded while moving from the sidebar to the player", () => {
+    render(
+      <MemoryRouter>
+        <MusicProvider>
+          <SidebarLayoutProvider>
+            <Sidebar />
+            <MusicPlayer placement="sidebar" />
+          </SidebarLayoutProvider>
+        </MusicProvider>
+      </MemoryRouter>,
+    );
+
+    const sidebar = screen.getByRole("navigation", {
+      name: "Main navigation",
+    });
+    const player = screen.getByRole("article", { name: /music player/i });
+
+    fireEvent.mouseEnter(sidebar);
+    fireEvent.mouseLeave(sidebar, { relatedTarget: player });
+
+    expect(sidebar).toHaveAttribute("data-expanded", "true");
+    expect(player).toHaveAttribute("data-player-expanded", "true");
+
+    fireEvent.mouseLeave(player, { relatedTarget: document.body });
+
+    expect(sidebar).toHaveAttribute("data-expanded", "false");
+    expect(player).toHaveAttribute("data-player-expanded", "false");
   });
 
   it("opens song management from the settings control", async () => {
@@ -256,7 +318,8 @@ describe("Music Player", () => {
   });
 
   it("opens sidebar music options toward the center of the screen", () => {
-    render(<MusicPlayerMock placement="sidebar" />);
+    render(<MusicPlayerMock placement="sidebar" withSidebarHoverTarget />);
+    fireEvent.mouseEnter(screen.getByTestId("sidebar-hover-target"));
 
     const switcher = screen.getByRole("button", {
       name: "Music settings",

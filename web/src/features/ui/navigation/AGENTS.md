@@ -6,16 +6,16 @@ App navigation: the top navbar, the mobile drawer, and the default and settings 
 
 ## Key files
 
-| File                                                                                             | Owns                                                |
-| ------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| `Navbar/components/Index.tsx`                                                                    | Top bar: logo, auth action, time, settings link     |
-| `Navbar/components/MobileLinkContainer.tsx`, `HamburgerMenu.tsx`, `MobileNavigationBackdrop.tsx` | Mobile drawer and its backdrop                      |
-| `Navbar/stores/navbar-store.ts`                                                                  | Drawer open state                                   |
-| `Sidebar/Default/constants/links.tsx`                                                            | `defaultLinks`, the main page links                 |
-| `Sidebar/Settings/constants/links.tsx`                                                           | `settingsLinks`, the settings page links            |
-| `Sidebar/Settings/components/SettingsMobileNavigation.tsx`                                       | Settings mobile drawer                              |
-| `web/src/app/layout/SidebarLayoutContext.ts`, `web/src/app/layout/SidebarLayoutProvider.tsx`     | Shared desktop sidebar and player hover/focus state |
-| `Sidebar/Link.tsx`, `NavLogo.tsx`                                                                | Shared link and logo                                |
+| File                                                                                             | Owns                                                               |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `Navbar/components/Index.tsx`                                                                    | Top bar: logo, auth action, time, settings link                    |
+| `Navbar/components/MobileLinkContainer.tsx`, `HamburgerMenu.tsx`, `MobileNavigationBackdrop.tsx` | Mobile drawer and its backdrop                                     |
+| `Navbar/stores/navbar-store.ts`                                                                  | Drawer open state                                                  |
+| `Sidebar/Default/constants/links.tsx`                                                            | `defaultLinks`, the main page links                                |
+| `Sidebar/Settings/constants/links.tsx`                                                           | `settingsLinks`, the settings page links                           |
+| `Sidebar/Settings/components/SettingsMobileNavigation.tsx`                                       | Settings mobile drawer                                             |
+| `web/src/app/layout/SidebarLayoutContext.ts`, `web/src/app/layout/SidebarLayoutProvider.tsx`     | Shared desktop sidebar hover/focus state, used by the music player |
+| `Sidebar/Link.tsx`, `NavLogo.tsx`                                                                | Shared link and logo                                               |
 
 ## Conventions
 
