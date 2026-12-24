@@ -1,4 +1,4 @@
-# Verify: app shell layout redesign · spec 0019 · updated 2026-12-21
+# Verify: app shell layout redesign · spec 0019 · updated 2026-12-24
 
 _Steps derived from spec 0019 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
@@ -9,7 +9,7 @@ _Steps derived from spec 0019 acceptance criteria. `/check verify` runs these; `
 - [ ] At the existing `md` breakpoint and above, hover over the rail and move keyboard focus into and out of it. Confirm the 280px overlay opens and closes, labels remain accessible, and there is no explicit toggle. Verify navbar and main content do not move. → AC-1, AC-3, AC-5
 - [ ] Navigate within the app, then reload. Confirm routes and active links remain intact and the rail starts collapsed after reload. → AC-3
 - [ ] Confirm all five links retain their labels, icons, destinations, order, and active state. On a short desktop viewport, confirm the links scroll independently. → AC-3
-- [ ] Start playback and confirm the compact play or pause control remains visible and usable in the rail. Hover or focus it and confirm the existing player card opens over the page, the same player remains mounted, and the card retains its approved track details, settings menu, and centered vertical volume popover. → AC-4
+- [ ] Start playback and confirm the compact play or pause control remains visible and usable in the rail. Hover the sidebar or move keyboard focus into it and confirm the full player card opens with the shared sidebar state; move the pointer and focus away and confirm it returns to compact form. Confirm hovering or focusing the player alone does not independently expand it. Verify the same player remains mounted and retains its approved track details, settings menu, and centered vertical volume popover. → AC-4
 - [ ] Navigate among the main app, settings, and auth routes. Confirm the player floats on settings and auth, and mobile navigation and player placement remain unchanged. → AC-4, AC-7
 - [ ] Compare navbar controls, order, routes, and behavior with the current version. Confirm the brand is in the desktop sidebar and remains in the mobile navbar, with layout and spacing from named properties. → AC-5
 - [ ] In development, open and refresh `/dev/design-preview`, then switch through sidebar, navbar, player, and composed shell. Confirm the idle rail, hover and focus overlay, and compact player control work, only one preview mode is active, shared components are used, and the local `dark` preview does not change the saved theme. → AC-6

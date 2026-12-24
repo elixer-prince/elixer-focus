@@ -12,7 +12,7 @@ The player is mounted once in the shared app shell. On the main desktop route it
 
 The design preview is for development, not app users or search engines. The default visual review target is `dark`, while shell geometry is shared across themes. Settings routes remain pages. Their possible modal presentation, including direct refresh behavior, is a separate decision.
 
-The accepted spec currently makes collapse a toggle that changes the sidebar, navbar, and main content widths together, and hides the player card while collapsed. The requested behavior instead keeps the rail fixed and expands the same navigation over the page on hover or keyboard focus. A compact player control remains visible in the rail, and its full card opens on hover or focus.
+The desktop rail stays fixed while the sidebar expands over the page on pointer hover or keyboard focus. The compact player control remains available while the rail is collapsed, and the full player card follows the same shared sidebar state.
 
 ## Options considered
 
@@ -31,7 +31,7 @@ Keep the current width changing toggle, so the sidebar, navbar, and main content
 
 ### Option 2: Fix the existing sidebar in place
 
-Keep one sidebar and its existing links. Use a fixed 72px rail and open the 280px navigation panel over page content on hover or keyboard focus. Keep a compact player control in the rail and reveal the existing full player card on hover or focus.
+Keep one sidebar and its existing links. Use a fixed 72px rail and open the 280px navigation panel over page content on hover or keyboard focus. Keep a compact player control in the rail and show the existing full player card whenever the shared sidebar state is expanded.
 
 **Pros**:
 
@@ -75,7 +75,7 @@ Replace the existing sidebar with a new overlay component and rewire the shell a
 
 The existing sidebar, navbar, and player already share the same route structure, so replacing them or drawing a second rail would duplicate behavior. Expanding the current navigation over content changes only the visual panel width; the navbar and main content keep the 72px rail offset. This meets the user's goal without shrinking the page or adding a second navigation implementation.
 
-The rail is the default state after a reload and opens temporarily while the pointer or keyboard focus is inside it. The compact play or pause control keeps the player usable when its full card is not open. Revealing the existing card instead of mounting another player preserves the provider, store state, and audio playback. The preview continues to use real shared components and remains development only.
+The rail is the default state after a reload and opens temporarily while the pointer or keyboard focus is inside it. The compact play or pause control keeps the player usable when its full card is not open; the shared sidebar state also determines when the full card appears. Revealing the existing card instead of mounting another player preserves the provider, store state, and audio playback. The preview continues to use real shared components and remains development only.
 
 The full player card keeps its established composition without artwork. This design changes when the card is visible, not what the established player controls do.
 
