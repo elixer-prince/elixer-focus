@@ -39,6 +39,15 @@ describe("Volume Toggle Button", () => {
     expect(volumeToggle.querySelector("svg")).toBeInTheDocument();
   });
 
+  it("renders the volume toggle icon at the standard control size", () => {
+    render(<ToggleButton />);
+
+    const volumeToggle = screen.getByRole("button", {
+      name: /toggle volume controls/i,
+    });
+    expect(volumeToggle.querySelector("svg")).toHaveClass("size-6");
+  });
+
   it("should should show the volume slider when clicked if hidden", async () => {
     (useShowVolumeSlider as Mock).mockReturnValue(false);
 

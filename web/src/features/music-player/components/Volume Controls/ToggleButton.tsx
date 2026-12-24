@@ -33,7 +33,7 @@ const ToggleButton = () => {
       {/* Volume Toggle Icon */}
       <VolumeIcon
         aria-hidden="true"
-        className="cursor-pointer"
+        className="size-6 cursor-pointer"
         focusable="false"
       />
     </button>
