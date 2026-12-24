@@ -120,6 +120,31 @@ describe("Home page", () => {
     );
   });
 
+  it("reveals the page background through the story avatar and dot gap", () => {
+    render(
+      <StoriesBar
+        stories={[
+          {
+            id: "online",
+            name: "Online",
+            initials: "O",
+            status: "online",
+          },
+        ]}
+      />,
+    );
+
+    const story = screen.getByRole("button", { name: "Online's story" });
+    const ring = story.querySelector("svg");
+
+    expect(ring).toHaveAttribute("aria-hidden", "true");
+    expect(ring?.querySelector("circle[mask]")).not.toBeNull();
+    expect(ring?.querySelector("mask circle")).toHaveAttribute("r", "10");
+    expect(story.querySelector(".story-avatar-initials")).toHaveClass(
+      "bg-transparent",
+    );
+  });
+
   it.each(["media", "reel"] as const)(
     "renders a %s media card with its fit mode",
     (variant) => {

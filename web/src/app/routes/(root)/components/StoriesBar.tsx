@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export type Story = {
   id: string;
   name: string;
@@ -48,8 +50,48 @@ const PresenceDot = ({ status }: { status: NonNullable<Story["status"]> }) => {
     <span
       role="img"
       aria-label={`${label} presence`}
-      className={`border-base-100 absolute right-1 bottom-1 size-4 rounded-full border-2 ${presenceDotClass(status)}`}
+      className={`absolute right-1 bottom-1 size-4 rounded-full ${presenceDotClass(status)}`}
     />
+  );
+};
+
+const StoryAvatar = ({ story }: { story: Story }) => {
+  const id = useId().replace(/:/g, "");
+  const gradientId = `story-ring-gradient-${id}`;
+  const maskId = `story-ring-mask-${id}`;
+
+  return (
+    <span className="relative flex size-18 items-center justify-center rounded-full">
+      <svg
+        aria-hidden="true"
+        className="absolute inset-0 size-full"
+        viewBox="0 0 72 72"
+      >
+        <defs>
+          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="var(--color-primary)" />
+            <stop offset="100%" stopColor="var(--color-secondary)" />
+          </linearGradient>
+          <mask id={maskId}>
+            <rect width="72" height="72" fill="white" />
+            <circle cx="60" cy="60" r="10" fill="black" />
+          </mask>
+        </defs>
+        <circle
+          cx="36"
+          cy="36"
+          r="34.5"
+          fill="none"
+          stroke={`url(#${gradientId})`}
+          strokeWidth="3"
+          mask={`url(#${maskId})`}
+        />
+      </svg>
+      <span className="story-avatar-initials relative flex size-15 items-center justify-center rounded-full bg-transparent text-sm font-semibold">
+        {story.initials}
+      </span>
+      <PresenceDot status={story.status ?? "offline"} />
+    </span>
   );
 };
 
@@ -75,14 +117,7 @@ export const StoriesBar = ({
                 aria-label={`${story.name}'s story`}
                 className="focus-visible:ring-primary focus-visible:ring-offset-base-100 flex w-18 flex-col items-center gap-1.5 rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
               >
-                <span className="from-primary to-secondary relative flex size-18 items-center justify-center rounded-full bg-gradient-to-br p-[3px]">
-                  <span className="bg-base-100 flex size-full items-center justify-center rounded-full p-[3px]">
-                    <span className="bg-base-200 flex size-full items-center justify-center rounded-full text-sm font-semibold">
-                      {story.initials}
-                    </span>
-                  </span>
-                  <PresenceDot status={story.status ?? "offline"} />
-                </span>
+                <StoryAvatar story={story} />
                 <span className="w-full truncate text-center text-xs">
                   {story.name}
                 </span>
