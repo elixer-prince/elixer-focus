@@ -2,6 +2,7 @@ export type Story = {
   id: string;
   name: string;
   initials: string;
+  status?: "focusing" | "online" | "idle" | "offline" | "invisible";
 };
 
 type StoryPlaceholder = {
@@ -11,11 +12,11 @@ type StoryPlaceholder = {
 };
 
 const fakeStories: Story[] = [
-  { id: "you", name: "Your story", initials: "Y" },
-  { id: "alice", name: "Alice", initials: "A" },
-  { id: "bob", name: "Bob", initials: "B" },
-  { id: "carol", name: "Carol", initials: "C" },
-  { id: "dana", name: "Dana", initials: "D" },
+  { id: "you", name: "Your story", initials: "Y", status: "online" },
+  { id: "alice", name: "Alice", initials: "A", status: "focusing" },
+  { id: "bob", name: "Bob", initials: "B", status: "idle" },
+  { id: "carol", name: "Carol", initials: "C", status: "invisible" },
+  { id: "dana", name: "Dana", initials: "D", status: "offline" },
 ];
 
 const placeholderStories: StoryPlaceholder[] = Array.from(
@@ -27,6 +28,30 @@ const placeholderStories: StoryPlaceholder[] = Array.from(
 
 const isStory = (story: Story | StoryPlaceholder): story is Story =>
   story.name !== undefined;
+
+const presenceDotClass = (status: NonNullable<Story["status"]>) => {
+  if (status === "focusing" || status === "online") {
+    return "bg-[#23a55a]";
+  }
+
+  if (status === "idle") {
+    return "bg-[#f0b232]";
+  }
+
+  return "bg-[#80848e]";
+};
+
+const PresenceDot = ({ status }: { status: NonNullable<Story["status"]> }) => {
+  const label = status === "focusing" ? "focused" : status;
+
+  return (
+    <span
+      role="img"
+      aria-label={`${label} presence`}
+      className={`border-base-100 absolute -right-1 -bottom-1 size-4 rounded-full border-2 ${presenceDotClass(status)}`}
+    />
+  );
+};
 
 export const StoriesBar = ({
   stories = fakeStories,
@@ -50,12 +75,13 @@ export const StoriesBar = ({
                 aria-label={`${story.name}'s story`}
                 className="focus-visible:ring-primary focus-visible:ring-offset-base-100 flex w-18 flex-col items-center gap-1.5 rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
               >
-                <span className="from-primary to-secondary flex size-18 items-center justify-center rounded-full bg-gradient-to-br p-[3px]">
-                  <span className="bg-base-100 flex size-full items-center justify-center rounded-full p-[2px]">
+                <span className="from-primary to-secondary relative flex size-18 items-center justify-center rounded-full bg-gradient-to-br p-[3px]">
+                  <span className="bg-base-100 flex size-full items-center justify-center rounded-full p-[3px]">
                     <span className="bg-base-200 flex size-full items-center justify-center rounded-full text-sm font-semibold">
                       {story.initials}
                     </span>
                   </span>
+                  <PresenceDot status={story.status ?? "offline"} />
                 </span>
                 <span className="w-full truncate text-center text-xs">
                   {story.name}
@@ -75,14 +101,6 @@ export const StoriesBar = ({
           )}
         </div>
       </section>
-      <div
-        aria-hidden="true"
-        className="from-base-100 pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r to-transparent"
-      />
-      <div
-        aria-hidden="true"
-        className="from-base-100 pointer-events-none absolute inset-y-0 right-0 w-4 bg-gradient-to-l to-transparent"
-      />
     </div>
   );
 };

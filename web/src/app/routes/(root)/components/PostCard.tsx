@@ -1,20 +1,42 @@
-import { FiBookmark, FiHeart, FiMessageCircle, FiSend } from "react-icons/fi";
+import { useState } from "react";
+import {
+  FiBookmark,
+  FiChevronLeft,
+  FiChevronRight,
+  FiHeart,
+  FiMessageCircle,
+  FiSend,
+  FiVolume2,
+  FiVolumeX,
+} from "react-icons/fi";
 
 export type PostCardVariant = "focus" | "media" | "reel";
+
+export type PresenceStatus =
+  | "focusing"
+  | "online"
+  | "idle"
+  | "offline"
+  | "invisible";
 
 export type Post = {
   id: string;
   author: string;
-  status: "focusing" | "offline";
+  status: PresenceStatus;
   text: string;
   type: "update" | "post";
   likes: number;
   comments: number;
+  likedBy?: {
+    name: string;
+    others: number;
+  };
   variant?: PostCardVariant;
   media?: {
     label: string;
     tone: "green" | "violet";
     src?: string;
+    sources?: string[];
     alt?: string;
   };
 };
@@ -32,8 +54,29 @@ type PostCardProps = {
   onToggleBookmark?: (postId: string) => void;
 };
 
-const presenceColor = (status: "focusing" | "offline") =>
-  status === "focusing" ? "ring-green-500" : "ring-gray-400";
+const presenceDotClass = (status: PresenceStatus) => {
+  if (status === "focusing" || status === "online") {
+    return "bg-[#23a55a]";
+  }
+
+  if (status === "idle") {
+    return "bg-[#f0b232]";
+  }
+
+  return "bg-[#80848e]";
+};
+
+const PresenceDot = ({ status }: { status: PresenceStatus }) => {
+  const label = status === "focusing" ? "focused" : status;
+
+  return (
+    <span
+      role="img"
+      aria-label={`${label} presence`}
+      className={`border-base-100 absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2 ${presenceDotClass(status)}`}
+    />
+  );
+};
 
 const focusMediaClass = (tone: "green" | "violet") =>
   tone === "green"
@@ -43,14 +86,18 @@ const focusMediaClass = (tone: "green" | "violet") =>
 type MediaContentProps = {
   media: NonNullable<Post["media"]>;
   fitMode: "cover" | "contain";
+  src?: string;
 };
 
-const MediaContent = ({ media, fitMode }: MediaContentProps) => {
-  if (media.src) {
+const MediaContent = ({ media, fitMode, src }: MediaContentProps) => {
+  const [hasError, setHasError] = useState(false);
+
+  if (src && !hasError) {
     return (
       <img
-        src={media.src}
+        src={src}
         alt={media.alt ?? media.label}
+        onError={() => setHasError(true)}
         className={`h-full w-full ${
           fitMode === "contain" ? "object-contain" : "object-cover"
         }`}
@@ -67,6 +114,34 @@ const MediaContent = ({ media, fitMode }: MediaContentProps) => {
       <span className="bg-base-100/80 rounded-full px-3 py-1 text-xs font-medium backdrop-blur-sm">
         {media.label}
       </span>
+    </div>
+  );
+};
+
+const Caption = ({
+  text,
+  className = "",
+  buttonClassName = "",
+}: {
+  text: string;
+  className?: string;
+  buttonClassName?: string;
+}) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  return (
+    <div>
+      <p className={`${isExpanded ? "" : "line-clamp-2"} ${className}`}>
+        {text}
+      </p>
+      <button
+        type="button"
+        aria-expanded={isExpanded}
+        onClick={() => setIsExpanded((current) => !current)}
+        className={`mt-1 text-xs font-semibold underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:outline-none ${buttonClassName}`}
+      >
+        {isExpanded ? "less" : "more"}
+      </button>
     </div>
   );
 };
@@ -137,6 +212,43 @@ const PostActions = ({
   </div>
 );
 
+const PostSocialProof = ({ post }: { post: Post }) => {
+  const likedBy = post.likedBy ?? {
+    name: post.author,
+    others: Math.max(post.likes - 1, 0),
+  };
+
+  return (
+    <div className="border-base-300 flex items-center gap-2 border-t px-3 py-2 text-sm">
+      <span
+        aria-hidden="true"
+        className="bg-base-200 flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold"
+      >
+        {likedBy.name[0].toUpperCase()}
+      </span>
+      <span>
+        Liked by <strong>{likedBy.name}</strong> and{" "}
+        <strong>{likedBy.others} others</strong>
+      </span>
+    </div>
+  );
+};
+
+const getMediaSources = (post: Post) => {
+  if (post.media?.sources?.length) {
+    return post.media.sources;
+  }
+
+  if (post.media?.src) {
+    return [post.media.src];
+  }
+
+  return Array.from(
+    { length: 3 },
+    (_, index) => `https://picsum.photos/seed/${post.id}-${index + 1}/800/1000`,
+  );
+};
+
 export const PostCard = ({
   post,
   variant = "focus",
@@ -148,6 +260,14 @@ export const PostCard = ({
   onToggleBookmark,
 }: PostCardProps) => {
   const isMediaVariant = variant === "media" || variant === "reel";
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [currentFitMode, setCurrentFitMode] = useState(fitMode);
+  const [isMuted, setIsMuted] = useState(true);
+  const mediaSources = getMediaSources(post);
+  const safeSlide = mediaSources.length
+    ? Math.min(currentSlide, mediaSources.length - 1)
+    : 0;
+  const currentSource = mediaSources[safeSlide];
 
   if (isMediaVariant) {
     return (
@@ -161,7 +281,12 @@ export const PostCard = ({
           } max-h-[560px]`}
         >
           {post.media ? (
-            <MediaContent media={post.media} fitMode={fitMode} />
+            <MediaContent
+              key={currentSource}
+              media={post.media}
+              fitMode={currentFitMode}
+              src={currentSource}
+            />
           ) : (
             <div
               role="img"
@@ -174,11 +299,14 @@ export const PostCard = ({
 
           {mediaOverlay && (
             <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-black/55 px-3 py-2 text-sm text-white backdrop-blur-sm">
-              <span
-                aria-hidden="true"
-                className="bg-base-100/20 flex size-8 items-center justify-center rounded-full font-semibold"
-              >
-                {post.author[0].toUpperCase()}
+              <span className="relative">
+                <span
+                  aria-hidden="true"
+                  className="bg-base-100/20 flex size-8 items-center justify-center rounded-full font-semibold"
+                >
+                  {post.author[0].toUpperCase()}
+                </span>
+                <PresenceDot status={post.status} />
               </span>
               <span className="font-medium">{post.author}</span>
               {mediaOverlay.audioLabel && (
@@ -189,8 +317,102 @@ export const PostCard = ({
             </div>
           )}
 
+          {variant === "media" && mediaSources.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous media"
+                onClick={() =>
+                  setCurrentSlide(
+                    (current) =>
+                      (current - 1 + mediaSources.length) % mediaSources.length,
+                  )
+                }
+                className="absolute top-1/2 left-3 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+              >
+                <FiChevronLeft aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next media"
+                onClick={() =>
+                  setCurrentSlide(
+                    (current) => (current + 1) % mediaSources.length,
+                  )
+                }
+                className="absolute top-1/2 right-3 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+              >
+                <FiChevronRight aria-hidden="true" />
+              </button>
+            </>
+          )}
+
+          {variant === "media" && (
+            <div className="absolute top-4 right-4 flex items-center gap-2">
+              {mediaSources.length > 1 && (
+                <span
+                  aria-live="polite"
+                  className="rounded-full bg-black/55 px-3 py-1 text-xs text-white backdrop-blur-sm"
+                >
+                  {safeSlide + 1}/{mediaSources.length}
+                </span>
+              )}
+              <button
+                type="button"
+                aria-label={
+                  currentFitMode === "cover" ? "Fit media" : "Crop media"
+                }
+                onClick={() =>
+                  setCurrentFitMode((current) =>
+                    current === "cover" ? "contain" : "cover",
+                  )
+                }
+                className="rounded-full bg-black/55 px-3 py-1 text-xs text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+              >
+                {currentFitMode === "cover" ? "Fit" : "Crop"}
+              </button>
+            </div>
+          )}
+
+          {variant === "media" && mediaSources.length > 1 && (
+            <div className="absolute inset-x-0 bottom-4 flex justify-center gap-2">
+              {mediaSources.map((source, index) => (
+                <button
+                  key={source}
+                  type="button"
+                  aria-label={`Go to media ${index + 1}`}
+                  aria-current={safeSlide === index ? "true" : undefined}
+                  onClick={() => setCurrentSlide(index)}
+                  className={`size-2 rounded-full border border-white/70 ${
+                    safeSlide === index ? "bg-white" : "bg-black/35"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+
+          {variant === "reel" && (
+            <button
+              type="button"
+              aria-label={isMuted ? "Unmute reel" : "Mute reel"}
+              aria-pressed={!isMuted}
+              onClick={() => setIsMuted((current) => !current)}
+              className="absolute right-4 bottom-4 z-20 flex size-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+            >
+              {isMuted ? (
+                <FiVolumeX aria-hidden="true" />
+              ) : (
+                <FiVolume2 aria-hidden="true" />
+              )}
+            </button>
+          )}
+
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-5 pt-24 pb-5">
-            <p className="text-base text-white">{post.text}</p>
+            <Caption
+              text={post.text}
+              className="text-base text-white"
+              buttonClassName="pointer-events-auto text-white/80 focus-visible:ring-white"
+            />
           </div>
         </div>
 
@@ -202,6 +424,7 @@ export const PostCard = ({
           onToggleBookmark={onToggleBookmark}
           className="px-3 py-2"
         />
+        <PostSocialProof post={post} />
       </article>
     );
   }
@@ -212,12 +435,13 @@ export const PostCard = ({
       className="border-base-300 bg-base-100 rounded-xl border p-5"
     >
       <div className="flex items-start gap-4">
-        <div
-          className={`bg-base-200 flex size-10 shrink-0 items-center justify-center rounded-full ring-2 ${presenceColor(post.status)}`}
-        >
-          <span className="text-sm font-semibold">
-            {post.author[0].toUpperCase()}
-          </span>
+        <div className="relative">
+          <div className="bg-base-200 flex size-10 shrink-0 items-center justify-center rounded-full">
+            <span className="text-sm font-semibold">
+              {post.author[0].toUpperCase()}
+            </span>
+          </div>
+          <PresenceDot status={post.status} />
         </div>
         <div className="flex flex-col gap-1">
           <span className="font-medium">{post.author}</span>
@@ -230,11 +454,17 @@ export const PostCard = ({
           </span>
         </div>
       </div>
-      <p className="mt-4 text-base">{post.text}</p>
+      <div className="mt-4">
+        <Caption text={post.text} />
+      </div>
 
       {post.media && (
         <div className="mt-4 h-44 overflow-hidden rounded-xl">
-          <MediaContent media={post.media} fitMode={fitMode} />
+          <MediaContent
+            media={post.media}
+            fitMode={fitMode}
+            src={post.media.src}
+          />
         </div>
       )}
 
@@ -246,6 +476,7 @@ export const PostCard = ({
         onToggleBookmark={onToggleBookmark}
         className="mt-4 pt-3"
       />
+      <PostSocialProof post={post} />
     </article>
   );
 };

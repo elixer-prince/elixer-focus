@@ -56,6 +56,25 @@ describe("Home page", () => {
     expect(within(stories).getAllByLabelText("Empty story")).toHaveLength(5);
   });
 
+  it("shows the exact presence color on story avatars", () => {
+    render(
+      <StoriesBar
+        stories={[
+          {
+            id: "idle",
+            name: "Idle",
+            initials: "I",
+            status: "idle",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("img", { name: "idle presence" })).toHaveClass(
+      "bg-[#f0b232]",
+    );
+  });
+
   it.each(["media", "reel"] as const)(
     "renders a %s media card with its fit mode",
     (variant) => {
@@ -93,4 +112,104 @@ describe("Home page", () => {
       ).toBeInTheDocument();
     },
   );
+
+  it("moves through carousel slides and toggles the media crop", () => {
+    const post: Post = {
+      id: "carousel",
+      author: "alice",
+      status: "online",
+      text: "A three image carousel",
+      type: "post",
+      likes: 3,
+      comments: 1,
+      media: {
+        label: "Carousel",
+        tone: "violet",
+        sources: [
+          "https://picsum.photos/seed/carousel-1/800/1000",
+          "https://picsum.photos/seed/carousel-2/800/1000",
+          "https://picsum.photos/seed/carousel-3/800/1000",
+        ],
+        alt: "Carousel image",
+      },
+    };
+
+    render(<PostCard post={post} variant="media" />);
+
+    expect(screen.getByText("1/3")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next media" }));
+    expect(screen.getByText("2/3")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Carousel image" })).toHaveAttribute(
+      "src",
+      "https://picsum.photos/seed/carousel-2/800/1000",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Fit media" }));
+    expect(screen.getByRole("img", { name: "Carousel image" })).toHaveClass(
+      "object-contain",
+    );
+  });
+
+  it("expands captions and shows social proof below actions", () => {
+    const post: Post = {
+      id: "caption",
+      author: "alice",
+      status: "idle",
+      text: "A long caption that should be clamped to two lines before it expands",
+      type: "post",
+      likes: 12,
+      comments: 2,
+      likedBy: {
+        name: "Maya",
+        others: 11,
+      },
+    };
+
+    render(<PostCard post={post} />);
+
+    expect(
+      screen.getByText(
+        (_, element) => element?.textContent === "Liked by Maya and 11 others",
+      ),
+    ).toBeInTheDocument();
+    const moreButton = screen.getByRole("button", { name: "more" });
+    expect(moreButton).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(moreButton);
+
+    expect(screen.getByRole("button", { name: "less" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
+  it("defaults reel audio to muted and toggles it", () => {
+    const post: Post = {
+      id: "reel",
+      author: "dana",
+      status: "offline",
+      text: "A reel",
+      type: "post",
+      likes: 4,
+      comments: 1,
+      media: {
+        label: "Reel",
+        tone: "green",
+        src: "/reel.svg",
+        alt: "Reel",
+      },
+    };
+
+    render(<PostCard post={post} variant="reel" />);
+
+    const muteButton = screen.getByRole("button", { name: "Unmute reel" });
+    expect(muteButton).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(muteButton);
+
+    expect(screen.getByRole("button", { name: "Mute reel" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
 });

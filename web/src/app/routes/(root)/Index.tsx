@@ -14,6 +14,10 @@ const fakePosts: Post[] = [
     type: "update",
     likes: 18,
     comments: 4,
+    likedBy: {
+      name: "Maya",
+      others: 17,
+    },
     media: {
       label: "Focus session media",
       tone: "green",
@@ -27,6 +31,10 @@ const fakePosts: Post[] = [
     type: "post",
     likes: 32,
     comments: 7,
+    likedBy: {
+      name: "Jordan",
+      others: 31,
+    },
   },
   {
     id: "3",
@@ -37,9 +45,39 @@ const fakePosts: Post[] = [
     variant: "media",
     likes: 11,
     comments: 2,
+    likedBy: {
+      name: "Sam",
+      others: 10,
+    },
     media: {
       label: "Study session media",
       tone: "violet",
+      sources: [
+        "https://picsum.photos/seed/study-1/800/1000",
+        "https://picsum.photos/seed/study-2/800/1000",
+        "https://picsum.photos/seed/study-3/800/1000",
+      ],
+      alt: "Study session carousel",
+    },
+  },
+  {
+    id: "4",
+    author: "dana",
+    status: "offline",
+    text: "A quiet reel from today's focus session",
+    type: "post",
+    variant: "reel",
+    likes: 24,
+    comments: 5,
+    likedBy: {
+      name: "Alex",
+      others: 23,
+    },
+    media: {
+      label: "Focus reel",
+      tone: "green",
+      src: "https://picsum.photos/seed/focus-reel/800/1000",
+      alt: "Focus reel",
     },
   },
 ];
