@@ -89,9 +89,7 @@ const MusicPlayer = ({ placement = "floating", theme }: MusicPlayerProps) => {
           </div>
 
           <div className="music-player-details">
-            <MusicSwitcher
-              alignment={placement === "sidebar" ? "start" : "end"}
-            />
+            <VolumeControls />
           </div>
 
           <div className="music-player-play-control">
@@ -99,7 +97,9 @@ const MusicPlayer = ({ placement = "floating", theme }: MusicPlayerProps) => {
           </div>
 
           <div className="music-player-details">
-            <VolumeControls />
+            <MusicSwitcher
+              alignment={placement === "sidebar" ? "start" : "end"}
+            />
           </div>
         </div>
       </div>

@@ -92,9 +92,9 @@ test("play button starts playback on first click", async ({ page }) => {
   const volumeLeft = await volumeButton.evaluate(
     (element) => element.getBoundingClientRect().left,
   );
-  expect(trackLeft).toBeLessThan(settingsLeft);
-  expect(settingsLeft).toBeLessThan(playLeft);
-  expect(playLeft).toBeLessThan(volumeLeft);
+  expect(trackLeft).toBeLessThan(volumeLeft);
+  expect(volumeLeft).toBeLessThan(playLeft);
+  expect(playLeft).toBeLessThan(settingsLeft);
 
   await playButton.click();
 

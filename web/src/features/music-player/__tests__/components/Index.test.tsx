@@ -178,7 +178,7 @@ describe("Music Player", () => {
     ).toHaveAttribute("title", "Calming White Noise");
   });
 
-  it("places play between the settings and volume controls", () => {
+  it("places play between the volume and settings controls", () => {
     (useMusicPaused as Mock).mockReturnValue(true);
     render(<MusicPlayerMock />);
 
@@ -187,13 +187,13 @@ describe("Music Player", () => {
     expect(controls).toHaveClass("grid-cols-[minmax(0,1fr)_auto_auto_auto]");
     expect(controls?.children[0]).toContainElement(currentTrack);
     expect(controls?.children[1]).toContainElement(
-      screen.getByRole("button", { name: "Music settings" }),
+      screen.getByRole("button", { name: "Toggle volume controls" }),
     );
     expect(controls?.children[2]).toContainElement(
       screen.getByRole("button", { name: "Play music button" }),
     );
     expect(controls?.children[3]).toContainElement(
-      screen.getByRole("button", { name: "Toggle volume controls" }),
+      screen.getByRole("button", { name: "Music settings" }),
     );
   });
 

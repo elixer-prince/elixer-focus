@@ -32,7 +32,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 5   | Countdown timer (adaptive pomodoro) | Slice 1 (core loop)   | existing    |
 | 45  | Idle and session overrun tracking  | Slice 1 (core loop)   | done        |
 | 68  | Idle distraction tracking          | Slice 1 (core loop)   | in-progress |
-| 6   | Music player                       | Slice 1 (core loop)   | existing    |
+| 6   | Music player                       | Slice 1 (core loop)   | done        |
 | 7   | Task matrix (Eisenhower)           | Slice 1 (core loop)   | existing    |
 | 18  | Task editing (inline)              | Slice 1 (core loop)   | done        |
 | 8   | Timer settings                     | Slice 2 (settings)    | done        |
@@ -313,12 +313,14 @@ Log a distraction reason during an idle period, then review recurring reasons to
 
 Reason logging remains implemented, and the feature spec is [0024](../../specs/web/0024-idle-distraction-tracking/index.md). The fresh model review remains open, so the feature stays in progress.
 
-### 6. Music player · existing
+### 6. Music player · done
 
 Play from a predefined list or a YouTube link; Spotify integration; volume and playback controls.
 
 - [x] Build it: `/develop add lofi songs`
   - [x] Add five user supplied lofi mixes to the recommended defaults (store merge extends existing playlists on restore)
+- [x] Build it: `/develop swap music player settings and volume controls`
+  - [x] Swap the settings and volume controls in the expanded player.
 
 code in `web/src/features/music-player/`
 
