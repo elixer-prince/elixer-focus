@@ -65,7 +65,7 @@ const Sidebar = () => {
                 aria-hidden="true"
                 focusable="false"
               />
-              <span className="max-w-(--sidebar-link-label-max-width) min-w-0 -translate-x-2 overflow-hidden whitespace-nowrap transition-[max-width,transform] duration-500 group-data-[expanded=false]/sidebar:pointer-events-none group-data-[expanded=false]/sidebar:max-w-0 group-data-[expanded=false]/sidebar:-translate-x-2 group-data-[expanded=true]/sidebar:max-w-(--sidebar-link-label-max-width) group-data-[expanded=true]/sidebar:translate-x-0">
+              <span className="max-w-(--sidebar-link-label-max-width) min-w-0 overflow-hidden whitespace-nowrap transition-[max-width] duration-500 group-data-[expanded=false]/sidebar:pointer-events-none group-data-[expanded=false]/sidebar:max-w-0 group-data-[expanded=true]/sidebar:max-w-(--sidebar-link-label-max-width)">
                 {link.label}
               </span>
             </SidebarLink>

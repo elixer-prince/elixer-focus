@@ -96,9 +96,7 @@ describe("default sidebar dimensions", () => {
     expect(sidebarComponent).toMatch(
       /group-data-\[expanded=false\]\/sidebar:max-w-0/,
     );
-    expect(sidebarComponent).toMatch(
-      /group-data-\[expanded=false\]\/sidebar:-translate-x-2/,
-    );
+    expect(sidebarComponent).not.toMatch(/translate-x/);
     expect(sidebarComponent).toMatch(/className="[^"]*\bfixed\b/);
   });
 
@@ -110,7 +108,7 @@ describe("default sidebar dimensions", () => {
 
   it("softens the background behind the main sidebar", () => {
     expect(sidebarComponent).toMatch(
-      /className="[^\"]*\bbg-base-100\/80\b[^\"]*\bbackdrop-blur-md\b/,
+      /className="[^\"]*\bbg-base-300\b[^\"]*\bbackdrop-blur-md\b/,
     );
   });
 

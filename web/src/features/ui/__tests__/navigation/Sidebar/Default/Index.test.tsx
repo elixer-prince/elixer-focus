@@ -65,12 +65,31 @@ describe("Default Sidebar", () => {
     expect(wordmark).toHaveClass("max-w-0");
     expect(wordmark).toHaveClass(
       "group-data-[expanded=true]/sidebar:max-w-(--sidebar-link-label-max-width)",
+      "transition-[max-width]",
+    );
+    expect(wordmark).not.toHaveClass("-translate-x-2");
+    expect(wordmark).not.toHaveClass(
       "group-data-[expanded=true]/sidebar:translate-x-0",
     );
 
     fireEvent.mouseEnter(sidebar);
 
     expect(sidebar).toHaveAttribute("data-expanded", "true");
+  });
+
+  it("reveals link labels without shifting their text horizontally", () => {
+    renderSidebar();
+
+    const linkLabel = screen.getByText("Feed");
+
+    expect(linkLabel).toHaveClass("transition-[max-width]");
+    expect(linkLabel).not.toHaveClass("-translate-x-2");
+    expect(linkLabel).not.toHaveClass(
+      "group-data-[expanded=false]/sidebar:-translate-x-2",
+    );
+    expect(linkLabel).not.toHaveClass(
+      "group-data-[expanded=true]/sidebar:translate-x-0",
+    );
   });
 
   it("opens on pointer hover and closes when the pointer leaves", () => {
