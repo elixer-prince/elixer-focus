@@ -114,7 +114,8 @@ describe("Mobile Link Container", () => {
     const links = screen.getAllByRole("link");
 
     expect(links.map((link) => link.textContent?.trim())).toEqual([
-      "Home",
+      "Feed",
+      "Live",
       "Journal",
       "Brain dump",
       "Calendar",
@@ -123,6 +124,7 @@ describe("Mobile Link Container", () => {
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
+      "/live",
       "/my/journal",
       "/my/brain-dump",
       "/my/calendar",
@@ -136,7 +138,7 @@ describe("Mobile Link Container", () => {
     render(<MobileLinkContainerMock />);
 
     const trigger = screen.getByRole("button", { name: "Menu" });
-    screen.getByRole("link", { name: /home/i }).focus();
+    screen.getByRole("link", { name: /feed/i }).focus();
     await userEvent.keyboard("{Escape}");
 
     expect(mockCloseNavbar).toHaveBeenCalled();

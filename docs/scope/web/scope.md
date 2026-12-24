@@ -1,6 +1,6 @@
 # Scope: Elixer Focus System (web)
 
-A focus and productivity web app: an adaptive pomodoro timer, an Eisenhower task matrix, and a music player, built to entice the user to complete tasks. Solo dev learning project, free, no deadline; the gamified and social vision is deferred to later slices.
+A social productivity platform: a social feed home page, live focus sessions, profiles with presence indicators, and friends. The timer lives inside a session context instead of being the homepage. Solo dev learning project, free, no deadline; gamification and AI chat are deferred until after the social shell is solid.
 
 **Build approach:** Skateboard (MVP first; ship the thinnest usable whole, then grow).
 **Workflow:** Prototype (just /develop, no separate verify or test steps). Fastest path for infrastructure work. Project default level of rigor.
@@ -77,7 +77,12 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 15  | Onboarding flow                    | Slice 4 (auth)        | in-progress |
 | 58  | Tasks, timer, and Calendar redesign | Slice 4 (auth)       | in-progress |
 | 16  | Gamification & streaks             | Slice 5 (future)      | planned     |
-| 17  | Social features                    | Slice 5 (future)      | planned     |
+| 17  | Social features                    | Slice 5 (future)      | in-progress     |
+| 80  | Feed home page                     | Slice 5 (future)      | done            |
+| 81  | Live browser                       | Slice 5 (future)      | done            |
+| 82  | Session page                       | Slice 5 (future)      | done            |
+| 83  | Profile presence indicators        | Slice 5 (future)      | planned         |
+| 84  | Friends                            | Slice 5 (future)      | planned         |
 | 51  | Account management                 | Slice 5 (future)      | planned     |
 | 47  | Sleep schedule                     | Slice 5 (future)      | done        |
 | 65  | Theme and template marketplace     | Slice 5 (future)      | planned     |
@@ -959,3 +964,74 @@ Organize music into groups. When a Spotify playlist link is added, create a grou
 **Done when:** adding a Spotify playlist link creates a group named from its Spotify title and users can manage the group as a music collection.
 
 - [ ] Design it (spec): `/architect music player playlist grouping`
+
+### 17. Social features · in-progress
+
+Social media style platform shell: feed home, live sessions, session page, profiles, friends. Gamification, AI chat, and Explore remain deferred.
+
+**Done when:** opening the app shows a social feed, users can browse and join live sessions, view profiles with presence indicators, and browse friends; fake data drives the full loop.
+
+- [x] Design it (spec): `/architect social features`
+- [x] Build it: `/develop social shell`
+  - [x] Feed home page with fake posts and presence indicators
+  - [x] Live browser with join links
+  - [x] Session page with embedded timer
+  - [ ] Profile with presence indicators
+  - [ ] Friends page
+
+code in `web/src/app/routes/(root)/Index.tsx`, `web/src/app/routes/live/`, `web/src/app/router.tsx`, `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`
+
+### 80. Feed home page · done
+
+Feed home page replacing the timer homepage. Shows posts from followed users and friends, with regular posts and focus session updates styled differently. No related or random content.
+
+**Done when:** users open the app to a social feed with posts and focus updates, and each post shows an author presence indicator.
+
+- [x] Build it: `/develop feed home page`
+  - [x] Scaffold fake users, posts, and session data
+  - [x] Build feed page with post cards, author avatars, presence rings
+  - [x] Style regular posts and focus updates differently
+
+code in `web/src/app/routes/(root)/Index.tsx`
+
+### 81. Live browser · done
+
+Browse active broadcast focus sessions and choose one to join. No scrollable lives wheel.
+
+**Done when:** users see active live sessions with broadcaster, task, and session type, and can join one from the browser page.
+
+- [x] Build it: `/develop live browser`
+  - [x] Scaffold fake live session data
+  - [x] Build live list page with join links to session pages
+
+code in `web/src/app/routes/live/Index.tsx`
+
+### 82. Session page · done
+
+Active session page with embedded timer showing broadcaster's current timer, session type, and what they are doing.
+
+**Done when:** joining a live opens a session page with the embedded countdown timer and session context visible.
+
+- [x] Build it: `/develop session page`
+  - [x] Build route for live session id
+  - [x] Embed CountdownTimerContainer as broadcaster's timer
+
+code in `web/src/app/routes/live/Session.tsx`
+
+### 83. Profile presence indicators · planned
+
+Add green online/focusing ring and gray offline circle on profile pictures wherever they appear in posts, lives, profiles, and feeds.
+
+**Done when:** every avatar shown app-wide has a presence indicator matching the user's online or offline state.
+
+- [ ] Build it: `/develop profile presence indicators`
+
+code in `web/src/app/routes/my/Profile.tsx`, `web/src/app/routes/u/[username]/`
+
+### 84. Friends · planned
+
+Added users page with private messages, friends only posts, and seeing who is focusing.
+
+**Done when:** users can view their friends list, see which friends are focusing, and navigate to friend profiles.
+
+- [ ] Build it: `/develop friends`

@@ -5,7 +5,6 @@ import {
   startBrainDumpCoordinator,
   startSleepScheduleCoordinator,
 } from "@/stores";
-import Navbar from "@/features/ui/navigation/Navbar/components/Index";
 import AuthStorageNotice from "@/features/auth/components/AuthStorageNotice";
 import Sidebar from "@/features/ui/navigation/Sidebar/Default/components/Index";
 import TaskDrawer from "@/features/tasks/components/TaskDrawer/Index";
@@ -66,7 +65,6 @@ const DefaultLayout = () => {
   return (
     <>
       {!isDirectSettingsVisit && <ScrollRestoration />}
-      {!isDirectSettingsVisit && <Navbar hasSidebar />}
 
       {!isDirectSettingsVisit && <Sidebar />}
 
@@ -79,7 +77,7 @@ const DefaultLayout = () => {
       {isDirectSettingsVisit ? (
         <Outlet />
       ) : (
-        <main className="main mt-(--navbar-height) mb-(--music-player-height) transition-[margin-left,color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to] duration-500 md:mb-0 md:ml-(--default-sidebar-width)">
+        <main className="main mb-(--music-player-height) transition-[margin-left,color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to] duration-500 md:mb-0 md:ml-(--default-sidebar-width)">
           <AuthStorageNotice />
           <TaskDrawerProvider value={openTaskDrawer}>
             <Outlet />

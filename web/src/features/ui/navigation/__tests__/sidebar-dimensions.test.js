@@ -67,7 +67,7 @@ describe("default sidebar dimensions", () => {
       /\.music-player\[data-placement="sidebar"\]\[data-player-expanded="false"\][\s\S]*?\.music-player-details\s*\{\s*display:\s*none;/,
     );
     expect(shellStyles).toMatch(
-      /\.music-player\[data-placement="sidebar"\]\s*\{\s*z-index:\s*40;/,
+      /@variant md\s*\{[\s\S]*?\.music-player\[data-placement="sidebar"\]\s*\{\s*pointer-events:\s*auto;\s*z-index:\s*40;/,
     );
     expect(shellStyles).not.toMatch(/\.app-shell\[data-sidebar-expanded=/);
   });
@@ -79,14 +79,14 @@ describe("default sidebar dimensions", () => {
 
   it("keeps the docked player interactive above the full height sidebar", () => {
     expect(sidebarComponent).toMatch(/className="[^"]*\bz-40\b/);
-    expect(musicPlayerComponent).toMatch(/className="[^"]*\bz-30\b/);
+    expect(musicPlayerComponent).toMatch(/className=\{[\s\S]*?\bz-30\b/);
     expect(shellStyles).toMatch(
-      /\.music-player\[data-placement="sidebar"\]\s*\{\s*z-index:\s*40;/,
+      /@variant md\s*\{[\s\S]*?\.music-player\[data-placement="sidebar"\]\s*\{\s*pointer-events:\s*auto;\s*z-index:\s*40;/,
     );
   });
 
   it("anchors the music player to the viewport bottom", () => {
-    expect(musicPlayerComponent).toMatch(/className="[^"]*\bfixed\b/);
+    expect(musicPlayerComponent).toMatch(/className=\{[\s\S]*?\bfixed\b/);
     expect(musicPlayerComponent).toMatch(
       /bottom-\(--music-player-floating-bottom-inset\)/,
     );
@@ -94,7 +94,10 @@ describe("default sidebar dimensions", () => {
 
   it("keeps collapsed link labels available to assistive technology", () => {
     expect(sidebarComponent).toMatch(
-      /group-data-\[expanded=false\]\/sidebar:opacity-0/,
+      /group-data-\[expanded=false\]\/sidebar:max-w-0/,
+    );
+    expect(sidebarComponent).toMatch(
+      /group-data-\[expanded=false\]\/sidebar:-translate-x-2/,
     );
     expect(sidebarComponent).toMatch(/className="[^"]*\bfixed\b/);
   });

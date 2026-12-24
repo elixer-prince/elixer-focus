@@ -1,11 +1,12 @@
 import type { IconType } from "react-icons";
 import {
-  MdCalendarMonth,
-  MdHomeFilled,
-  MdLibraryBooks,
-  MdOutlineLightbulb,
-  MdPerson,
-} from "react-icons/md";
+  FiBookOpen,
+  FiCalendar,
+  FiHome,
+  FiRadio,
+  FiUser,
+  FiZap,
+} from "react-icons/fi";
 
 export const defaultLinks: {
   to: string;
@@ -14,27 +15,32 @@ export const defaultLinks: {
 }[] = [
   {
     to: "/",
-    icon: MdHomeFilled,
-    label: "Home",
+    icon: FiHome,
+    label: "Feed",
+  },
+  {
+    to: "/live",
+    icon: FiRadio,
+    label: "Live",
   },
   {
     to: "/my/journal",
-    icon: MdLibraryBooks,
+    icon: FiBookOpen,
     label: "Journal",
   },
   {
     to: "/my/brain-dump",
-    icon: MdOutlineLightbulb,
+    icon: FiZap,
     label: "Brain dump",
   },
   {
     to: "/my/calendar",
-    icon: MdCalendarMonth,
+    icon: FiCalendar,
     label: "Calendar",
   },
   {
     to: "/my/profile",
-    icon: MdPerson,
+    icon: FiUser,
     label: "Profile",
   },
 ];

@@ -14,7 +14,8 @@ describe("Default Sidebar", () => {
       </MemoryRouter>,
     );
   const links = [
-    { path: "/", label: "Home" },
+    { path: "/", label: "Feed" },
+    { path: "/live", label: "Live" },
     { path: "/my/journal", label: "Journal" },
     { path: "/my/brain-dump", label: "Brain dump" },
     { path: "/my/calendar", label: "Calendar" },
@@ -53,17 +54,18 @@ describe("Default Sidebar", () => {
 
     const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
     const logo = screen.getByRole("link", { name: "Elixer Focus logo" });
-    const mark = logo.querySelector("img");
+    const mark = logo.querySelector("svg");
     const wordmark = screen.getByText("Elixer Focus");
 
     expect(logo).toHaveClass("ps-(--sidebar-link-padding-inline)");
-    expect(mark).toHaveAttribute("src", "/favicon.png");
-    expect(mark).toHaveAttribute("alt", "");
+    expect(mark).toHaveAttribute("aria-hidden", "true");
+    expect(mark).toHaveClass("text-primary");
+    expect(mark).toHaveClass("group-hover/logo:scale-[1.03]");
     expect(wordmark).toHaveClass("min-w-0");
     expect(wordmark).toHaveClass("max-w-0");
     expect(wordmark).toHaveClass(
       "group-data-[expanded=true]/sidebar:max-w-(--sidebar-link-label-max-width)",
-      "group-data-[expanded=true]/sidebar:opacity-100",
+      "group-data-[expanded=true]/sidebar:translate-x-0",
     );
 
     fireEvent.mouseEnter(sidebar);

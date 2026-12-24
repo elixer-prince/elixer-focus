@@ -160,12 +160,15 @@ describe("Music Player", () => {
     ).toHaveAttribute("title", "Calming White Noise");
   });
 
-  it("keeps the track flexible ahead of the player controls", () => {
+  it("keeps the play control anchored before the flexible track", () => {
     render(<MusicPlayerMock />);
 
     const currentTrack = screen.getByRole("group", { name: "Current track" });
     expect(currentTrack.parentElement).toHaveClass(
-      "grid-cols-[minmax(0,1fr)_auto_auto_auto]",
+      "grid-cols-[auto_minmax(0,1fr)_auto_auto]",
+    );
+    expect(currentTrack.parentElement?.firstElementChild).toContainElement(
+      screen.getByRole("button", { name: "Play music button" }),
     );
   });
 

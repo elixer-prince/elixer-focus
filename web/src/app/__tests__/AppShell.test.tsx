@@ -105,28 +105,28 @@ describe("AppShell music player placement", () => {
     renderApp();
 
     const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
-    const homeLink = screen.getByRole("link", { name: "Home" });
+    const feedLink = screen.getByRole("link", { name: "Feed" });
 
     fireEvent.mouseEnter(sidebar);
     expect(sidebar).toHaveAttribute("data-expanded", "true");
     fireEvent.mouseLeave(sidebar);
     expect(sidebar).toHaveAttribute("data-expanded", "false");
 
-    vi.spyOn(homeLink, "matches").mockReturnValue(true);
-    fireEvent.focus(homeLink);
+    vi.spyOn(feedLink, "matches").mockReturnValue(true);
+    fireEvent.focus(feedLink);
     expect(sidebar).toHaveAttribute("data-expanded", "true");
-    fireEvent.blur(homeLink, { relatedTarget: document.body });
+    fireEvent.blur(feedLink, { relatedTarget: document.body });
     expect(sidebar).toHaveAttribute("data-expanded", "false");
   });
 
   it("opens the sidebar overlay in the development preview on focus", () => {
     renderApp("/dev/design-preview?view=sidebar");
 
-    const homeLink = screen.getByRole("link", { name: "Home" });
+    const feedLink = screen.getByRole("link", { name: "Feed" });
     const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
 
-    vi.spyOn(homeLink, "matches").mockReturnValue(true);
-    fireEvent.focus(homeLink);
+    vi.spyOn(feedLink, "matches").mockReturnValue(true);
+    fireEvent.focus(feedLink);
     expect(sidebar).toHaveAttribute("data-expanded", "true");
   });
 

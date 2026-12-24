@@ -3,6 +3,8 @@ import AppShell from "@/app/layout/AppShell";
 import DefaultLayout from "@/app/layout/Default";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import HomeRoute from "@/app/routes/(root)/Index";
+import LivesRoute from "@/app/routes/live/Index";
+import SessionRoute from "@/app/routes/live/Session";
 import JournalRoute from "@/app/routes/my/Journal";
 import ProfileRoute from "@/app/routes/my/Profile";
 import NotFoundRoute from "@/app/routes/404";
@@ -41,6 +43,13 @@ const appRoutes: RouteObject[] = [
       {
         path: "",
         element: <HomeRoute />,
+      },
+      {
+        path: "live",
+        children: [
+          { index: true, element: <LivesRoute /> },
+          { path: ":id", element: <SessionRoute /> },
+        ],
       },
       {
         path: "connection-check",

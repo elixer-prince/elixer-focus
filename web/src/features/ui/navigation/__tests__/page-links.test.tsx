@@ -9,7 +9,8 @@ import { AuthProvider } from "@/features/auth/context/AuthContext";
 import SidebarLayoutProvider from "@/app/layout/SidebarLayoutProvider";
 
 const expectedLinks = [
-  ["Home", "/"],
+  ["Feed", "/"],
+  ["Live", "/live"],
   ["Journal", "/my/journal"],
   ["Brain dump", "/my/brain-dump"],
   ["Calendar", "/my/calendar"],

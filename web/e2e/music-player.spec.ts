@@ -16,13 +16,13 @@ test("play button starts playback on first click", async ({ page }) => {
   await expect(playButton).toBeVisible();
 
   const currentTrack = page.getByRole("group", { name: "Current track" });
-  const trackRight = await currentTrack.evaluate(
+  const playRight = await playButton.evaluate(
     (element) => element.getBoundingClientRect().right,
   );
-  const playLeft = await playButton.evaluate(
+  const trackLeft = await currentTrack.evaluate(
     (element) => element.getBoundingClientRect().left,
   );
-  expect(playLeft).toBeGreaterThan(trackRight);
+  expect(trackLeft).toBeGreaterThan(playRight);
 
   await playButton.click();
 
@@ -53,7 +53,7 @@ test("expanded sidebar overlays the navbar", async ({ page }) => {
   await page.goto("/dev/design-preview?view=shell");
 
   const sidebar = page.getByRole("navigation", { name: "Main navigation" });
-  await page.getByRole("link", { name: "Home" }).focus();
+  await page.getByRole("link", { name: "Feed" }).focus();
   await expect(sidebar).toHaveAttribute("data-expanded", "true");
   await expect(sidebar).toHaveCSS("width", "280px");
 
