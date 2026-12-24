@@ -406,14 +406,6 @@ export const PostCard = ({
               )}
             </button>
           )}
-
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-5 pt-24 pb-5">
-            <Caption
-              text={post.text}
-              className="text-base text-white"
-              buttonClassName="pointer-events-auto text-white/80 focus-visible:ring-white"
-            />
-          </div>
         </div>
 
         <PostActions
@@ -425,6 +417,9 @@ export const PostCard = ({
           className="px-3 py-2"
         />
         <PostSocialProof post={post} />
+        <div className="px-5 pb-4">
+          <Caption text={post.text} className="text-sm" />
+        </div>
       </article>
     );
   }
@@ -454,10 +449,6 @@ export const PostCard = ({
           </span>
         </div>
       </div>
-      <div className="mt-4">
-        <Caption text={post.text} />
-      </div>
-
       {post.media && (
         <div className="mt-4 h-44 overflow-hidden rounded-xl">
           <MediaContent
@@ -477,6 +468,9 @@ export const PostCard = ({
         className="mt-4 pt-3"
       />
       <PostSocialProof post={post} />
+      <div className="mt-4">
+        <Caption text={post.text} />
+      </div>
     </article>
   );
 };

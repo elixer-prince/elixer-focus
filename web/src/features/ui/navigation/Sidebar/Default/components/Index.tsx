@@ -37,7 +37,7 @@ const Sidebar = () => {
     // Default Sidebar
     <nav
       aria-label="Main navigation"
-      className="default-sidebar group/sidebar border-r-base-content/50 bg-base-100/80 fixed top-(--shell-viewport-edge-inset) bottom-(--shell-viewport-edge-inset) left-(--shell-viewport-edge-inset) z-40 hidden w-(--default-sidebar-width) flex-col border-r px-(--sidebar-inset-inline) pt-(--sidebar-inset-block-start) pb-(--sidebar-inset-block-end) backdrop-blur-md transition-[width] duration-500 select-none data-[expanded=true]:w-(--sidebar-width) md:flex"
+      className="default-sidebar group/sidebar border-r-base-content/50 bg-base-300 fixed top-(--shell-viewport-edge-inset) bottom-(--shell-viewport-edge-inset) left-(--shell-viewport-edge-inset) z-40 hidden w-(--default-sidebar-width) flex-col border-r px-(--sidebar-inset-inline) pt-(--sidebar-inset-block-start) pb-(--sidebar-inset-block-end) backdrop-blur-md transition-[width] duration-500 select-none data-[expanded=true]:w-(--sidebar-width) md:flex"
       data-expanded={isExpanded ? "true" : "false"}
       onBlurCapture={handleBlurCapture}
       onFocusCapture={handleFocusCapture}

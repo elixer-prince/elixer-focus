@@ -48,7 +48,7 @@ const PresenceDot = ({ status }: { status: NonNullable<Story["status"]> }) => {
     <span
       role="img"
       aria-label={`${label} presence`}
-      className={`border-base-100 absolute -right-1 -bottom-1 size-4 rounded-full border-2 ${presenceDotClass(status)}`}
+      className={`border-base-100 absolute right-1 bottom-1 size-4 rounded-full border-2 ${presenceDotClass(status)}`}
     />
   );
 };

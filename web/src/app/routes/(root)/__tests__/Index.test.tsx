@@ -27,6 +27,31 @@ describe("Home page", () => {
     ).toBeInTheDocument();
   });
 
+  it("uses long sample captions that visibly expand in the feed", () => {
+    render(
+      <MemoryRouter>
+        <HomeRoute />
+      </MemoryRouter>,
+    );
+
+    const articles = screen.getAllByRole("article");
+    expect(articles).toHaveLength(4);
+    expect(
+      articles.every(
+        (article) =>
+          (article.querySelector("p")?.textContent?.length ?? 0) > 120,
+      ),
+    ).toBe(true);
+
+    const alicePost = screen.getByRole("article", { name: "alice's post" });
+    const caption = alicePost.querySelector("p");
+    expect(caption).toHaveClass("line-clamp-2");
+
+    fireEvent.click(within(alicePost).getByRole("button", { name: "more" }));
+
+    expect(caption).not.toHaveClass("line-clamp-2");
+  });
+
   it("toggles a post like without changing the other controls", () => {
     render(
       <MemoryRouter>
@@ -72,6 +97,26 @@ describe("Home page", () => {
 
     expect(screen.getByRole("img", { name: "idle presence" })).toHaveClass(
       "bg-[#f0b232]",
+    );
+  });
+
+  it("keeps the presence dot on the story avatar's lower right curve", () => {
+    render(
+      <StoriesBar
+        stories={[
+          {
+            id: "online",
+            name: "Online",
+            initials: "O",
+            status: "online",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("img", { name: "online presence" })).toHaveClass(
+      "right-1",
+      "bottom-1",
     );
   });
 
@@ -182,6 +227,55 @@ describe("Home page", () => {
       "true",
     );
   });
+
+  it.each(["focus", "media", "reel"] as const)(
+    "shows %s captions after media and social proof, and expands long text",
+    (variant) => {
+      const caption =
+        "A long focus session gave me time to work through the details, test a few ideas, and finish a feature that had been waiting for my full attention. I am sharing a little progress from a quiet and productive afternoon.";
+      const post: Post = {
+        id: "caption-with-media",
+        author: "alice",
+        status: "focusing",
+        text: caption,
+        type: "post",
+        likes: 12,
+        comments: 2,
+        likedBy: {
+          name: "Maya",
+          others: 11,
+        },
+        media: {
+          label: "Caption media",
+          tone: "green",
+          src: "/caption-media.svg",
+        },
+      };
+
+      render(<PostCard post={post} variant={variant} />);
+
+      const article = screen.getByRole("article", { name: "alice's post" });
+      const media = within(article).getByRole("img", { name: "Caption media" });
+      const likedBy = within(article).getByText(
+        (_, element) => element?.textContent === "Liked by Maya and 11 others",
+      );
+      const captionText = within(article).getByText(caption);
+
+      expect(
+        media.compareDocumentPosition(likedBy) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        likedBy.compareDocumentPosition(captionText) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(captionText).toHaveClass("line-clamp-2");
+
+      fireEvent.click(within(article).getByRole("button", { name: "more" }));
+
+      expect(captionText).not.toHaveClass("line-clamp-2");
+    },
+  );
 
   it("defaults reel audio to muted and toggles it", () => {
     const post: Post = {

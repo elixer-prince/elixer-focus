@@ -101,6 +101,15 @@ describe("AppShell music player placement", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("uses the same dark surface as the page for the sidebar", () => {
+    renderApp();
+
+    const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
+
+    expect(sidebar).toHaveClass("bg-base-300");
+    expect(sidebar).not.toHaveClass("bg-base-100/80");
+  });
+
   it("opens the navigation overlay on hover and keyboard focus", () => {
     renderApp();
 
