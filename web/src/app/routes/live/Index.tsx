@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import DemoProfileAvatar from "@/app/components/DemoProfileAvatar";
 import usePageTitle from "@/hooks/usePageTitle";
 
 const fakeLives = [
@@ -39,11 +40,10 @@ const LiveRoute = () => {
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="bg-base-200 flex h-10 w-10 items-center justify-center rounded-full ring-2 ring-green-500">
-                  <span className="text-sm font-semibold">
-                    {live.broadcaster[0].toUpperCase()}
-                  </span>
-                </div>
+                <DemoProfileAvatar
+                  username={live.broadcaster}
+                  className="bg-base-200 flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold ring-2 ring-green-500"
+                />
                 <div>
                   <span className="font-medium">{live.broadcaster}</span>
                   <p className="text-base-content/60 text-xs">

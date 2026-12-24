@@ -1,4 +1,5 @@
 import { useId } from "react";
+import DemoProfileAvatar from "@/app/components/DemoProfileAvatar";
 
 export type Story = {
   id: string;
@@ -87,9 +88,11 @@ const StoryAvatar = ({ story }: { story: Story }) => {
           mask={`url(#${maskId})`}
         />
       </svg>
-      <span className="story-avatar-initials relative flex size-15 items-center justify-center rounded-full bg-transparent text-sm font-semibold">
-        {story.initials}
-      </span>
+      <DemoProfileAvatar
+        username={story.id}
+        fallbackText={story.initials}
+        className="story-avatar-content relative flex size-15 items-center justify-center rounded-full bg-transparent text-sm font-semibold"
+      />
       <PresenceDot status={story.status ?? "offline"} />
     </span>
   );

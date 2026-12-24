@@ -122,11 +122,69 @@ describe("Home page", () => {
     ).toBeInTheDocument();
   });
 
+  it("likes a post when its content is double clicked", () => {
+    render(
+      <MemoryRouter>
+        <HomeRoute />
+      </MemoryRouter>,
+    );
+
+    const alicePost = screen.getByRole("article", { name: "alice's post" });
+    fireEvent.doubleClick(within(alicePost).getByText(/Deep work session/));
+
+    const likeButton = screen.getByRole("button", {
+      name: "Unlike alice's post",
+    });
+    expect(likeButton).toHaveAttribute("aria-pressed", "true");
+    expect(likeButton).toHaveTextContent("19");
+  });
+
   it("uses clean placeholder rings when there are no stories", () => {
     render(<StoriesBar stories={[]} />);
 
     const stories = screen.getByRole("region", { name: "Stories" });
     expect(within(stories).getAllByLabelText("Empty story")).toHaveLength(5);
+  });
+
+  it("uses the same seeded Picsum avatar for demo profiles across the feed", () => {
+    render(
+      <MemoryRouter>
+        <HomeRoute />
+      </MemoryRouter>,
+    );
+
+    for (const name of ["Alice", "Bob", "Carol", "Dana"]) {
+      expect(
+        screen
+          .getByRole("button", { name: `${name}'s story` })
+          .querySelector("img.demo-profile-avatar"),
+      ).toBeInTheDocument();
+    }
+
+    const aliceAvatarUrl = "https://picsum.photos/seed/elixer-alice/128/128";
+    const aliceStory = screen.getByRole("button", { name: "Alice's story" });
+    const alicePost = screen.getByRole("article", { name: "alice's post" });
+
+    expect(aliceStory.querySelector("img.demo-profile-avatar")).toHaveAttribute(
+      "src",
+      aliceAvatarUrl,
+    );
+    expect(alicePost.querySelector("img.demo-profile-avatar")).toHaveAttribute(
+      "src",
+      aliceAvatarUrl,
+    );
+  });
+
+  it("falls back to initials when a demo profile image fails to load", () => {
+    render(<StoriesBar />);
+
+    const aliceStory = screen.getByRole("button", { name: "Alice's story" });
+    fireEvent.error(aliceStory.querySelector("img.demo-profile-avatar")!);
+
+    expect(aliceStory.querySelector("img.demo-profile-avatar")).toBeNull();
+    expect(aliceStory.querySelector(".story-avatar-content")).toHaveTextContent(
+      "A",
+    );
   });
 
   it("shows the exact presence color on story avatars", () => {
@@ -188,7 +246,7 @@ describe("Home page", () => {
     expect(ring).toHaveAttribute("aria-hidden", "true");
     expect(ring?.querySelector("circle[mask]")).not.toBeNull();
     expect(ring?.querySelector("mask circle")).toHaveAttribute("r", "10");
-    expect(story.querySelector(".story-avatar-initials")).toHaveClass(
+    expect(story.querySelector(".story-avatar-content")).toHaveClass(
       "bg-transparent",
     );
   });

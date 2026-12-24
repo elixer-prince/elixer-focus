@@ -1,5 +1,6 @@
 import useEmblaCarousel from "embla-carousel-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
+import DemoProfileAvatar from "@/app/components/DemoProfileAvatar";
 import {
   FiBookmark,
   FiChevronLeft,
@@ -289,12 +290,25 @@ export const PostCard = ({
     ? Math.min(currentSlide, mediaSources.length - 1)
     : 0;
   const currentSource = mediaSources[safeSlide];
+  const handlePostDoubleClick = (event: ReactMouseEvent<HTMLElement>) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest("button, a, input, textarea, select")
+    ) {
+      return;
+    }
+
+    if (!isLiked) {
+      onToggleLike?.(post.id);
+    }
+  };
 
   if (isMediaVariant) {
     return (
       <article
         aria-label={`${post.author}'s post`}
         className="border-base-300 bg-base-100 overflow-hidden rounded-xl border"
+        onDoubleClick={handlePostDoubleClick}
       >
         <div
           className={`relative w-full overflow-hidden ${
@@ -352,12 +366,10 @@ export const PostCard = ({
           {mediaOverlay && (
             <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-black/55 px-3 py-2 text-sm text-white backdrop-blur-sm">
               <span className="relative">
-                <span
-                  aria-hidden="true"
+                <DemoProfileAvatar
+                  username={post.author}
                   className="bg-base-100/20 flex size-8 items-center justify-center rounded-full font-semibold"
-                >
-                  {post.author[0].toUpperCase()}
-                </span>
+                />
                 <PresenceDot status={post.status} />
               </span>
               <span className="font-medium">{post.author}</span>
@@ -476,14 +488,14 @@ export const PostCard = ({
     <article
       aria-label={`${post.author}'s post`}
       className="border-base-300 bg-base-100 rounded-xl border p-5"
+      onDoubleClick={handlePostDoubleClick}
     >
       <div className="flex items-start gap-4">
         <div className="relative">
-          <div className="bg-base-200 flex size-10 shrink-0 items-center justify-center rounded-full">
-            <span className="text-sm font-semibold">
-              {post.author[0].toUpperCase()}
-            </span>
-          </div>
+          <DemoProfileAvatar
+            username={post.author}
+            className="bg-base-200 flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+          />
           <PresenceDot status={post.status} />
         </div>
         <div className="flex flex-col gap-1">

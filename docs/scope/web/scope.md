@@ -993,8 +993,9 @@ Feed home page replacing the timer homepage. Shows posts from followed users and
   - [x] Scaffold fake users, posts, and session data
   - [x] Build feed page with post cards, author avatars, presence rings
   - [x] Style regular posts and focus updates differently
+  - [x] Double click a post to like it
 
-code in `web/src/app/routes/(root)/Index.tsx`
+code in `web/src/app/routes/(root)/Index.tsx` and `web/src/app/routes/(root)/components/PostCard.tsx`
 
 ### 81. Live browser · done
 
