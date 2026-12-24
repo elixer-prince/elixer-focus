@@ -3,11 +3,59 @@ import type { Post } from "@/app/routes/(root)/components/PostCard";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 
+const emblaMock = vi.hoisted(() => {
+  let selectedSnap = 0;
+  const listeners = new Map<string, Set<() => void>>();
+  const emit = (event: string) => {
+    listeners.get(event)?.forEach((listener) => listener());
+  };
+
+  return {
+    viewportRef: vi.fn(),
+    reset: () => {
+      selectedSnap = 0;
+      listeners.clear();
+    },
+    api: {
+      scrollPrev: vi.fn(() => {
+        selectedSnap = (selectedSnap - 1 + 3) % 3;
+        emit("select");
+      }),
+      scrollNext: vi.fn(() => {
+        selectedSnap = (selectedSnap + 1) % 3;
+        emit("select");
+      }),
+      scrollTo: vi.fn((index: number) => {
+        selectedSnap = index;
+        emit("select");
+      }),
+      selectedScrollSnap: vi.fn(() => selectedSnap),
+      on: vi.fn((event: string, listener: () => void) => {
+        const eventListeners = listeners.get(event) ?? new Set();
+        eventListeners.add(listener);
+        listeners.set(event, eventListeners);
+      }),
+      off: vi.fn((event: string, listener: () => void) => {
+        listeners.get(event)?.delete(listener);
+      }),
+    },
+  };
+});
+
+vi.mock("embla-carousel-react", () => ({
+  default: () => [emblaMock.viewportRef, emblaMock.api],
+}));
+
 vi.mock("@/hooks/usePageTitle", () => ({
   default: vi.fn(() => ({
     updatePageTitle: vi.fn(),
   })),
 }));
+
+beforeEach(() => {
+  emblaMock.reset();
+  vi.clearAllMocks();
+});
 
 describe("Home page", () => {
   it("renders the stories bar, optional media, and feed highlights", () => {
@@ -183,7 +231,7 @@ describe("Home page", () => {
     },
   );
 
-  it("moves through carousel slides and toggles the media crop", () => {
+  it("syncs carousel controls with Embla and toggles the media crop", () => {
     const post: Post = {
       id: "carousel",
       author: "alice",
@@ -206,18 +254,55 @@ describe("Home page", () => {
 
     render(<PostCard post={post} variant="media" />);
 
+    const carousel = screen.getByRole("group", {
+      name: "alice's media carousel",
+    });
+    const slides = within(carousel).getAllByRole("group");
+    expect(slides).toHaveLength(3);
+    expect(
+      within(slides[0]).getByRole("img", { name: "Carousel image" }),
+    ).toHaveAttribute("src", "https://picsum.photos/seed/carousel-1/800/1000");
     expect(screen.getByText("1/3")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Go to media 1" }),
+    ).toHaveAttribute("aria-current", "true");
+
     fireEvent.click(screen.getByRole("button", { name: "Next media" }));
+    expect(emblaMock.api.scrollNext).toHaveBeenCalledOnce();
     expect(screen.getByText("2/3")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Carousel image" })).toHaveAttribute(
-      "src",
-      "https://picsum.photos/seed/carousel-2/800/1000",
-    );
+    expect(
+      screen.getByRole("button", { name: "Go to media 2" }),
+    ).toHaveAttribute("aria-current", "true");
+    expect(
+      within(slides[1]).getByRole("img", { name: "Carousel image" }),
+    ).toHaveAttribute("src", "https://picsum.photos/seed/carousel-2/800/1000");
+    fireEvent.click(screen.getByRole("button", { name: "Previous media" }));
+    expect(emblaMock.api.scrollPrev).toHaveBeenCalledOnce();
+    expect(screen.getByText("1/3")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Previous media" }));
+    expect(screen.getByText("3/3")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next media" }));
+    expect(screen.getByText("1/3")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Go to media 3" }));
+    expect(emblaMock.api.scrollTo).toHaveBeenCalledWith(2);
+    expect(screen.getByText("3/3")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Go to media 3" }),
+    ).toHaveAttribute("aria-current", "true");
 
     fireEvent.click(screen.getByRole("button", { name: "Fit media" }));
-    expect(screen.getByRole("img", { name: "Carousel image" })).toHaveClass(
-      "object-contain",
-    );
+    expect(
+      screen
+        .getAllByRole("img", { name: "Carousel image" })
+        .every((image) => image.classList.contains("object-contain")),
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Crop media" }));
+    expect(
+      screen
+        .getAllByRole("img", { name: "Carousel image" })
+        .every((image) => image.classList.contains("object-cover")),
+    ).toBe(true);
   });
 
   it("expands captions and shows social proof below actions", () => {

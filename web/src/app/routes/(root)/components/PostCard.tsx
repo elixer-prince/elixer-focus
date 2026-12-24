@@ -1,4 +1,5 @@
-import { useState } from "react";
+import useEmblaCarousel from "embla-carousel-react";
+import { useEffect, useState } from "react";
 import {
   FiBookmark,
   FiChevronLeft,
@@ -263,7 +264,27 @@ export const PostCard = ({
   const [currentSlide, setCurrentSlide] = useState(0);
   const [currentFitMode, setCurrentFitMode] = useState(fitMode);
   const [isMuted, setIsMuted] = useState(true);
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
+  const media = post.media;
   const mediaSources = getMediaSources(post);
+  useEffect(() => {
+    if (!emblaApi) {
+      return;
+    }
+
+    const syncSelectedSlide = () => {
+      setCurrentSlide(emblaApi.selectedScrollSnap());
+    };
+
+    syncSelectedSlide();
+    emblaApi.on("select", syncSelectedSlide);
+    emblaApi.on("reInit", syncSelectedSlide);
+
+    return () => {
+      emblaApi.off("select", syncSelectedSlide);
+      emblaApi.off("reInit", syncSelectedSlide);
+    };
+  }, [emblaApi]);
   const safeSlide = mediaSources.length
     ? Math.min(currentSlide, mediaSources.length - 1)
     : 0;
@@ -280,13 +301,44 @@ export const PostCard = ({
             variant === "reel" ? "aspect-[3/4]" : "aspect-[4/5]"
           } max-h-[560px]`}
         >
-          {post.media ? (
-            <MediaContent
-              key={currentSource}
-              media={post.media}
-              fitMode={currentFitMode}
-              src={currentSource}
-            />
+          {media ? (
+            variant === "media" ? (
+              <div
+                ref={emblaRef}
+                role="group"
+                aria-label={`${post.author}'s media carousel`}
+                aria-roledescription="carousel"
+                className="h-full w-full overflow-hidden"
+              >
+                <div
+                  className="flex h-full"
+                  style={{ touchAction: "pan-y pinch-zoom" }}
+                >
+                  {mediaSources.map((source, index) => (
+                    <div
+                      key={`${source}-${index}`}
+                      role="group"
+                      aria-label={`${index + 1} of ${mediaSources.length}`}
+                      aria-roledescription="slide"
+                      className="h-full min-w-0 flex-[0_0_100%]"
+                    >
+                      <MediaContent
+                        media={media}
+                        fitMode={currentFitMode}
+                        src={source}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <MediaContent
+                key={currentSource}
+                media={media}
+                fitMode={currentFitMode}
+                src={currentSource}
+              />
+            )
           ) : (
             <div
               role="img"
@@ -322,25 +374,16 @@ export const PostCard = ({
               <button
                 type="button"
                 aria-label="Previous media"
-                onClick={() =>
-                  setCurrentSlide(
-                    (current) =>
-                      (current - 1 + mediaSources.length) % mediaSources.length,
-                  )
-                }
-                className="absolute top-1/2 left-3 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                onClick={() => emblaApi?.scrollPrev()}
+                className="absolute top-1/2 left-3 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
               >
                 <FiChevronLeft aria-hidden="true" />
               </button>
               <button
                 type="button"
                 aria-label="Next media"
-                onClick={() =>
-                  setCurrentSlide(
-                    (current) => (current + 1) % mediaSources.length,
-                  )
-                }
-                className="absolute top-1/2 right-3 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                onClick={() => emblaApi?.scrollNext()}
+                className="absolute top-1/2 right-3 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
               >
                 <FiChevronRight aria-hidden="true" />
               </button>
@@ -367,7 +410,7 @@ export const PostCard = ({
                     current === "cover" ? "contain" : "cover",
                   )
                 }
-                className="rounded-full bg-black/55 px-3 py-1 text-xs text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                className="min-h-11 rounded-full bg-black/55 px-3 py-1 text-xs text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
               >
                 {currentFitMode === "cover" ? "Fit" : "Crop"}
               </button>
@@ -382,11 +425,16 @@ export const PostCard = ({
                   type="button"
                   aria-label={`Go to media ${index + 1}`}
                   aria-current={safeSlide === index ? "true" : undefined}
-                  onClick={() => setCurrentSlide(index)}
-                  className={`size-2 rounded-full border border-white/70 ${
-                    safeSlide === index ? "bg-white" : "bg-black/35"
-                  }`}
-                />
+                  onClick={() => emblaApi?.scrollTo(index)}
+                  className="flex size-11 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-2 rounded-full border border-white/70 ${
+                      safeSlide === index ? "bg-white" : "bg-black/35"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           )}

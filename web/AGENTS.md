@@ -26,4 +26,5 @@ For responsive UI changes, verify the real app at representative widths and insp
 
 ## Agent skills
 
+- [embla-carousel-react](../.agents/skills/embla-carousel-react/): `pharbuz/ai-agent-skills`, React carousel structure, controls, events, and drag testing
 - [temporal-date-api](../.agents/skills/temporal-date-api/): `sensei85/skills`, JavaScript Temporal date and time APIs, time zones, and polyfill use

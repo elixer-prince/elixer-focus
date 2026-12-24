@@ -91,6 +91,13 @@
       "source": "resend/resend-skills",
       "sourceType": "github"
     },
+    "embla-carousel-react": {
+      "commit": "8d7407a7016975b195c86a097ead49161ef9d993",
+      "computedHash": "7be5b15cf97de3964c3afe352f55cf3b1cc871ea82f7f3b7563e9d60fa21cf7d",
+      "skillPath": "skills/embla-carousel-react/SKILL.md",
+      "source": "pharbuz/ai-agent-skills",
+      "sourceType": "github"
+    },
     "expo-data-fetching": {
       "commit": "1223b9b2e3e2081f6728369472601990515d9c58",
       "computedHash": "bda9f3549d963b6c518f1c34646b55cc1ec751ed69c128356b7ecb2f371d6c94",
