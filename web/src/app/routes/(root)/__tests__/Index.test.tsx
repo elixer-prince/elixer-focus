@@ -279,6 +279,45 @@ describe("Home page", () => {
     );
   });
 
+  it.each([
+    ["post header", "focus"],
+    ["media overlay", "media"],
+  ] as const)(
+    "keeps an offline presence dot solid in the %s avatar",
+    (_location, variant) => {
+      const post: Post = {
+        id: "offline-author",
+        authorKey: "bob",
+        text: "A quiet update",
+        type: "post",
+        likes: 0,
+        comments: 0,
+      };
+
+      render(
+        <MemoryRouter>
+          <PostCard
+            post={post}
+            variant={variant}
+            mediaOverlay={variant === "media" ? {} : undefined}
+          />
+        </MemoryRouter>,
+      );
+
+      const avatarLink = screen.getByRole("link", {
+        name: "View Bob's profile",
+      });
+      const avatar = avatarLink.querySelector(".demo-profile-avatar");
+      const presenceDot = within(avatarLink).getByRole("img", {
+        name: "offline presence",
+      });
+
+      expect(avatarLink).not.toHaveClass("hover:opacity-80");
+      expect(avatar).toHaveClass("group-hover:opacity-80");
+      expect(presenceDot).toHaveClass("bg-base-content");
+    },
+  );
+
   it.each(["media", "reel"] as const)(
     "renders a %s media card with its fit mode",
     (variant) => {

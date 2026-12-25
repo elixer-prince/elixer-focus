@@ -912,7 +912,7 @@ Demo social platform shell: feed home, live sessions, session page, profiles, an
   - [x] Profile with presence indicators
   - [ ] Friends page
 - [ ] Verify it: `/check verify social shell`
-- [ ] Test it: `/test social shell`
+- [x] Test it: `/test social shell`
 
 code in `web/src/app/routes/(root)/Index.tsx`, `web/src/app/routes/live/`, `web/src/app/router.tsx`, `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`
 

@@ -63,7 +63,7 @@ const presenceDotClass = (status: PresenceStatus) => {
     return "bg-warning";
   }
 
-  return "bg-base-content/40";
+  return "bg-base-content";
 };
 
 const PresenceDot = ({ status }: { status: PresenceStatus }) => {
@@ -374,13 +374,13 @@ export const PostCard = ({
             <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-black/55 px-3 py-2 text-sm text-white backdrop-blur-sm">
               <Link
                 aria-label={`View ${author.displayName}'s profile`}
-                className="focus-visible:ring-primary flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none"
+                className="focus-visible:ring-primary group flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
                 to={`/u/${author.username}/profile`}
               >
                 <span className="relative flex size-8 items-center justify-center rounded-full">
                   <DemoProfileAvatar
                     username={author.username}
-                    className="bg-base-100/20 flex size-8 items-center justify-center rounded-full font-semibold"
+                    className="bg-base-100/20 flex size-8 items-center justify-center rounded-full font-semibold group-hover:opacity-80"
                   />
                   <PresenceDot status={author.presence} />
                 </span>
@@ -507,12 +507,12 @@ export const PostCard = ({
       <div className="flex items-start gap-4">
         <Link
           aria-label={`View ${author.displayName}'s profile`}
-          className="focus-visible:ring-primary relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none"
+          className="focus-visible:ring-primary group relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
           to={`/u/${author.username}/profile`}
         >
           <DemoProfileAvatar
             username={author.username}
-            className="bg-base-200 flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+            className="bg-base-200 flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold group-hover:opacity-80"
           />
           <PresenceDot status={author.presence} />
         </Link>
