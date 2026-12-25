@@ -3,7 +3,7 @@
 A social productivity platform: a social feed home page, live focus sessions, profiles with presence indicators, and friends. The timer lives inside a session context instead of being the homepage. Solo dev learning project, free, no deadline; gamification and AI chat are deferred until after the social shell is solid.
 
 **Build approach:** Skateboard (MVP first; ship the thinnest usable whole, then grow).
-**Workflow:** Prototype (just /develop, no separate verify or test steps). Fastest path for infrastructure work. Project default level of rigor.
+**Workflow:** Beta (after /develop, run /check verify then /test). Project default level of rigor.
 
 _These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use /develop and skip /architect. You decide when a feature is done._
 
@@ -76,19 +76,22 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 14  | Auth (login/signup)                | Slice 4 (auth)        | done        |
 | 15  | Onboarding flow                    | Slice 4 (auth)        | in-progress |
 | 58  | Tasks, timer, and Calendar redesign | Slice 4 (auth)       | in-progress |
-| 16  | Gamification & streaks             | Slice 5 (future)      | planned     |
-| 17  | Social features                    | Slice 5 (future)      | in-progress     |
-| 80  | Feed home page                     | Slice 5 (future)      | done            |
-| 81  | Live browser                       | Slice 5 (future)      | done            |
-| 82  | Session page                       | Slice 5 (future)      | done            |
-| 83  | Profile presence indicators        | Slice 5 (future)      | done            |
-| 84  | Friends                            | Slice 5 (future)      | planned         |
-| 51  | Account management                 | Slice 5 (future)      | planned     |
-| 47  | Sleep schedule                     | Slice 5 (future)      | done        |
-| 65  | Theme and template marketplace     | Slice 5 (future)      | planned     |
-| 67  | Elixer AI mascot                   | Slice 5 (future)      | planned     |
-| 69  | Notes & notebooks                  | Slice 5 (future)      | planned     |
-| 72  | Music player playlist grouping     | Slice 5 (future)      | planned     |
+| 17  | Social shell                       | Slice 5 (social shell) | in-progress |
+| 80  | Feed home page                     | Slice 5 (social shell) | done        |
+| 81  | Live browser                       | Slice 5 (social shell) | done        |
+| 82  | Session page                       | Slice 5 (social shell) | done        |
+| 83  | Profile presence indicators        | Slice 5 (social shell) | done        |
+| 84  | Friends                            | Slice 5 (social shell) | planned     |
+| 16  | Gamification & streaks             | Slice 6 (future)      | planned     |
+| 85  | Expanded social features           | Slice 6 (future)      | planned     |
+| 51  | Account management                 | Slice 6 (future)      | planned     |
+| 47  | Sleep schedule                     | Slice 6 (future)      | done        |
+| 65  | Theme and template marketplace     | Slice 6 (future)      | planned     |
+| 67  | Elixer AI mascot                   | Slice 6 (future)      | planned     |
+| 69  | Notes & notebooks                  | Slice 6 (future)      | planned     |
+| 72  | Music player playlist grouping     | Slice 6 (future)      | planned     |
+| 86  | Account backed profile identity    | Slice 6 (future)      | planned     |
+| 87  | Other user Calendar access         | Slice 6 (future)      | planned     |
 
 ## Foundations
 
@@ -306,12 +309,12 @@ Log a distraction reason during an idle period, then review recurring reasons to
   - [x] Build the shared prompt and Journal capture and summary loop
   - [x] Add Profile reason summaries, idle history, and the live browser title
   - [x] Add hidden tab notifications and failure handling
-- [x] Verify it: `/check verify idle distraction tracking`
+- [ ] Verify it: `/check verify idle distraction tracking`
 - [x] Test it: `/test idle distraction tracking`
 - [ ] Review it (fresh model): `/check review idle distraction tracking`
 - [x] Document it: `/document idle distraction tracking`
 
-Reason logging remains implemented, and the feature spec is [0024](../../specs/web/0024-idle-distraction-tracking/index.md). The fresh model review remains open, so the feature stays in progress.
+Reason logging remains implemented, and the feature spec is [0024](../../specs/web/0024-idle-distraction-tracking/index.md). Verification and a fresh model review remain open, so the feature stays in progress.
 
 ### 6. Music player · done
 
@@ -891,7 +894,91 @@ After the shared task drawer prototype has been tried, define a unified visual d
 
 The previous design spec is absent from the current working tree. The current scope keeps its earlier in progress status for review.
 
-## Slice 5: future vision (deferred)
+## Slice 5: social shell
+
+Finish the demo social loop before moving on to broader community and account backed features.
+
+### 17. Social shell · in-progress
+
+Demo social platform shell: feed home, live sessions, session page, profiles, and friends. Real accounts, messaging, and expanded community features remain deferred.
+
+**Done when:** opening the app shows a social feed, users can browse and join live sessions, view profiles with presence indicators, and browse friends; fake data drives the full loop.
+
+- [x] Design it (spec): `/architect social features`
+- [x] Build it: `/develop social shell`
+  - [x] Feed home page with fake posts and presence indicators
+  - [x] Live browser with join links
+  - [x] Session page with embedded timer
+  - [x] Profile with presence indicators
+  - [ ] Friends page
+- [ ] Verify it: `/check verify social shell`
+- [ ] Test it: `/test social shell`
+
+code in `web/src/app/routes/(root)/Index.tsx`, `web/src/app/routes/live/`, `web/src/app/router.tsx`, `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`
+
+### 80. Feed home page · done
+
+Feed home page replacing the timer homepage. Shows posts from followed users and friends, with regular posts and focus session updates styled differently. No related or random content.
+
+**Done when:** users open the app to a social feed with posts and focus updates, and each post shows an author presence indicator.
+
+- [x] Build it: `/develop feed home page`
+  - [x] Scaffold fake users, posts, and session data
+  - [x] Build feed page with post cards, author avatars, presence rings
+  - [x] Style regular posts and focus updates differently
+  - [x] Double click a post to like it
+
+code in `web/src/app/routes/(root)/Index.tsx`, `web/src/app/routes/(root)/components/PostCard.tsx`, and `web/src/app/routes/(root)/components/StoriesBar.tsx`
+
+### 81. Live browser · done
+
+Browse active broadcast focus sessions and choose one to join. No scrollable lives wheel.
+
+**Done when:** users see active live sessions with broadcaster, task, and session type, and can join one from the browser page.
+
+- [x] Build it: `/develop live browser`
+  - [x] Scaffold fake live session data
+  - [x] Build live list page with join links to session pages
+
+code in `web/src/app/routes/live/Index.tsx`
+
+### 82. Session page · done
+
+Active session page with embedded timer showing broadcaster's current timer, session type, and what they are doing.
+
+**Done when:** joining a live opens a session page with the embedded countdown timer and session context visible.
+
+- [x] Build it: `/develop session page`
+  - [x] Build route for live session id
+  - [x] Embed CountdownTimerContainer as broadcaster's timer
+
+code in `web/src/app/routes/live/Session.tsx`
+
+### 83. Profile presence indicators · done
+
+Add the read only other user profile route at `/u/:username/profile` for signed in viewers. Use one demo profile catalog for stable author identity, avatar, display name, bio, and presence. Post author avatars link to their matching profiles, while `/my/profile` remains personal and editable.
+
+**Done when:** a signed in viewer can open each known feed author's catalog backed profile from the post avatar and see avatar, display name, bio, and presence only. Signed out visitors return after login, unknown usernames use the not found behavior, and `/my/profile` remains the current user's personal, editable profile.
+
+- [x] Design it (spec): `/architect post author profiles`
+Spec: [0027](../../specs/web/0027-other-user-profiles.md).
+- [x] Build it: `/develop other user profiles`
+  - [x] Add the catalog backed profile route with identity and presence, login return, and not found handling (AC-1, AC-2, AC-4, AC-5, AC-6)
+  - [x] Link post author avatars to the catalog profile with a pointer cursor (AC-2, AC-3)
+
+code in `web/src/app/router.tsx`, `web/src/app/data/demo-profiles.ts`, `web/src/app/routes/u/[username]/`, `web/src/app/routes/(root)/components/PostCard.tsx`, and `web/src/app/components/DemoProfileAvatar.tsx`
+
+### 84. Friends · planned
+
+Browse a demo friends list, see which friends are focusing, and open their profiles. Private messages and friends only posts are outside this first friends slice.
+
+**Done when:** users can view their friends list, see which friends are focusing, and navigate to friend profiles.
+
+- [ ] Build it: `/develop friends`
+
+## Slice 6: future vision (deferred)
+
+Broader social features, gamification, and AI stay deferred until the social shell is solid.
 
 ### 16. Gamification & streaks · planned · needs a decision
 
@@ -901,13 +988,13 @@ Streaks, session counts, and rewards to entice task completion. Deferred until c
 
 - [ ] Design it (spec): `/architect gamification`
 
-### 17. Social features · planned · needs a decision
+### 85. Expanded social features · planned · needs a decision
 
-Social media style features (sharing, leaderboards, community). Deferred; massive scope.
+Add real social interactions beyond the demo shell, such as progress sharing, leaderboards, or community features. Keep this deferred until the social model is defined.
 
-**Done when:** users can share progress and view others.
+**Done when:** users can share progress and interact with others beyond the demo feed through an agreed community model.
 
-- [ ] Design it (spec): `/architect social features`
+- [ ] Design it (spec): `/architect expanded social features`
 
 ### 51. Account management · planned · from spec 0016
 
@@ -967,78 +1054,18 @@ Organize music into groups. When a Spotify playlist link is added, create a grou
 
 - [ ] Design it (spec): `/architect music player playlist grouping`
 
-### 17. Social features · in-progress
+### 86. Account backed profile identity · planned · from spec 0027 follow-up · needs a decision
 
-Social media style platform shell: feed home, live sessions, session page, profiles, friends. Gamification, AI chat, and Explore remain deferred.
+Replace the demo identity source when feed authors become real accounts, while keeping public profile information separate from personal productivity data.
 
-**Done when:** opening the app shows a social feed, users can browse and join live sessions, view profiles with presence indicators, and browse friends; fake data drives the full loop.
+**Done when:** real feed authors resolve through a stable account backed profile contract, and `/u/:username/profile` shows only approved public identity and presence.
 
-- [x] Design it (spec): `/architect social features`
-- [x] Build it: `/develop social shell`
-  - [x] Feed home page with fake posts and presence indicators
-  - [x] Live browser with join links
-  - [x] Session page with embedded timer
-  - [ ] Profile with presence indicators
-  - [ ] Friends page
+- [ ] Design it (spec): `/architect account backed profile identity`
 
-code in `web/src/app/routes/(root)/Index.tsx`, `web/src/app/routes/live/`, `web/src/app/router.tsx`, `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`
+### 87. Other user Calendar access · planned · from spec 0012 follow-up · needs a decision
 
-### 80. Feed home page · done
+Decide whether a signed in viewer can see another user's Calendar, and define which scheduled items can be shared without exposing private data.
 
-Feed home page replacing the timer homepage. Shows posts from followed users and friends, with regular posts and focus session updates styled differently. No related or random content.
+**Done when:** the approved visibility contract is implemented, with private items, unknown users, and unauthorized viewers handled explicitly.
 
-**Done when:** users open the app to a social feed with posts and focus updates, and each post shows an author presence indicator.
-
-- [x] Build it: `/develop feed home page`
-  - [x] Scaffold fake users, posts, and session data
-  - [x] Build feed page with post cards, author avatars, presence rings
-  - [x] Style regular posts and focus updates differently
-  - [x] Double click a post to like it
-
-code in `web/src/app/routes/(root)/Index.tsx`, `web/src/app/routes/(root)/components/PostCard.tsx`, and `web/src/app/routes/(root)/components/StoriesBar.tsx`
-
-### 81. Live browser · done
-
-Browse active broadcast focus sessions and choose one to join. No scrollable lives wheel.
-
-**Done when:** users see active live sessions with broadcaster, task, and session type, and can join one from the browser page.
-
-- [x] Build it: `/develop live browser`
-  - [x] Scaffold fake live session data
-  - [x] Build live list page with join links to session pages
-
-code in `web/src/app/routes/live/Index.tsx`
-
-### 82. Session page · done
-
-Active session page with embedded timer showing broadcaster's current timer, session type, and what they are doing.
-
-**Done when:** joining a live opens a session page with the embedded countdown timer and session context visible.
-
-- [x] Build it: `/develop session page`
-  - [x] Build route for live session id
-  - [x] Embed CountdownTimerContainer as broadcaster's timer
-
-code in `web/src/app/routes/live/Session.tsx`
-
-### 83. Profile presence indicators · done
-
-Add the read only other user profile route at `/u/:username/profile` for signed in viewers. Use one demo profile catalog for stable author identity, avatar, display name, bio, and presence. Post author avatars link to their matching profiles, while `/my/profile` remains personal and editable.
-
-**Done when:** a signed in viewer can open each known feed author's catalog backed profile from the post avatar and see avatar, display name, bio, and presence only. Signed out visitors return after login, unknown usernames use the not found behavior, and `/my/profile` remains the current user's personal, editable profile.
-
-- [x] Design it (spec): `/architect post author profiles`
-Spec: [0027](../../specs/web/0027-other-user-profiles.md).
-- [x] Build it: `/develop other user profiles`
-  - [x] Add the catalog backed profile route with identity and presence, login return, and not found handling (AC-1, AC-2, AC-4, AC-5, AC-6)
-  - [x] Link post author avatars to the catalog profile with a pointer cursor (AC-2, AC-3)
-
-code in `web/src/app/router.tsx`, `web/src/app/data/demo-profiles.ts`, `web/src/app/routes/u/[username]/`, `web/src/app/routes/(root)/components/PostCard.tsx`, and `web/src/app/components/DemoProfileAvatar.tsx`
-
-### 84. Friends · planned
-
-Added users page with private messages, friends only posts, and seeing who is focusing.
-
-**Done when:** users can view their friends list, see which friends are focusing, and navigate to friend profiles.
-
-- [ ] Build it: `/develop friends`
+- [ ] Design it (spec): `/architect other user Calendar access`
