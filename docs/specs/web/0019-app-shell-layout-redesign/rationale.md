@@ -31,11 +31,11 @@ Keep the current width changing toggle, so the sidebar, navbar, and main content
 
 ### Option 2: Fix the existing sidebar in place
 
-Keep one sidebar and its existing links. Use a fixed 72px rail and open the 280px navigation panel over page content on hover or keyboard focus. Keep a compact player control in the rail and show the existing full player card whenever the shared sidebar state is expanded.
+Keep one sidebar and render links from the shared `defaultLinks` definition. Use a fixed 72px rail and open the 280px navigation panel over page content on hover or keyboard focus. Keep a compact player control in the rail and show the existing full player card whenever the shared sidebar state is expanded.
 
 **Pros**:
 
-- Keeps page width stable while preserving the existing routes, links, and single player instance.
+- Keeps page width stable while using shared route and link definitions and preserving the single player instance.
 - Supports pointer and keyboard access without adding a stored preference or explicit toggle.
 
 **Cons**:
@@ -73,7 +73,7 @@ Replace the existing sidebar with a new overlay component and rewire the shell a
 
 ## Rationale
 
-The existing sidebar, navbar, and player already share the same route structure, so replacing them or drawing a second rail would duplicate behavior. Expanding the current navigation over content changes only the visual panel width; the navbar and main content keep the 72px rail offset. This meets the user's goal without shrinking the page or adding a second navigation implementation.
+The existing sidebar, navbar, and player already share the same route structure, so replacing them or drawing a second rail would duplicate behavior. Expanding the current navigation over content changes only the visual panel width; the navbar and main content keep the 72px rail offset. The shell renders `defaultLinks` as configured, so later route additions such as the personal Timer page do not require another shell implementation.
 
 The rail is the default state after a reload and opens temporarily while the pointer or keyboard focus is inside it. The compact play or pause control keeps the player usable when its full card is not open; the shared sidebar state also determines when the full card appears. Revealing the existing card instead of mounting another player preserves the provider, store state, and audio playback. The preview continues to use real shared components and remains development only.
 
