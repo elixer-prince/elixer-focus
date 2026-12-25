@@ -121,14 +121,14 @@ There are no HTTP endpoints. The existing React Router configuration resolves th
 
 **Value sourcing**:
 
-| Action                                 | Value produced or displayed                      | Source                                                                                        |
-| -------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Render a personal page                 | Page component                                   | Existing route component mapped to the canonical path in `web/src/app/router.tsx`             |
-| Redirect an old path                   | Destination path                                 | Fixed path mapping in the router, as listed above                                             |
-| Resolve `/my`                          | Default destination `/my/profile`                | This decision                                                                                 |
-| Open the task drawer from a legacy URL | `/` destination and `openTaskDrawer` state       | Fixed redirect in `web/src/app/router.tsx`, consumed once by `web/src/app/layout/Default.tsx` |
-| Render desktop and mobile links        | Seven configured labels, order, and destinations | Shared `defaultLinks` in `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx` |
-| Render an unknown personal path        | Not found page                                   | Existing router error handling and `web/src/app/routes/404.tsx`                               |
+| Action                                 | Value produced or displayed                      | Source                                                                                         |
+| -------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Render an app route                    | Page component for the path                      | Existing component and path mapping in `web/src/app/router.tsx`, including Feed and Live pages |
+| Redirect an old path                   | Destination path                                 | Fixed path mapping in the router, as listed above                                              |
+| Resolve `/my`                          | Default destination `/my/profile`                | This decision                                                                                  |
+| Open the task drawer from a legacy URL | `/` destination and `openTaskDrawer` state       | Fixed redirect in `web/src/app/router.tsx`, consumed once by `web/src/app/layout/Default.tsx`  |
+| Render desktop and mobile links        | Seven configured labels, order, and destinations | Shared `defaultLinks` in `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`  |
+| Render an unknown personal path        | Not found page                                   | Existing router error handling and `web/src/app/routes/404.tsx`                                |
 
 **Key invariants**:
 

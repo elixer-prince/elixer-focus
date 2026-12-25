@@ -20,7 +20,7 @@ App navigation: the top navbar, the mobile drawer, and the default and settings 
 ## Conventions
 
 - Page links come from the shared ordered definitions `defaultLinks` and `settingsLinks`. Add a page link there so the desktop sidebar and the mobile drawer stay in sync.
-- Personal pages use the canonical `/my/` paths (`/my/journal`, `/my/brain-dump`, `/my/calendar`, `/my/profile`). Tasks are managed in the shared drawer, opened with the Home Tasks button; legacy `/my/tasks` and `/tasks` paths open that drawer and are not navigation links.
+- Personal pages use the canonical `/my/` paths (`/my/journal`, `/my/brain-dump`, `/my/calendar`, `/my/profile`). Tasks are managed in the shared drawer; legacy `/my/tasks` and `/tasks` paths open it over Feed and are not navigation links.
 - The Timer link targets `/my/timer`; the legacy `/timer` path redirects there with history replacement.
 - The navbar shows `AuthAccountAction` when a user is signed in and `LoginLink` otherwise.
 - The navbar Settings action navigates to `/settings/timer` with `backgroundLocation` and `settingsModalDepth` history state so the settings dialog can retain the current app route.
