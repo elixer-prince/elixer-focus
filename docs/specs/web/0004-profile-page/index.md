@@ -164,6 +164,6 @@ None. No new environment variables or third party credentials.
 
 - [ ] Character stats gamification system needs its own spec when ready. The current placeholder bars will be replaced by a proper stat calculation engine.
 - [ ] Avatar upload is deferred. Plan image upload approach (base64 in localStorage vs backend storage) when auth lands.
-- [ ] Profile page will need to support viewing other users profiles when social features arrive. The current layout assumes a single user context.
-- [ ] Public profile theme previews and trying another user's theme are deferred until social profiles are designed. The current profile displays the active theme selected in Settings.
+- [ ] Build other user profiles from [web spec 0027](../0027-other-user-profiles.md); this page remains the current user's personal, editable profile.
+- [ ] Other user profiles omit theme previews and theme changes, as defined in [web spec 0027](../0027-other-user-profiles.md). The current profile continues to display the active theme selected in Settings.
 - [ ] Consider adding more achievement badges as gamification features land (7 day streak, 10 hours focused, etc).

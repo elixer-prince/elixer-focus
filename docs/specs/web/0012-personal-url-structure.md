@@ -31,7 +31,7 @@ The web scope calls for a consistent personal route group and defined behavior f
 - **AC-6**: Existing authentication and settings routes remain unchanged.
 - **AC-7**: An unknown child path under `/my/` uses the existing not found behavior.
 - **AC-8**: Directly opening or refreshing any canonical `/my/` page path renders the matching existing page.
-- **AC-9**: This change does not add `/:username/...` routes or expose any page to other users.
+- **AC-9**: This change does not add an other user route or expose any page to other users. The separate profile contract uses `/u/:username/profile` as defined in [web spec 0027](0027-other-user-profiles.md), but this personal URL change does not implement that route.
 
 ## Options considered
 
@@ -81,7 +81,7 @@ Use `/my/` for Profile, Journal, Brain dump, and Calendar. Keep task management 
 
 **Chosen option**: Option 3: Keep personal pages under `/my/` and tasks in the shared drawer
 
-Use `/my/` for the current user's Profile, Journal, Brain dump, and Calendar pages. Redirect old paths for those pages with history replacement. Keep `/` as the timer dashboard and keep task management in the shared drawer opened from Home. Redirect `/tasks` and `/my/tasks` to `/` with history replacement and state that opens the drawer. Future user pages may use the same page slug after a username, such as `/:username/profile` and `/:username/calendar`; only Profile and Calendar are planned as possible other user views, and Calendar would be available only when its owner makes it public. Do not add those username routes or public access behavior in this feature.
+Use `/my/` for the current user's Profile, Journal, Brain dump, and Calendar pages. Redirect old paths for those pages with history replacement. Keep `/` as the timer dashboard and keep task management in the shared drawer opened from Home. Redirect `/tasks` and `/my/tasks` to `/` with history replacement and state that opens the drawer. Other user profiles use `/u/:username/profile` under the separate contract in [web spec 0027](0027-other-user-profiles.md). This decision does not implement that route or any other user page. Other user Calendar access is not decided here.
 
 Keep future social sections such as Feed, Reels, and Discover as their own top level routes. The `/my/` prefix describes the current user's productivity workspace, not a permission rule.
 
@@ -89,7 +89,7 @@ Keep future social sections such as Feed, Reels, and Discover as their own top l
 
 This is a small route change in an existing React Router app, and the scope calls for a consistent personal URL structure. The shared drawer is already the task management experience, and Home can open it directly. Redirecting old task URLs to Home with one time navigation state keeps bookmarks useful without bringing back a separate page or adding data migration.
 
-Keeping `/` as the timer dashboard preserves the current entry point while social sections are not yet available. Deferring username routes also avoids implying that local Profile or Calendar data is already safe or available for other users to view.
+Keeping `/` as the timer dashboard preserves the current entry point while social sections are not yet available. The separate other user profile contract keeps this URL decision focused on personal routes and avoids implying that local Profile or Calendar data is available to other users.
 
 ## Feature design
 
@@ -134,12 +134,12 @@ There are no HTTP endpoints. The existing React Router configuration resolves th
 - Tasks are managed in the shared drawer, opened from Home or by the `/tasks` and `/my/tasks` compatibility redirects. The default layout consumes and clears the redirect state.
 - `/my` redirects to `/my/profile`; it is not a new overview page.
 - `/` remains the timer dashboard. Authentication and settings routes are outside this change.
-- Username routes are a future convention only. Profile and Calendar are the selected candidates for other user views; a Calendar view is public only when its owner has made it public. No username route or public data access is implemented here.
+- Other user profiles use `/u/:username/profile` and the signed in demo identity contract in [web spec 0027](0027-other-user-profiles.md). This personal URL change does not implement that route or add other user Calendar access.
 - Navigation keeps the labels and order Home, Journal, Brain dump, Calendar, Profile on desktop and mobile, using the shared link list. Tasks is not a navigation link.
 
 **Security model**:
 
-No authentication or authorization behavior changes. The route prefix is organizational and does not protect data. The current pages keep their existing access behavior. Public Profile or Calendar routes require a separate identity and privacy design before they are implemented; this feature does not expose local data to other users.
+No authentication or authorization behavior changes. The `/my/` prefix is organizational and does not protect data. The current pages keep their existing access behavior. Other user profiles are governed by [web spec 0027](0027-other-user-profiles.md) and are outside this feature. Other user Calendar access remains deferred until its identity and visibility rules are designed.
 
 **Critical test scenarios** (each maps to an acceptance criterion in Requirements):
 
@@ -152,7 +152,7 @@ No authentication or authorization behavior changes. The route prefix is organiz
 - Confirm authentication and settings routes still resolve; verify **AC-6**.
 - Visit an unknown `/my/` child and confirm the existing not found page appears; verify **AC-7**.
 - Directly open and refresh each canonical path and confirm its page renders; verify **AC-8**.
-- Confirm no username route or public data access was added; verify **AC-9**.
+- Confirm this change adds no other user profile route or public data access; the separate profile contract is in [web spec 0027](0027-other-user-profiles.md). Verify **AC-9**.
 
 ## Build plan
 
@@ -172,7 +172,7 @@ Follow the Skateboard approach by first making the personal routes and task comp
 **Negative / tradeoffs**:
 
 - The `/my/` prefix applies to private pages as well as pages that may later have public counterparts, so the prefix alone cannot communicate visibility.
-- Future username routes need separate identity, privacy, and authorization decisions.
+- Other user Calendar access still needs separate identity, privacy, and authorization decisions; other user Profile access is defined in web spec 0027.
 
 **Neutral**:
 
@@ -181,5 +181,5 @@ Follow the Skateboard approach by first making the personal routes and task comp
 
 ## Follow-up
 
-- [ ] Design identity, access rules, and public visibility before adding `/:username/profile` or `/:username/calendar` routes.
+- [ ] Design identity and visibility before adding other user Calendar routes; other user Profile access is defined in [web spec 0027](0027-other-user-profiles.md).
 - [ ] Revisit the `/` home route after Feed, Discover, or other social sections are available.

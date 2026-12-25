@@ -79,6 +79,14 @@ describe("application routes", () => {
     expect(matches?.[matches.length - 1]?.route.path).toBe("connection-check");
   });
 
+  it("registers namespaced other user profile routes under the app layout", () => {
+    const matches = matchRoutes(router.routes, "/u/alice/profile");
+
+    expect(matches?.[0]?.route.path).toBe("/");
+    expect(getMatchedRoute("/u/alice/profile")).toBeDefined();
+    expect(getMatchedRoute("/alice/profile")).toBeUndefined();
+  });
+
   it("keeps the home, authentication, and settings route groups", () => {
     expect(getMatchedRoute("/")).toBeDefined();
     expect(getMatchedRoute("/auth/login")).toBeDefined();

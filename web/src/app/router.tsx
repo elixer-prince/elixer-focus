@@ -7,6 +7,7 @@ import LivesRoute from "@/app/routes/live/Index";
 import SessionRoute from "@/app/routes/live/Session";
 import JournalRoute from "@/app/routes/my/Journal";
 import ProfileRoute from "@/app/routes/my/Profile";
+import OtherUserProfileRoute from "@/app/routes/u/[username]/Profile";
 import NotFoundRoute from "@/app/routes/404";
 import LoginRoute from "@/app/routes/auth/Login";
 import SignUpRoute from "@/app/routes/auth/SignUp";
@@ -54,6 +55,10 @@ const appRoutes: RouteObject[] = [
       {
         path: "connection-check",
         element: <ConnectionCheckRoute />,
+      },
+      {
+        path: "u/:username/profile",
+        element: <OtherUserProfileRoute />,
       },
       {
         path: "my",

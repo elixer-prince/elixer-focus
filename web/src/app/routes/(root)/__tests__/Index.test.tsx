@@ -1,7 +1,7 @@
 import HomeRoute, { PostCard, StoriesBar } from "@/app/routes/(root)/Index";
 import type { Post } from "@/app/routes/(root)/components/PostCard";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useParams } from "react-router";
 
 const emblaMock = vi.hoisted(() => {
   let selectedSnap = 0;
@@ -41,6 +41,11 @@ const emblaMock = vi.hoisted(() => {
     },
   };
 });
+
+const ProfileDestination = () => {
+  const { username } = useParams();
+  return <h1>{username}'s profile</h1>;
+};
 
 vi.mock("embla-carousel-react", () => ({
   default: () => [emblaMock.viewportRef, emblaMock.api],
@@ -91,7 +96,7 @@ describe("Home page", () => {
       ),
     ).toBe(true);
 
-    const alicePost = screen.getByRole("article", { name: "alice's post" });
+    const alicePost = screen.getByRole("article", { name: "Alice's post" });
     const caption = alicePost.querySelector("p");
     expect(caption).toHaveClass("line-clamp-2");
 
@@ -108,17 +113,17 @@ describe("Home page", () => {
     );
 
     const likeButton = screen.getByRole("button", {
-      name: "Like alice's post",
+      name: "Like Alice's post",
     });
     expect(likeButton).toHaveAttribute("aria-pressed", "false");
 
     fireEvent.click(likeButton);
 
     expect(
-      screen.getByRole("button", { name: "Unlike alice's post" }),
+      screen.getByRole("button", { name: "Unlike Alice's post" }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(
-      screen.getByRole("button", { name: "Comment on alice's post" }),
+      screen.getByRole("button", { name: "Comment on Alice's post" }),
     ).toBeInTheDocument();
   });
 
@@ -129,11 +134,11 @@ describe("Home page", () => {
       </MemoryRouter>,
     );
 
-    const alicePost = screen.getByRole("article", { name: "alice's post" });
+    const alicePost = screen.getByRole("article", { name: "Alice's post" });
     fireEvent.doubleClick(within(alicePost).getByText(/Deep work session/));
 
     const likeButton = screen.getByRole("button", {
-      name: "Unlike alice's post",
+      name: "Unlike Alice's post",
     });
     expect(likeButton).toHaveAttribute("aria-pressed", "true");
     expect(likeButton).toHaveTextContent("19");
@@ -163,7 +168,7 @@ describe("Home page", () => {
 
     const aliceAvatarUrl = "https://picsum.photos/seed/elixer-alice/128/128";
     const aliceStory = screen.getByRole("button", { name: "Alice's story" });
-    const alicePost = screen.getByRole("article", { name: "alice's post" });
+    const alicePost = screen.getByRole("article", { name: "Alice's post" });
 
     expect(aliceStory.querySelector("img.demo-profile-avatar")).toHaveAttribute(
       "src",
@@ -173,6 +178,29 @@ describe("Home page", () => {
       "src",
       aliceAvatarUrl,
     );
+  });
+
+  it("opens the matching profile when a post avatar is activated", () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route path="/" element={<HomeRoute />} />
+          <Route path="/u/:username/profile" element={<ProfileDestination />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const avatarLink = screen.getByRole("link", {
+      name: "View Alice's profile",
+    });
+    expect(avatarLink).toHaveAttribute("href", "/u/alice/profile");
+    expect(avatarLink).toHaveClass("cursor-pointer");
+
+    fireEvent.click(avatarLink);
+
+    expect(
+      screen.getByRole("heading", { name: "alice's profile" }),
+    ).toBeVisible();
   });
 
   it("falls back to initials when a demo profile image fails to load", () => {
@@ -256,8 +284,7 @@ describe("Home page", () => {
     (variant) => {
       const post: Post = {
         id: "media",
-        author: "alice",
-        status: "focusing",
+        authorKey: "alice",
         text: "A wide illustration",
         type: "post",
         likes: 3,
@@ -271,12 +298,14 @@ describe("Home page", () => {
       };
 
       render(
-        <PostCard
-          post={post}
-          variant={variant}
-          fitMode="contain"
-          mediaOverlay={{ audioLabel: "Focus audio" }}
-        />,
+        <MemoryRouter>
+          <PostCard
+            post={post}
+            variant={variant}
+            fitMode="contain"
+            mediaOverlay={{ audioLabel: "Focus audio" }}
+          />
+        </MemoryRouter>,
       );
 
       expect(
@@ -284,7 +313,10 @@ describe("Home page", () => {
       ).toHaveClass("object-contain");
       expect(screen.getByText("Focus audio")).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "Bookmark alice's post" }),
+        screen.getByRole("link", { name: "View Alice's profile" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Bookmark Alice's post" }),
       ).toBeInTheDocument();
     },
   );
@@ -292,8 +324,7 @@ describe("Home page", () => {
   it("syncs carousel controls with Embla and toggles the media crop", () => {
     const post: Post = {
       id: "carousel",
-      author: "alice",
-      status: "online",
+      authorKey: "alice",
       text: "A three image carousel",
       type: "post",
       likes: 3,
@@ -313,7 +344,7 @@ describe("Home page", () => {
     render(<PostCard post={post} variant="media" />);
 
     const carousel = screen.getByRole("group", {
-      name: "alice's media carousel",
+      name: "Alice's media carousel",
     });
     const slides = within(carousel).getAllByRole("group");
     expect(slides).toHaveLength(3);
@@ -366,8 +397,7 @@ describe("Home page", () => {
   it("expands captions and shows social proof below actions", () => {
     const post: Post = {
       id: "caption",
-      author: "alice",
-      status: "idle",
+      authorKey: "alice",
       text: "A long caption that should be clamped to two lines before it expands",
       type: "post",
       likes: 12,
@@ -378,7 +408,11 @@ describe("Home page", () => {
       },
     };
 
-    render(<PostCard post={post} />);
+    render(
+      <MemoryRouter>
+        <PostCard post={post} />
+      </MemoryRouter>,
+    );
 
     expect(
       screen.getByText(
@@ -403,8 +437,7 @@ describe("Home page", () => {
         "A long focus session gave me time to work through the details, test a few ideas, and finish a feature that had been waiting for my full attention. I am sharing a little progress from a quiet and productive afternoon.";
       const post: Post = {
         id: "caption-with-media",
-        author: "alice",
-        status: "focusing",
+        authorKey: "alice",
         text: caption,
         type: "post",
         likes: 12,
@@ -420,9 +453,13 @@ describe("Home page", () => {
         },
       };
 
-      render(<PostCard post={post} variant={variant} />);
+      render(
+        <MemoryRouter>
+          <PostCard post={post} variant={variant} />
+        </MemoryRouter>,
+      );
 
-      const article = screen.getByRole("article", { name: "alice's post" });
+      const article = screen.getByRole("article", { name: "Alice's post" });
       const media = within(article).getByRole("img", { name: "Caption media" });
       const likedBy = within(article).getByText(
         (_, element) => element?.textContent === "Liked by Maya and 11 others",
@@ -448,8 +485,7 @@ describe("Home page", () => {
   it("defaults reel audio to muted and toggles it", () => {
     const post: Post = {
       id: "reel",
-      author: "dana",
-      status: "offline",
+      authorKey: "dana",
       text: "A reel",
       type: "post",
       likes: 4,

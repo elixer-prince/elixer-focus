@@ -29,6 +29,9 @@ const placeholderStories: StoryPlaceholder[] = Array.from(
   }),
 );
 
+const storyAvatarCutout =
+  "radial-gradient(circle 10px at calc(100% - 6px) calc(100% - 6px), transparent 9px, black 10px)";
+
 const isStory = (story: Story | StoryPlaceholder): story is Story =>
   story.name !== undefined;
 
@@ -86,13 +89,22 @@ const StoryAvatar = ({ story }: { story: Story }) => {
           stroke={`url(#${gradientId})`}
           strokeWidth="3"
           mask={`url(#${maskId})`}
+          className="transition-[r] duration-300 ease-out group-hover/story:[r:31.5px] group-focus-visible/story:[r:31.5px] motion-reduce:transition-none"
         />
       </svg>
-      <DemoProfileAvatar
-        username={story.id}
-        fallbackText={story.initials}
-        className="story-avatar-content relative flex size-15 items-center justify-center rounded-full bg-transparent text-sm font-semibold"
-      />
+      <span
+        className="story-avatar-content relative flex size-15 items-center justify-center rounded-full bg-transparent"
+        style={{
+          maskImage: storyAvatarCutout,
+          WebkitMaskImage: storyAvatarCutout,
+        }}
+      >
+        <DemoProfileAvatar
+          username={story.id}
+          fallbackText={story.initials}
+          className="flex size-full items-center justify-center rounded-full bg-transparent text-sm font-semibold"
+        />
+      </span>
       <PresenceDot status={story.status ?? "offline"} />
     </span>
   );
@@ -118,7 +130,7 @@ export const StoriesBar = ({
                 key={story.id}
                 type="button"
                 aria-label={`${story.name}'s story`}
-                className="focus-visible:ring-primary focus-visible:ring-offset-base-100 flex w-18 flex-col items-center gap-1.5 rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                className="group/story focus-visible:ring-primary focus-visible:ring-offset-base-100 flex w-18 cursor-pointer flex-col items-center gap-1.5 rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
               >
                 <StoryAvatar story={story} />
                 <span className="w-full truncate text-center text-xs">

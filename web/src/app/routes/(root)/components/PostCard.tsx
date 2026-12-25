@@ -2,6 +2,11 @@ import useEmblaCarousel from "embla-carousel-react";
 import { useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
 import DemoProfileAvatar from "@/app/components/DemoProfileAvatar";
 import {
+  getDemoProfileByKey,
+  type DemoProfileUsername,
+  type PresenceStatus,
+} from "@/app/data/demo-profiles";
+import {
   FiBookmark,
   FiChevronLeft,
   FiChevronRight,
@@ -11,20 +16,13 @@ import {
   FiVolume2,
   FiVolumeX,
 } from "react-icons/fi";
+import { Link } from "react-router";
 
 export type PostCardVariant = "focus" | "media" | "reel";
 
-export type PresenceStatus =
-  | "focusing"
-  | "online"
-  | "idle"
-  | "offline"
-  | "invisible";
-
 export type Post = {
   id: string;
-  author: string;
-  status: PresenceStatus;
+  authorKey: DemoProfileUsername;
   text: string;
   type: "update" | "post";
   likes: number;
@@ -58,14 +56,14 @@ type PostCardProps = {
 
 const presenceDotClass = (status: PresenceStatus) => {
   if (status === "focusing" || status === "online") {
-    return "bg-[#23a55a]";
+    return "bg-success";
   }
 
   if (status === "idle") {
-    return "bg-[#f0b232]";
+    return "bg-warning";
   }
 
-  return "bg-[#80848e]";
+  return "bg-base-content/40";
 };
 
 const PresenceDot = ({ status }: { status: PresenceStatus }) => {
@@ -150,6 +148,7 @@ const Caption = ({
 
 type PostActionsProps = {
   post: Post;
+  authorName: string;
   isLiked: boolean;
   onToggleLike?: (postId: string) => void;
   isBookmarked: boolean;
@@ -159,6 +158,7 @@ type PostActionsProps = {
 
 const PostActions = ({
   post,
+  authorName,
   isLiked,
   onToggleLike,
   isBookmarked,
@@ -170,7 +170,7 @@ const PostActions = ({
   >
     <button
       type="button"
-      aria-label={`${isLiked ? "Unlike" : "Like"} ${post.author}'s post`}
+      aria-label={`${isLiked ? "Unlike" : "Like"} ${authorName}'s post`}
       aria-pressed={isLiked}
       disabled={!onToggleLike}
       className={`focus-visible:ring-primary flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -183,7 +183,7 @@ const PostActions = ({
     </button>
     <button
       type="button"
-      aria-label={`Comment on ${post.author}'s post`}
+      aria-label={`Comment on ${authorName}'s post`}
       className="hover:bg-base-200 focus-visible:ring-primary flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
     >
       <FiMessageCircle aria-hidden="true" />
@@ -191,14 +191,14 @@ const PostActions = ({
     </button>
     <button
       type="button"
-      aria-label={`Share ${post.author}'s post`}
+      aria-label={`Share ${authorName}'s post`}
       className="hover:bg-base-200 focus-visible:ring-primary ml-auto flex size-11 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
     >
       <FiSend aria-hidden="true" />
     </button>
     <button
       type="button"
-      aria-label={`${isBookmarked ? "Remove bookmark from" : "Bookmark"} ${post.author}'s post`}
+      aria-label={`${isBookmarked ? "Remove bookmark from" : "Bookmark"} ${authorName}'s post`}
       aria-pressed={isBookmarked}
       disabled={!onToggleBookmark}
       className={`hover:bg-base-200 focus-visible:ring-primary flex size-11 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -214,9 +214,15 @@ const PostActions = ({
   </div>
 );
 
-const PostSocialProof = ({ post }: { post: Post }) => {
+const PostSocialProof = ({
+  post,
+  authorName,
+}: {
+  post: Post;
+  authorName: string;
+}) => {
   const likedBy = post.likedBy ?? {
-    name: post.author,
+    name: authorName,
     others: Math.max(post.likes - 1, 0),
   };
 
@@ -290,6 +296,7 @@ export const PostCard = ({
     ? Math.min(currentSlide, mediaSources.length - 1)
     : 0;
   const currentSource = mediaSources[safeSlide];
+  const author = getDemoProfileByKey(post.authorKey);
   const handlePostDoubleClick = (event: ReactMouseEvent<HTMLElement>) => {
     if (
       event.target instanceof Element &&
@@ -306,7 +313,7 @@ export const PostCard = ({
   if (isMediaVariant) {
     return (
       <article
-        aria-label={`${post.author}'s post`}
+        aria-label={`${author.displayName}'s post`}
         className="border-base-300 bg-base-100 overflow-hidden rounded-xl border"
         onDoubleClick={handlePostDoubleClick}
       >
@@ -320,7 +327,7 @@ export const PostCard = ({
               <div
                 ref={emblaRef}
                 role="group"
-                aria-label={`${post.author}'s media carousel`}
+                aria-label={`${author.displayName}'s media carousel`}
                 aria-roledescription="carousel"
                 className="h-full w-full overflow-hidden"
               >
@@ -365,14 +372,20 @@ export const PostCard = ({
 
           {mediaOverlay && (
             <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-black/55 px-3 py-2 text-sm text-white backdrop-blur-sm">
-              <span className="relative">
-                <DemoProfileAvatar
-                  username={post.author}
-                  className="bg-base-100/20 flex size-8 items-center justify-center rounded-full font-semibold"
-                />
-                <PresenceDot status={post.status} />
-              </span>
-              <span className="font-medium">{post.author}</span>
+              <Link
+                aria-label={`View ${author.displayName}'s profile`}
+                className="focus-visible:ring-primary flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none"
+                to={`/u/${author.username}/profile`}
+              >
+                <span className="relative flex size-8 items-center justify-center rounded-full">
+                  <DemoProfileAvatar
+                    username={author.username}
+                    className="bg-base-100/20 flex size-8 items-center justify-center rounded-full font-semibold"
+                  />
+                  <PresenceDot status={author.presence} />
+                </span>
+              </Link>
+              <span className="font-medium">{author.displayName}</span>
               {mediaOverlay.audioLabel && (
                 <span className="border-l border-white/35 pl-2 text-xs text-white/80">
                   {mediaOverlay.audioLabel}
@@ -470,13 +483,14 @@ export const PostCard = ({
 
         <PostActions
           post={post}
+          authorName={author.displayName}
           isLiked={isLiked}
           onToggleLike={onToggleLike}
           isBookmarked={isBookmarked}
           onToggleBookmark={onToggleBookmark}
           className="px-3 py-2"
         />
-        <PostSocialProof post={post} />
+        <PostSocialProof post={post} authorName={author.displayName} />
         <div className="px-5 pb-4">
           <Caption text={post.text} className="text-sm" />
         </div>
@@ -486,20 +500,24 @@ export const PostCard = ({
 
   return (
     <article
-      aria-label={`${post.author}'s post`}
+      aria-label={`${author.displayName}'s post`}
       className="border-base-300 bg-base-100 rounded-xl border p-5"
       onDoubleClick={handlePostDoubleClick}
     >
       <div className="flex items-start gap-4">
-        <div className="relative">
+        <Link
+          aria-label={`View ${author.displayName}'s profile`}
+          className="focus-visible:ring-primary relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:opacity-80 focus-visible:ring-2 focus-visible:outline-none"
+          to={`/u/${author.username}/profile`}
+        >
           <DemoProfileAvatar
-            username={post.author}
+            username={author.username}
             className="bg-base-200 flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
           />
-          <PresenceDot status={post.status} />
-        </div>
+          <PresenceDot status={author.presence} />
+        </Link>
         <div className="flex flex-col gap-1">
-          <span className="font-medium">{post.author}</span>
+          <span className="font-medium">{author.displayName}</span>
           <span
             className={`text-xs font-medium ${
               post.type === "update" ? "text-green-600" : "text-base-content/50"
@@ -521,13 +539,14 @@ export const PostCard = ({
 
       <PostActions
         post={post}
+        authorName={author.displayName}
         isLiked={isLiked}
         onToggleLike={onToggleLike}
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         className="mt-4 pt-3"
       />
-      <PostSocialProof post={post} />
+      <PostSocialProof post={post} authorName={author.displayName} />
       <div className="mt-4">
         <Caption text={post.text} />
       </div>

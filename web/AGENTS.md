@@ -6,6 +6,8 @@ Personal pages use `/my/profile`, `/my/journal`, `/my/brain-dump`, and `/my/cale
 
 Routes are declared explicitly in `web/src/app/router.tsx`; file and folder names do not automatically create URLs. Keep route component folders aligned with URL and layout groups when adding or moving pages (for example, `routes/my/` for personal pages and `routes/settings/` for settings). The `routes/(root)/` folder contains the home page, `routes/my/` contains personal pages, and `routes/settings/` contains settings pages. The router assigns their paths and layouts; update `router.tsx` whenever route components move or route paths change, preserving redirects, lazy loading, and missing route behavior.
 
+Feed author identities resolve through `web/src/app/data/demo-profiles.ts`; `/u/:username/profile` is restricted to signed in viewers and shows catalog identity and presence only, separate from the current user's editable `/my/profile`.
+
 Settings routes stay under the default route. `SettingsDialogShell` uses `backgroundLocation` history state to choose the modal over the captured app route or the existing full page layout for direct visits.
 
 `AppShell` owns the shared `MusicPlayer` across route groups. It derives player placement from the route group and viewport; `SidebarLayoutProvider` owns transient desktop sidebar hover/focus state and mounts once in the shell. The player reads the shared state to determine its expanded layout. The sidebar overlay opens over the page without shifting the navbar or main content. `web/src/app/provider.tsx` mounts `BackgroundLayer` once around the route tree.

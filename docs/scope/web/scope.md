@@ -81,7 +81,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 80  | Feed home page                     | Slice 5 (future)      | done            |
 | 81  | Live browser                       | Slice 5 (future)      | done            |
 | 82  | Session page                       | Slice 5 (future)      | done            |
-| 83  | Profile presence indicators        | Slice 5 (future)      | planned         |
+| 83  | Profile presence indicators        | Slice 5 (future)      | done            |
 | 84  | Friends                            | Slice 5 (future)      | planned         |
 | 51  | Account management                 | Slice 5 (future)      | planned     |
 | 47  | Sleep schedule                     | Slice 5 (future)      | done        |
@@ -995,7 +995,7 @@ Feed home page replacing the timer homepage. Shows posts from followed users and
   - [x] Style regular posts and focus updates differently
   - [x] Double click a post to like it
 
-code in `web/src/app/routes/(root)/Index.tsx` and `web/src/app/routes/(root)/components/PostCard.tsx`
+code in `web/src/app/routes/(root)/Index.tsx`, `web/src/app/routes/(root)/components/PostCard.tsx`, and `web/src/app/routes/(root)/components/StoriesBar.tsx`
 
 ### 81. Live browser · done
 
@@ -1021,15 +1021,19 @@ Active session page with embedded timer showing broadcaster's current timer, ses
 
 code in `web/src/app/routes/live/Session.tsx`
 
-### 83. Profile presence indicators · planned
+### 83. Profile presence indicators · done
 
-Add green online/focusing ring and gray offline circle on profile pictures wherever they appear in posts, lives, profiles, and feeds.
+Add the read only other user profile route at `/u/:username/profile` for signed in viewers. Use one demo profile catalog for stable author identity, avatar, display name, bio, and presence. Post author avatars link to their matching profiles, while `/my/profile` remains personal and editable.
 
-**Done when:** every avatar shown app-wide has a presence indicator matching the user's online or offline state.
+**Done when:** a signed in viewer can open each known feed author's catalog backed profile from the post avatar and see avatar, display name, bio, and presence only. Signed out visitors return after login, unknown usernames use the not found behavior, and `/my/profile` remains the current user's personal, editable profile.
 
-- [ ] Build it: `/develop profile presence indicators`
+- [x] Design it (spec): `/architect post author profiles`
+Spec: [0027](../../specs/web/0027-other-user-profiles.md).
+- [x] Build it: `/develop other user profiles`
+  - [x] Add the catalog backed profile route with identity and presence, login return, and not found handling (AC-1, AC-2, AC-4, AC-5, AC-6)
+  - [x] Link post author avatars to the catalog profile with a pointer cursor (AC-2, AC-3)
 
-code in `web/src/app/routes/my/Profile.tsx`, `web/src/app/routes/u/[username]/`
+code in `web/src/app/router.tsx`, `web/src/app/data/demo-profiles.ts`, `web/src/app/routes/u/[username]/`, `web/src/app/routes/(root)/components/PostCard.tsx`, and `web/src/app/components/DemoProfileAvatar.tsx`
 
 ### 84. Friends · planned
 
