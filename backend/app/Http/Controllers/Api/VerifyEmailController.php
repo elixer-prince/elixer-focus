@@ -18,7 +18,7 @@ class VerifyEmailController
     ): RedirectResponse {
         $user = User::query()->find($id);
         $valid = $user
-            && $request->hasValidSignature(false)
+            && $request->hasValidSignature()
             && hash_equals(sha1($user->getEmailForVerification()), $hash);
 
         if (! $valid) {

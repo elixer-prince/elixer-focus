@@ -89,7 +89,7 @@ class AuthApiTest extends TestCase
         Queue::assertPushed(SendQueuedMailable::class, function (SendQueuedMailable $job): bool {
             return $job->mailable instanceof AuthEmail
                 && $job->mailable instanceof ShouldBeEncrypted
-                && str_starts_with($job->mailable->actionUrl, rtrim((string) config('auth_api.web_app_url'), '/').'/email/verify/')
+                && str_starts_with($job->mailable->actionUrl, rtrim((string) config('app.url'), '/').'/email/verify/')
                 && $job->mailable->headers()->text['Idempotency-Key'] === 'auth-email/'.$job->mailable->auditEventId
                 && $job->tries === 3
                 && $job->backoff() === [60, 300];
@@ -176,7 +176,6 @@ class AuthApiTest extends TestCase
             'auth.email.verify',
             now()->addHours(24),
             ['id' => $user->id, 'hash' => sha1($user->email)],
-            false,
         );
 
         $this->get($url)
@@ -197,7 +196,6 @@ class AuthApiTest extends TestCase
             'auth.email.verify',
             now()->subMinute(),
             ['id' => $user->id, 'hash' => sha1($user->email)],
-            false,
         );
 
         $this->get($url)->assertRedirect('http://localhost:5173/auth/login?verification=failed');
@@ -215,7 +213,6 @@ class AuthApiTest extends TestCase
             'auth.email.verify',
             now()->addHours(24),
             ['id' => $user->id, 'hash' => sha1($user->email)],
-            false,
         );
 
         $this->get($url)->assertRedirect('http://localhost:5173/auth/login?verified=1&email=already-verified%40example.com');

@@ -21,4 +21,27 @@ class DatabaseConfigurationTest extends TestCase
         $this->assertSame('require', config('database.connections.pgsql_migrations.sslmode'));
         $this->assertSame('require', config('database.connections.pgsql_backup.sslmode'));
     }
+
+    public function test_mysql_ssl_ca_configuration_does_not_emit_deprecations(): void
+    {
+        $deprecations = [];
+
+        set_error_handler(static function (int $severity, string $message) use (&$deprecations): bool {
+            if ($severity === E_DEPRECATED && str_contains($message, 'PDO::MYSQL_ATTR_SSL_CA')) {
+                $deprecations[] = $message;
+
+                return true;
+            }
+
+            return false;
+        });
+
+        try {
+            require config_path('database.php');
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $deprecations);
+    }
 }

@@ -12,19 +12,18 @@ class AuthEmailService
 {
     public function queueVerification(User $user, AuthAuditEvent $event): void
     {
-        $relativeUrl = URL::temporarySignedRoute(
+        $url = URL::temporarySignedRoute(
             'auth.email.verify',
             now()->addHours(24),
             [
                 'id' => $user->getKey(),
                 'hash' => sha1($user->getEmailForVerification()),
             ],
-            false,
         );
 
         $this->queue($user, $event, 'verification',
             'Use the secure link below to verify your email address.',
-            rtrim((string) config('auth_api.web_app_url'), '/').$relativeUrl,
+            $url,
             'Verify email address',
             '24 hours',
         );

@@ -54,6 +54,7 @@ The Laravel application in this workspace provides the PHP API for the web and m
 - Account deletion records an intent and marks access pending before dispatch. Finalization waits ten minutes, purges account media, then hard deletes; restore applies pending migrations and deletion suppression before final verification. Prune completed intents only when verified backup history makes older restores unsafe.
 - Keep the API routes, `CORS_ALLOWED_ORIGINS` allowlist, and Sanctum bearer authentication aligned with the [API foundation spec](../docs/specs/backend/0001-laravel-api-foundation/index.md) and [Auth API spec](../docs/specs/backend/0002-auth-api/index.md). Browser cookie authentication is deferred until a shared domain or verified same origin proxy is available.
 - Render signed action URLs literally in plain text email templates so Blade does not escape query separators; keep HTML email output escaped.
+- Generate email verification links as absolute signed routes under `APP_URL`, validate their absolute signatures, and redirect only to the configured `WEB_APP_URL`.
 
 ## Gotchas
 
