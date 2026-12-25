@@ -2,6 +2,7 @@ import type { IconType } from "react-icons";
 import {
   FiBookOpen,
   FiCalendar,
+  FiClock,
   FiHome,
   FiRadio,
   FiUser,
@@ -13,6 +14,11 @@ export const defaultLinks: {
   icon: IconType;
   label: string;
 }[] = [
+  {
+    to: "/my/timer",
+    icon: FiClock,
+    label: "Timer",
+  },
   {
     to: "/",
     icon: FiHome,

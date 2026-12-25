@@ -10,7 +10,7 @@ const CountdownTimerContainer = () => {
   const isStopwatch = timerMode === "stopwatch";
 
   return (
-    <section className="timer-container flex w-150 flex-col items-center justify-center gap-4 rounded-xl p-8">
+    <section className="timer-container flex w-150 max-w-full flex-col items-center justify-center gap-4 rounded-xl p-8">
       <CountdownHeader />
       <CountdownDisplay />
       {!isStopwatch && <CountdownEndTime />}

@@ -3,6 +3,7 @@ import AppShell from "@/app/layout/AppShell";
 import DefaultLayout from "@/app/layout/Default";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import HomeRoute from "@/app/routes/(root)/Index";
+import TimerPageRoute from "@/app/routes/my/Timer";
 import LivesRoute from "@/app/routes/live/Index";
 import SessionRoute from "@/app/routes/live/Session";
 import JournalRoute from "@/app/routes/my/Journal";
@@ -46,6 +47,10 @@ const appRoutes: RouteObject[] = [
         element: <HomeRoute />,
       },
       {
+        path: "timer",
+        element: <Navigate to="/my/timer" replace />,
+      },
+      {
         path: "live",
         children: [
           { index: true, element: <LivesRoute /> },
@@ -74,6 +79,10 @@ const appRoutes: RouteObject[] = [
           {
             path: "journal",
             element: <JournalRoute />,
+          },
+          {
+            path: "timer",
+            element: <TimerPageRoute />,
           },
           {
             path: "brain-dump",

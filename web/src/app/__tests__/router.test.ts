@@ -29,6 +29,7 @@ describe("application routes", () => {
     const personalPaths = [
       "/my/profile",
       "/my/journal",
+      "/my/timer",
       "/my/brain-dump",
       "/my/calendar",
     ];
@@ -77,6 +78,20 @@ describe("application routes", () => {
 
     expect(matches?.[0]?.route.path).toBe("/");
     expect(matches?.[matches.length - 1]?.route.path).toBe("connection-check");
+  });
+
+  it("redirects the legacy timer path to the personal timer page", () => {
+    expect(getMatchedRoute("/timer")?.element).toEqual(
+      createElement(Navigate, { to: "/my/timer", replace: true }),
+    );
+  });
+
+  it("registers a timer page under the personal route group", () => {
+    const matches = matchRoutes(router.routes, "/my/timer");
+
+    expect(matches?.[0]?.route.path).toBe("/");
+    expect(matches?.some(({ route }) => route.path === "my")).toBe(true);
+    expect(getMatchedRoute("/my/timer")?.element).toBeDefined();
   });
 
   it("registers namespaced other user profile routes under the app layout", () => {
