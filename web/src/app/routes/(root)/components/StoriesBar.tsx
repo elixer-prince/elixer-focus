@@ -30,7 +30,7 @@ const placeholderStories: StoryPlaceholder[] = Array.from(
 );
 
 const storyAvatarCutout =
-  "radial-gradient(circle 10px at calc(100% - 6px) calc(100% - 6px), transparent 9px, black 10px)";
+  "radial-gradient(circle 10px at calc(100% - 6px) calc(100% - 6px), transparent 10px, black 10px)";
 
 const isStory = (story: Story | StoryPlaceholder): story is Story =>
   story.name !== undefined;

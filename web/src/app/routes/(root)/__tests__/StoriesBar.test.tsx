@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { StoriesBar } from "@/app/routes/(root)/components/StoriesBar";
 
 describe("StoriesBar", () => {
-  it("moves the ring inward without scaling the avatar", () => {
+  it("aligns the avatar cutout with the ring cutout", () => {
     render(
       <StoriesBar stories={[{ id: "alice", name: "Alice", initials: "A" }]} />,
     );
@@ -17,7 +17,7 @@ describe("StoriesBar", () => {
     expect(avatar).toHaveAttribute(
       "style",
       expect.stringContaining(
-        "mask-image: radial-gradient(circle 10px at calc(100% - 6px) calc(100% - 6px), transparent 9px, black 10px)",
+        "mask-image: radial-gradient(circle 10px at calc(100% - 6px) calc(100% - 6px), transparent 10px, black 10px)",
       ),
     );
     expect(ring).toHaveClass(
