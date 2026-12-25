@@ -768,9 +768,9 @@ Use the forthcoming mobile reference image to redesign the mobile sidebar and de
 
 ### 49. Personal URL structure · done · from spec 0012
 
-Keep Profile, Journal, Brain dump, and Calendar under `/my/`. Tasks remain in the shared drawer on Home, and the old `/tasks` and `/my/tasks` URLs redirect to Home and open that drawer.
+Keep Profile, Journal, Brain dump, Calendar, and Timer under `/my/`. Tasks remain in the shared drawer on Home, and the old `/tasks` and `/my/tasks` URLs redirect to Home and open that drawer.
 
-**Done when:** the four personal pages use their canonical `/my/` paths, old personal URLs redirect correctly, task URLs open the shared drawer, and navigation has no separate Tasks link.
+**Done when:** the five personal pages use their canonical `/my/` paths, old personal URLs redirect correctly, task URLs open the shared drawer, and navigation has no separate Tasks link.
 
 - [x] Design it (spec): `/architect personal URL structure`
       Spec: [0012](../../specs/web/0012-personal-url-structure.md)
