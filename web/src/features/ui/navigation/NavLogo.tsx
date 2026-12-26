@@ -36,7 +36,7 @@ const NavLogo = ({
         </svg>
       )}
       <span
-        className={`navbar-logo inline-block text-2xl font-bold ${showMark ? "max-w-0 min-w-0 overflow-hidden whitespace-nowrap transition-[max-width] duration-500 group-data-[expanded=true]/sidebar:max-w-(--sidebar-link-label-max-width)" : ""}`.trim()}
+        className={`brand-logo inline-block text-2xl font-bold ${showMark ? "max-w-0 min-w-0 overflow-hidden whitespace-nowrap transition-[max-width] duration-500 group-data-[expanded=true]/sidebar:max-w-(--sidebar-link-label-max-width)" : ""}`.trim()}
       >
         Elixer Focus
       </span>

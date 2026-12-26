@@ -1,28 +1,28 @@
-import MobileLink from "@/features/ui/navigation/Navbar/components/MobileLink";
-import MobileNavigationBackdrop from "@/features/ui/navigation/Navbar/components/MobileNavigationBackdrop";
+import MobileLink from "@/features/ui/navigation/Sidebar/Settings/components/MobileLink";
+import MobileNavigationBackdrop from "@/features/ui/navigation/Sidebar/Settings/components/MobileNavigationBackdrop";
 import {
-  useCloseNavbar,
-  useNavbarIsOpen,
-  useToggleNavbar,
-} from "@/features/ui/navigation/Navbar/stores/navbar-store";
+  useCloseSettingsMobileNavigation,
+  useSettingsMobileNavigationIsOpen,
+  useToggleSettingsMobileNavigation,
+} from "@/features/ui/navigation/Sidebar/Settings/stores/settings-mobile-navigation-store";
 import { settingsLinks } from "@/features/ui/navigation/Sidebar/Settings/constants/links";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { MdMenu } from "react-icons/md";
 
 const SettingsMobileNavigation = () => {
-  const navbarIsOpen = useNavbarIsOpen();
-  const toggleNavbar = useToggleNavbar();
-  const closeNavbar = useCloseNavbar();
+  const isOpen = useSettingsMobileNavigationIsOpen();
+  const toggleNavigation = useToggleSettingsMobileNavigation();
+  const closeNavigation = useCloseSettingsMobileNavigation();
   const navigationRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (!navbarIsOpen) return;
+    if (!isOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
 
-      closeNavbar();
+      closeNavigation();
       document.getElementById("settings-mobile-navigation-toggle")?.focus();
     };
 
@@ -37,7 +37,7 @@ const SettingsMobileNavigation = () => {
         return;
       }
 
-      closeNavbar();
+      closeNavigation();
     };
 
     document.addEventListener("keydown", handleKeyDown);
@@ -47,7 +47,7 @@ const SettingsMobileNavigation = () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("pointerdown", handlePointerDown);
     };
-  }, [closeNavbar, navbarIsOpen]);
+  }, [closeNavigation, isOpen]);
 
   return (
     <>
@@ -57,8 +57,8 @@ const SettingsMobileNavigation = () => {
         type="button"
         aria-label="Toggle settings navigation menu"
         aria-controls="settings-mobile-navigation"
-        aria-expanded={navbarIsOpen}
-        onClick={toggleNavbar}
+        aria-expanded={isOpen}
+        onClick={toggleNavigation}
         className="hover:bg-base-content/5 focus-visible:outline-primary cursor-pointer rounded-md p-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 active:outline sm:hidden"
       >
         <MdMenu size={24} aria-hidden="true" focusable="false" />
@@ -69,9 +69,9 @@ const SettingsMobileNavigation = () => {
           id="settings-mobile-navigation"
           ref={navigationRef}
           aria-label="Mobile settings navigation"
-          aria-hidden={!navbarIsOpen}
-          inert={!navbarIsOpen}
-          className={`border-base-content/20 bg-base-100 fixed top-(--navbar-height) bottom-0 left-0 z-40 w-[min(18rem,68vw)] overflow-y-auto border-r p-4 shadow-xl transition-transform duration-300 motion-reduce:transition-none sm:hidden ${navbarIsOpen ? "translate-x-0" : "pointer-events-none -translate-x-full"}`.trim()}
+          aria-hidden={!isOpen}
+          inert={!isOpen}
+          className={`border-base-content/20 bg-base-100 fixed top-(--settings-mobile-navigation-height) bottom-0 left-0 z-40 w-[min(18rem,68vw)] overflow-y-auto border-r p-4 shadow-xl transition-transform duration-300 motion-reduce:transition-none sm:hidden ${isOpen ? "translate-x-0" : "pointer-events-none -translate-x-full"}`.trim()}
         >
           <ul className="space-y-2">
             {settingsLinks.map(({ to, icon, label }) => (

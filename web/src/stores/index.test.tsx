@@ -129,10 +129,6 @@ const publicStoreExportNames = [
   "startBrainDumpCoordinator",
   "dispatchBrainDumpCommand",
   "retryReadBrainDumpThoughts",
-  "useNavbarIsOpen",
-  "useToggleNavbar",
-  "useOpenNavbar",
-  "useCloseNavbar",
 ] as const;
 
 describe("central store exports", () => {

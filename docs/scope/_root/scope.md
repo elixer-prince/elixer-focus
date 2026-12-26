@@ -19,6 +19,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 5   | Production web sign in           | Slice 1     | done        |
 | 8   | Shared user accounts             | Slice 2     | done        |
 | 6   | Account data sync                | Slice 3     | in-progress |
+| 9   | Session and idle history sync    | Slice 4     | planned     |
 
 ## Foundations
 
@@ -137,9 +138,9 @@ code in `backend/app/Http/Controllers/Api/AuthController.php`, `backend/app/Serv
 
 ### 6. Account data sync · in-progress · from spec 0006
 
-Provide signed in sync for the supported data across web and mobile, including migration of local data. The backend and web sync are built; Expo has a sync foundation with task, Subtask, and timer adapters, while its entity stores remain in memory. Signed in web users can also sync their selected built in theme across browsers.
+Provide signed in sync for the entities in spec 0006 across web and mobile, including migration of local data. The backend and web sync are built; Expo has a sync foundation with task, Subtask, and timer adapters, while its entity stores remain in memory. Signed in web users can also sync their selected built in theme across browsers.
 
-**Done when:** signed in users can migrate and sync all supported data between web and mobile, with durable mobile entity storage, sign out behavior, and the full cross device flow verified. Signed in web browsers also converge on the account theme without a local default overwriting an existing account choice. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
+**Done when:** signed in users can migrate and sync all entities in spec 0006 between web and mobile, with durable mobile entity storage, sign out behavior, and the full cross device flow verified. Signed in web browsers also converge on the account theme without a local default overwriting an existing account choice. Do not rely on Neon as the only copy of valuable data until feature 7 has a tested restore path.
 
 **Spec**: [0006](../../specs/_root/0006-account-data-sync/index.md)
 
@@ -157,6 +158,16 @@ code in `backend/app/Http/Controllers/Api/SyncController.php`, `backend/app/Serv
 - [x] Test it: `/test account data sync`
 - [x] Review it (fresh model): `/check review account data sync`
 - [x] Document it: `/document account data sync`
+
+## Slice 4: additional account data
+
+### 9. Session and idle history sync · planned · from specs 0005 and 0024 follow-ups · needs a decision
+
+Extend account sync to completed sessions, tracked intervals, and linked distraction reasons as one coherent unit. Decide migration, ownership, and cross device behavior before sending these local records to the server, as noted in web specs [0005](../../specs/web/0005-idle-session-overrun/index.md) and [0024](../../specs/web/0024-idle-distraction-tracking/index.md).
+
+**Done when:** signed in users can sync completed sessions, tracked intervals, and linked distraction reasons across supported clients, preserving their relationships without orphaned records or partial migration.
+
+- [ ] Design it (spec): `/architect session and idle history sync`
 
 ## Deferred
 

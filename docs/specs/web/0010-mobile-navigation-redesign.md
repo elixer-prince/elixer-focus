@@ -1,15 +1,17 @@
 # 0010. Mobile navigation redesign
 
 **Date**: 2026-11-26
-**Status**: Accepted
+**Status**: Superseded
+
+This specification records the former main app mobile drawer design. That drawer is no longer part of the current app shell. The Settings mobile drawer has its own current contract in [spec 0011](0011-settings-page-redesign.md).
 
 ## Summary
 
-The mobile menu is a partial side drawer that slides over the page rather than expanding across the whole screen. A backdrop dims the page area outside the drawer, closes it when activated, and locks page scrolling while it is open. The page layout does not shift, the top bar stays `5rem` tall, and the seven links keep the desktop navigation order.
+The former main app mobile menu used a partial side drawer that slid over the page rather than expanding across the whole screen. This specification preserves that historical design decision, not a current app shell requirement.
 
 ## Context
 
-The web app has a fixed top bar and a separate desktop sidebar. On mobile, opening the hamburger currently expands the navigation to the full screen, hiding the page underneath. This makes it hard to keep your place while choosing another page.
+At the time of this decision, the web app had a fixed top bar and a separate desktop sidebar. On mobile, opening the hamburger expanded the navigation to the full screen, hiding the page underneath. This made it hard to keep your place while choosing another page.
 
 The mobile page links were brought into line with desktop navigation in spec 0009, and spec 0012 later set the canonical personal URLs. This feature is scoped separately as web scope feature 48. It changes the mobile navigation presentation only; route definitions and shared link destinations follow those specs. The link order, desktop sidebar, settings link, and music player are outside this change.
 
@@ -75,7 +77,7 @@ Expand the navigation below the top bar and move the page content down while it 
 
 **Chosen option**: Option 2: Partial side drawer
 
-Use a left side drawer positioned outside normal page flow, with `position: fixed`, `top: var(--navbar-height)`, and `bottom: 0`. Its width is `min(18rem, 68vw)`, with vertical scrolling if the links do not fit. Show a backdrop below the top bar that dims and blocks the page area outside the drawer, closes the drawer when activated, and locks page scrolling while open. Restore the prior document overflow styles when the drawer closes or the viewport reaches the desktop breakpoint. Do not move the page. Use the existing navigation links, state, and theme system.
+Use a left side drawer positioned outside normal page flow, with `position: fixed`, a 5rem top offset, and `bottom: 0`. Its width is `min(18rem, 68vw)`, with vertical scrolling if the links do not fit. Show a backdrop below the top bar that dims and blocks the page area outside the drawer, closes the drawer when activated, and locks page scrolling while open. Restore the prior document overflow styles when the drawer closes or the viewport reaches the desktop breakpoint. Do not move the page. Use the existing navigation links, state, and theme system.
 
 **Implementation skills**: `web-design-guidelines` (`vercel-labs/agent-skills`, `.agents/skills/web-design-guidelines/`) · `vercel-react-best-practices` (`vercel-labs/agent-skills`, `.agents/skills/vercel-react-best-practices/`)
 
@@ -87,7 +89,7 @@ The user wants the page to remain visible and in the same position while the men
 
 **Data model sketch**:
 
-There is no new data model. The open state remains the existing transient `navbarIsOpen` boolean in the Zustand store. No saved state, route, or persisted data changes are needed.
+There is no new data model. The former drawer used transient local open state in the Zustand store. No saved state, route, or persisted data changes were needed.
 
 **State transitions**:
 
@@ -103,8 +105,8 @@ There are no HTTP endpoints. The navigation uses the existing local state and Re
 
 | Local surface     | Inputs                    | Result                                                | Auth                      | Errors                  |
 | ----------------- | ------------------------- | ----------------------------------------------------- | ------------------------- | ----------------------- |
-| Toggle navigation | Hamburger activation      | Updates `navbarIsOpen`                                | None                      | None                    |
-| Close navigation  | Escape or click outside   | Sets `navbarIsOpen` to false                          | None                      | None                    |
+| Toggle navigation | Hamburger activation      | Updates the former drawer's open state                | None                      | None                    |
+| Close navigation  | Escape or click outside   | Sets the former drawer's open state to false           | None                      | None                    |
 | Open page         | Existing link destination | Navigates to the selected route and closes the drawer | Existing app access rules | Existing route handling |
 
 **Value sourcing**:
@@ -112,10 +114,10 @@ There are no HTTP endpoints. The navigation uses the existing local state and Re
 | Action                        | Value produced or displayed                              | Source                                                                                                 |
 | ----------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Render page links             | Link labels, routes, icons, and order                    | `defaultLinks`, shared by desktop and mobile navigation                                                |
-| Render open or closed state   | Whether the drawer is shown                              | Existing `navbarIsOpen` Zustand state                                                                  |
-| Keep header height            | Top bar height of `5rem`                                 | Existing `--navbar-height` CSS custom property                                                         |
-| Dim and close outside content | Backdrop visibility and click action                     | `MobileNavigationBackdrop` shared by the main and settings mobile drawers                              |
-| Lock page scrolling           | Body and document overflow while open                    | `MobileNavigationBackdrop`, which restores prior overflow styles on close or desktop breakpoint change |
+| Render open or closed state   | Whether the drawer is shown                              | Former transient mobile navigation state                                                               |
+| Keep header height            | Top bar height of `5rem`                                 | Former mobile shell layout                                                                             |
+| Dim and close outside content | Backdrop visibility and click action                     | The former shared mobile navigation backdrop                                                          |
+| Lock page scrolling           | Body and document overflow while open                    | The former shared mobile navigation backdrop, restoring prior overflow styles on close or desktop change |
 | Highlight current page        | Active route                                             | React Router `NavLink` state                                                                           |
 | Show the mobile drawer        | Mobile breakpoint                                        | Existing Tailwind `md` breakpoint                                                                      |
 | Reduce drawer motion          | Motion preference                                        | Browser `prefers-reduced-motion` setting                                                               |
@@ -123,8 +125,8 @@ There are no HTTP endpoints. The navigation uses the existing local state and Re
 
 **Key invariants**:
 
-- Opening or closing the drawer never changes the page position or document flow.
-- The top bar stays `5rem` tall and the drawer stays below it.
+- In the former design, opening or closing the drawer never changed the page position or document flow.
+- The former top bar stayed `5rem` tall and the drawer stayed below it.
 - Mobile and desktop use the same seven links in the same order.
 - The drawer remains partial; the backdrop dims and blocks interaction with the page area outside it and locks scrolling while open. The navigation is not a dialog and does not trap focus.
 - The hamburger uses `aria-expanded` and `aria-controls`; the drawer is a labelled navigation landmark with semantic links.
@@ -146,7 +148,7 @@ This is a presentation change only. It adds no data access, permissions, request
 
 Follow the Skateboard approach by first shipping the smallest usable whole: the partial mobile drawer with backdrop, scroll lock, unchanged routes, and no page shift, then its accessible interaction and responsive behavior.
 
-- [x] Replace the full screen mobile expansion with the partial width drawer below the fixed top bar. Add the shared dimming backdrop and page scroll lock. Reuse `defaultLinks` and `navbarIsOpen`; preserve the desktop sidebar. Satisfies **AC-1**, **AC-2**, and **AC-3**.
+- [x] Replace the full screen mobile expansion with the partial width drawer below the fixed top bar. Add the shared dimming backdrop and page scroll lock. Reuse `defaultLinks` and the former transient drawer state; preserve the desktop sidebar. Satisfies **AC-1**, **AC-2**, and **AC-3**.
 - [x] Add drawer close behavior, active route styling, visible keyboard focus, and reduced motion support. Update focused navigation tests for mobile and desktop behavior. Satisfies **AC-3**, **AC-4**, and **AC-5**.
 
 ## Consequences
@@ -167,3 +169,7 @@ Follow the Skateboard approach by first shipping the smallest usable whole: the 
 **Neutral**:
 
 - The desktop sidebar remains unchanged; only the mobile navigation presentation is redesigned.
+
+## Later decision
+
+[Web spec 0029](0029-sidebar-navigation-sections.md) supersedes the flat link list and exact order in AC-3 for the current desktop sidebar. This specification is superseded; the current Settings mobile drawer is described in spec 0011.

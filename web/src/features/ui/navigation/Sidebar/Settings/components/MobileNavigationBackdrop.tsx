@@ -1,7 +1,7 @@
 import {
-  useCloseNavbar,
-  useNavbarIsOpen,
-} from "@/features/ui/navigation/Navbar/stores/navbar-store";
+  useCloseSettingsMobileNavigation,
+  useSettingsMobileNavigationIsOpen,
+} from "@/features/ui/navigation/Sidebar/Settings/stores/settings-mobile-navigation-store";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 
@@ -22,11 +22,11 @@ const visibilityClasses = {
 const MobileNavigationBackdrop = ({
   breakpoint,
 }: MobileNavigationBackdropProps) => {
-  const navbarIsOpen = useNavbarIsOpen();
-  const closeNavbar = useCloseNavbar();
+  const isOpen = useSettingsMobileNavigationIsOpen();
+  const closeNavigation = useCloseSettingsMobileNavigation();
 
   useEffect(() => {
-    if (!navbarIsOpen) return;
+    if (!isOpen) return;
 
     const bodyOverflow = document.body.style.overflow;
     const rootOverflow = document.documentElement.style.overflow;
@@ -51,17 +51,17 @@ const MobileNavigationBackdrop = ({
       document.body.style.overflow = bodyOverflow;
       document.documentElement.style.overflow = rootOverflow;
     };
-  }, [breakpoint, navbarIsOpen]);
+  }, [breakpoint, isOpen]);
 
   return createPortal(
     <button
       type="button"
       aria-label="Close mobile navigation"
-      aria-hidden={!navbarIsOpen}
-      inert={!navbarIsOpen}
-      tabIndex={navbarIsOpen ? 0 : -1}
-      onClick={closeNavbar}
-      className={`fixed top-(--navbar-height) right-0 bottom-0 left-0 z-[35] bg-black/30 transition-opacity duration-300 motion-reduce:transition-none ${visibilityClasses[breakpoint]} ${navbarIsOpen ? "opacity-100" : "pointer-events-none opacity-0"}`.trim()}
+      aria-hidden={!isOpen}
+      inert={!isOpen}
+      tabIndex={isOpen ? 0 : -1}
+      onClick={closeNavigation}
+      className={`fixed top-(--settings-mobile-navigation-height) right-0 bottom-0 left-0 z-[35] bg-black/30 transition-opacity duration-300 motion-reduce:transition-none ${visibilityClasses[breakpoint]} ${isOpen ? "opacity-100" : "pointer-events-none opacity-0"}`.trim()}
     />,
     document.body,
   );

@@ -189,3 +189,9 @@ Follow the Skateboard approach by first making the personal routes, including Ti
 
 - [ ] Design identity and visibility before adding other user Calendar routes; other user Profile access is defined in [web spec 0027](0027-other-user-profiles.md).
 - [ ] Revisit the `/` home route if future social sections need a different entry point.
+
+## Later decision
+
+[Web spec 0028](0028-dashboard-and-account-profiles/index.md) supersedes the `/my` redirect and Profile destination assumptions: `/my` now resolves to `/my/dashboard`, `/profile` aliases `/my/profile`, and the account Profile is distinct from the Dashboard. It also directs the Settings empty path to Themes so it cannot reuse the account Profile editor. Other personal-page paths and their existing behavior remain unchanged; this spec's original route rationale is preserved above.
+
+[Web spec 0029](0029-sidebar-navigation-sections.md) is authoritative for current navigation labels, section headings, link assignments, and grouped order, replacing AC-4's flat list and order. The route contracts in this spec and its later decision notes continue to define personal destinations and behavior; grouping does not change those canonical paths.

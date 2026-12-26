@@ -1,16 +1,11 @@
-import {
-  MdCalendarMonth,
-  MdPalette,
-  MdTimer,
-  MdAccessTime,
-} from "react-icons/md";
+import { CalendarDays, Clock3, Palette, Timer } from "lucide-react";
 
 export const settingsLinks = [
   {
     label: "Calendar",
     to: "/settings/calendar",
     icon: (
-      <MdCalendarMonth
+      <CalendarDays
         className="size-(--sidebar-icon-size) shrink-0"
         aria-hidden="true"
         focusable="false"
@@ -21,7 +16,7 @@ export const settingsLinks = [
     label: "Timer",
     to: "/settings/timer",
     icon: (
-      <MdTimer
+      <Timer
         className="size-(--sidebar-icon-size) shrink-0"
         aria-hidden="true"
         focusable="false"
@@ -32,7 +27,7 @@ export const settingsLinks = [
     label: "Time Format",
     to: "/settings/time-format",
     icon: (
-      <MdAccessTime
+      <Clock3
         className="size-(--sidebar-icon-size) shrink-0"
         aria-hidden="true"
         focusable="false"
@@ -43,7 +38,7 @@ export const settingsLinks = [
     label: "Themes",
     to: "/settings/themes",
     icon: (
-      <MdPalette
+      <Palette
         className="size-(--sidebar-icon-size) shrink-0"
         aria-hidden="true"
         focusable="false"

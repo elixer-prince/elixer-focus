@@ -1,7 +1,8 @@
 import { useSidebarLayout } from "@/app/layout/SidebarLayoutContext";
-import { defaultLinks } from "@/features/ui/navigation/Sidebar/Default/constants/links";
+import { defaultLinkSections } from "@/features/ui/navigation/Sidebar/Default/constants/links";
 import SidebarLink from "@/features/ui/navigation/Sidebar/Link";
 import NavLogo from "@/features/ui/navigation/NavLogo";
+import SettingsLink from "@/features/ui/navigation/Sidebar/Default/components/SettingsLink";
 import { useEffect, type FocusEvent, type MouseEvent } from "react";
 
 const Sidebar = () => {
@@ -67,23 +68,37 @@ const Sidebar = () => {
         className="flex min-h-0 flex-1 flex-col gap-(--sidebar-link-stack-gap) overflow-y-auto pb-(--sidebar-player-reserved-space)"
         id="default-sidebar-links"
       >
-        {defaultLinks.map((link) => (
-          <li key={link.to}>
-            <SidebarLink
-              className="group relative grid min-w-0 grid-cols-[var(--sidebar-icon-size)_minmax(0,1fr)] gap-(--sidebar-link-icon-gap) overflow-hidden px-(--sidebar-link-padding-inline) py-(--sidebar-link-padding-block) whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
-              to={link.to}
-            >
-              <link.icon
-                className="size-(--sidebar-icon-size) shrink-0 transition-transform duration-200 group-hover:scale-105"
-                aria-hidden="true"
-                focusable="false"
-              />
-              <span className="max-w-(--sidebar-link-label-max-width) min-w-0 overflow-hidden whitespace-nowrap transition-[max-width] duration-500 group-data-[expanded=false]/sidebar:pointer-events-none group-data-[expanded=false]/sidebar:max-w-0 group-data-[expanded=true]/sidebar:max-w-(--sidebar-link-label-max-width)">
-                {link.label}
-              </span>
-            </SidebarLink>
+        {defaultLinkSections.map((section) => (
+          <li key={section.label}>
+            {isExpanded && (
+              <h2 className="text-base-content/60 px-(--sidebar-link-padding-inline) pb-(--sidebar-link-stack-gap) text-xs font-semibold tracking-wide">
+                {section.label}
+              </h2>
+            )}
+            <ul className="flex flex-col gap-(--sidebar-link-stack-gap)">
+              {section.links.map((link) => (
+                <li key={link.to}>
+                  <SidebarLink
+                    className="group relative grid min-w-0 grid-cols-[var(--sidebar-icon-size)_minmax(0,1fr)] gap-(--sidebar-link-icon-gap) overflow-hidden px-(--sidebar-link-padding-inline) py-(--sidebar-link-padding-block) whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-primary)"
+                    to={link.to}
+                  >
+                    <link.icon
+                      className="size-(--sidebar-icon-size) shrink-0 transition-transform duration-200 group-hover:scale-105"
+                      aria-hidden="true"
+                      focusable="false"
+                    />
+                    <span className="max-w-(--sidebar-link-label-max-width) min-w-0 overflow-hidden whitespace-nowrap transition-[max-width] duration-500 group-data-[expanded=false]/sidebar:pointer-events-none group-data-[expanded=false]/sidebar:max-w-0 group-data-[expanded=true]/sidebar:max-w-(--sidebar-link-label-max-width)">
+                      {link.label}
+                    </span>
+                  </SidebarLink>
+                </li>
+              ))}
+            </ul>
           </li>
         ))}
+        <li>
+          <SettingsLink />
+        </li>
       </ul>
     </nav>
   );

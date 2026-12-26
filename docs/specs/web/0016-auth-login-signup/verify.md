@@ -40,7 +40,7 @@ _Steps derived from spec 0016 acceptance criteria. `/check verify` runs these; `
 
 - [ ] `cd web && npm run lint` → lint passes
 - [ ] `npm run typecheck:web` → web typecheck passes
-- [ ] `cd web && npm run test -- --run --maxWorkers=1 src/features/auth src/app/routes/auth src/config/__tests__/axios.test.ts src/app/__tests__/router.test.ts src/features/ui/navigation/__tests__/page-links.test.tsx src/features/ui/__tests__/navigation/Navbar/components/Index.test.tsx src/features/ui/__tests__/navigation/Navbar/components/MobileLinkContainer.test.tsx` → focused auth and navigation tests pass
+- [ ] `cd web && npm run test -- --run --maxWorkers=1 src/features/auth src/app/routes/auth src/config/__tests__/axios.test.ts src/app/__tests__/router.test.ts src/features/ui/navigation/__tests__/page-links.test.tsx src/features/ui/__tests__/navigation/Sidebar/Default/Index.test.tsx src/features/ui/__tests__/navigation/Sidebar/Settings/components/SettingsMobileNavigation.test.tsx src/features/ui/__tests__/navigation/Sidebar/Settings/components/MobileLink.test.tsx` → focused auth and navigation tests pass
 - [ ] `git diff --check` → no whitespace errors
 
 ## Acceptance-criteria coverage

@@ -31,8 +31,8 @@ const TimeFormatSettings = () => {
         <div className="card-body p-5 sm:p-6">
           <h2 className="card-title text-base">Clock format</h2>
           <p className="text-base-content/70 mb-4 text-sm">
-            This affects all time displays including the navbar clock, timer,
-            session history, and journal entries.
+            This affects all time displays, including the timer, session
+            history, and journal entries.
           </p>
           <TimeFormatContainer />
         </div>

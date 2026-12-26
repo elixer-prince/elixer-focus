@@ -6,7 +6,7 @@
 @import "@/app/themes/index.css";
 
 :root {
-  --navbar-height: 5rem;
+  --settings-mobile-navigation-height: 5rem;
   --shell-viewport-edge-inset: 0px;
   --sidebar-width: 280px;
   --sidebar-collapsed-width: 72px;
@@ -15,7 +15,7 @@
   --sidebar-inset-block-start: 16px;
   --sidebar-inset-block-end: 16px;
   --sidebar-link-stack-gap: 0.25rem;
-  --sidebar-brand-link-gap: 0.125rem;
+  --sidebar-brand-link-gap: 0.75rem;
   --sidebar-link-icon-gap: 0.375rem;
   --sidebar-link-padding-block: 0.375rem;
   --sidebar-link-padding-inline: 0.5rem;
@@ -40,11 +40,6 @@
   --music-player-floating-max-width: 22rem;
   --music-player-artwork-size: 2.75rem;
   --music-player-volume-popover-height: 12rem;
-  --navbar-content-padding: 1rem;
-  --navbar-content-min-height: 4.875rem;
-  --navbar-left-gap: 0.5rem;
-  --navbar-brand-gap: 2rem;
-  --navbar-actions-gap: 1rem;
   --page-background-surface-alpha: 96%;
   --page-background-surface-transition: 500ms;
 }

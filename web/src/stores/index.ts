@@ -151,11 +151,3 @@ export {
   dispatchBrainDumpCommand,
   retryReadBrainDumpThoughts,
 } from "@/features/brain-dump/services/brain-dump-coordinator";
-
-// UI stores
-export {
-  useNavbarIsOpen,
-  useToggleNavbar,
-  useOpenNavbar,
-  useCloseNavbar,
-} from "@/features/ui/navigation/Navbar/stores/navbar-store";

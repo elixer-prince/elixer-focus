@@ -1,9 +1,9 @@
-import { useCloseNavbar } from "@/features/ui/navigation/Navbar/stores/navbar-store";
+import { useCloseSettingsMobileNavigation } from "@/features/ui/navigation/Sidebar/Settings/stores/settings-mobile-navigation-store";
 import type { PropsWithChildren } from "react";
 import { NavLink } from "react-router";
 
 const MobileLink = ({ to, children }: PropsWithChildren<{ to: string }>) => {
-  const closeNavbar = useCloseNavbar();
+  const closeNavigation = useCloseSettingsMobileNavigation();
 
   return (
     <NavLink
@@ -15,7 +15,7 @@ const MobileLink = ({ to, children }: PropsWithChildren<{ to: string }>) => {
         }`.trim();
       }}
       to={to}
-      onClick={closeNavbar}
+      onClick={closeNavigation}
     >
       {children}
     </NavLink>

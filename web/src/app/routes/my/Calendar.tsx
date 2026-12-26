@@ -1083,7 +1083,7 @@ const CalendarRoute = () => {
           </div>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-[calc(var(--navbar-height)_+_1rem)] lg:self-start">
+        <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
           {overlapWarnings.length > 0 && (
             <section
               role="status"

@@ -1,6 +1,6 @@
 # Scope: Elixer Focus System (web)
 
-A social productivity platform: a social feed home page, live focus sessions, profiles with presence indicators, and friends. The timer lives inside a session context instead of being the homepage. Solo dev learning project, free, no deadline; gamification and AI chat are deferred until after the social shell is solid.
+A social productivity platform: a personal Dashboard for tracked-life evidence and a user-authored goal persona, account-backed Profiles, a social feed home page, live focus sessions, profiles with presence indicators, and friends. The timer lives inside a session context instead of being the homepage. Solo dev learning project, free, no deadline; formula-driven real-life gamification and AI chat are deferred until their inputs and boundaries are designed.
 
 **Build approach:** Skateboard (MVP first; ship the thinnest usable whole, then grow).
 **Workflow:** Beta (after /develop, run /check verify then /test). Project default level of rigor.
@@ -59,7 +59,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 66  | Journal search                     | Slice 3 (pages)       | planned     |
 | 70  | Journal calorie tracker            | Slice 3 (pages)       | planned     |
 | 73  | Journal keyboard shortcuts         | Slice 3 (pages)       | done        |
-| 11  | Profile                            | Slice 3 (pages)       | done        |
+| 11  | Profile foundation (legacy)        | Slice 3 (pages)       | done        |
+| 90  | Dashboard and account Profile split | Slice 3 (pages)       | in-progress |
 | 54  | Profile highest streak             | Slice 3 (pages)       | done        |
 | 12  | Calendar                           | Slice 3 (pages)       | done        |
 | 13  | Brain dump (Bin)                   | Slice 3 (pages)       | done        |
@@ -75,7 +76,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 34  | Adaptive duration logic            | Slice 3 (pages)       | planned     |
 | 14  | Auth (login/signup)                | Slice 4 (auth)        | done        |
 | 15  | Onboarding flow                    | Slice 4 (auth)        | in-progress |
-| 58  | Tasks, timer, and Calendar redesign | Slice 4 (auth)       | in-progress |
+| 58  | Calendar timeline indicators       | Slice 4 (auth)       | in-progress |
+| 88  | Tasks, timer, and Calendar redesign | Slice 4 (auth)       | planned     |
 | 17  | Social shell                       | Slice 5 (social shell) | in-progress |
 | 80  | Feed home page                     | Slice 5 (social shell) | done        |
 | 81  | Live browser                       | Slice 5 (social shell) | done        |
@@ -90,7 +92,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 67  | Elixer AI mascot                   | Slice 6 (future)      | planned     |
 | 69  | Notes & notebooks                  | Slice 6 (future)      | planned     |
 | 72  | Music player playlist grouping     | Slice 6 (future)      | planned     |
-| 86  | Account backed profile identity    | Slice 6 (future)      | planned     |
+| 86  | Real feed author accounts          | Slice 6 (future)      | planned     |
+| 89  | Profile avatar upload              | Slice 6 (future)      | planned     |
 | 87  | Other user Calendar access         | Slice 6 (future)      | planned     |
 
 ## Foundations
@@ -474,7 +477,7 @@ code in `web/src/features/countdown-timer/`, `web/src/features/settings/timer/`,
 
 ### 57. Timer settings restyle · planned · from spec 0017 follow-up · deferred pending feature 61
 
-Restyle the timer settings layout in FigCraft while keeping the mode, ratio, duration, session count, and overrun controls inside the existing settings draft and coordinator flow, so the restyle changes appearance only. **Paused:** settings route modal presentation (feature 61) lands first. Decide the settings container before restyling inside it.
+Restyle the timer settings layout in FigCraft while keeping the mode, ratio, duration, session count, and overrun controls inside the existing settings draft and coordinator flow, so the restyle changes appearance only. **Paused:** finish the review and documentation for settings route modal presentation (feature 61), then build inside its implemented dialog shell.
 
 **Done when:** the timer settings cards match the approved FigCraft design and every existing settings behavior, validation rule, and test still passes unchanged.
 
@@ -497,9 +500,9 @@ code in `web/src/app/layout/Settings.tsx`, `web/src/features/settings/`, and `we
 
 ### 61. Settings route modal presentation · in-progress
 
-Explore a route backed settings modal while keeping the existing settings URLs. Decide how direct navigation and a page refresh should behave before implementation.
+Open in app settings over the page already in view while keeping the existing settings URLs. Direct visits and invalid background state continue to use the full page settings layout.
 
-**Done when:** settings can open over the previously viewed page without losing their current URLs, browser history behavior is defined, and direct navigation and refresh behavior are specified.
+**Done when:** all four settings destinations work in the dialog with browser history, refresh restoration, direct visit fallback, and the existing unsaved draft guard.
 
 - [x] Design it (spec): `/architect settings route modal presentation`
 - **Spec**: [0023](../../specs/web/0023-settings-route-modal.md)
@@ -513,7 +516,7 @@ Explore a route backed settings modal while keeping the existing settings URLs. 
 - [ ] Review it (fresh model): `/check review settings route modal presentation`
 - [ ] Document it: `/document settings route modal presentation`
 
-The current settings routes remain direct page routes.
+code in `web/src/app/layout/Default.tsx`, `web/src/features/settings/presentation/`, and `web/src/features/ui/navigation/Navbar/components/SettingsLink.tsx`
 
 ### 35. Music player custom playlist · done
 
@@ -669,6 +672,8 @@ Track foods and their calorie amounts in the Journal, show each day's total, and
 
 Social media style profile page with identity info, productivity stats, character stat bars, activity feed, achievement badges, and the theme selected in Settings. User can edit name and bio; the theme is displayed as read only profile information. Spec [0004](../../specs/web/0004-profile-page/index.md).
 
+This is the completed legacy local Profile foundation. Its page-role and identity assumptions are split by spec [0028](../../specs/web/0028-dashboard-and-account-profiles/index.md): tracked activity informs the Dashboard, while account identity moves to the separate Profile.
+
 **Done when:** profile page shows user info, real stats from session and task data, fixed placeholder character bars, recent activity, unlockable badges, the theme selected in Settings, and an edit form for name and bio.
 
 - [x] Design it (spec): `/architect profile`
@@ -678,6 +683,22 @@ Social media style profile page with identity info, productivity stats, characte
   - [x] Activity feed with task completion time migration, badges, theme display, and page wiring (AC-4, AC-5, AC-9)
 
 code in `web/src/app/routes/my/Profile.tsx`
+
+### 90. Dashboard and account Profile split · in-progress · from spec 0028
+
+Split the legacy personal Profile into `/my/dashboard` and an account-backed `/my/profile`. The Dashboard combines factual focus, task, and distraction evidence with a qualitative user-authored goal persona; it does not invent real-life trait scores. The account Profile owns username, display name, and bio, with an identity-only signed-in preview at `/u/:username/profile`; known demo profiles remain supported.
+
+**Done when:** `/my` resolves to the Dashboard, the owner can edit account Profile identity and preview it read only, public responses exclude private account and productivity data, Profile navigation is signed-in-only on desktop and mobile, and legacy local identity is imported only by explicit choice.
+
+- [x] Design it (spec): `/architect dashboard and account profile routes`
+      Spec: [0028](../../specs/web/0028-dashboard-and-account-profiles/index.md)
+- [ ] Build it: `/develop dashboard and account profile routes`
+  - [ ] Build the evidence-based Dashboard and separate persisted goal persona
+  - [ ] Add account profile storage/API, owner editor, public preview, and explicit legacy import
+  - [ ] Migrate routes, Settings fallback, and signed-in desktop/mobile Profile navigation
+- [ ] Verify it: `/check verify dashboard and account profile routes`
+- [ ] Test it: `/test dashboard and account profile routes`
+
 
 ### 54. Profile highest streak · done
 
@@ -768,14 +789,16 @@ Use the forthcoming mobile reference image to redesign the mobile sidebar and de
 
 ### 49. Personal URL structure · done · from spec 0012
 
-Keep Profile, Journal, Brain dump, Calendar, and Timer under `/my/`. Tasks remain in the shared drawer on Home, and the old `/tasks` and `/my/tasks` URLs redirect to Home and open that drawer.
+Keep Profile, Journal, Brain dump, Calendar, and Timer under `/my/`. Tasks remain in the shared drawer; legacy `/tasks` and `/my/tasks` URLs redirect to Feed and open the drawer there.
 
-**Done when:** the five personal pages use their canonical `/my/` paths, old personal URLs redirect correctly, task URLs open the shared drawer, and navigation has no separate Tasks link.
+Spec [0028](../../specs/web/0028-dashboard-and-account-profiles/index.md) supersedes only the `/my` destination and Profile route/navigation roles; the other personal paths and shared task drawer contract remain unchanged.
+
+**Done when:** the five personal pages use their canonical `/my/` paths, old personal URLs redirect correctly, task URLs open the shared drawer over Feed, and navigation has no separate Tasks link.
 
 - [x] Design it (spec): `/architect personal URL structure`
       Spec: [0012](../../specs/web/0012-personal-url-structure.md)
 - [x] Build it: `/develop personal URL structure`
-  - [x] Add canonical routes for personal pages and redirects for old personal and task URLs, with Home drawer access (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7, AC-8, AC-9)
+  - [x] Add canonical routes for personal pages and redirects for old personal and task URLs, with Feed drawer access (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7, AC-8, AC-9)
   - [x] Point shared desktop and mobile navigation to the canonical personal paths, without a Tasks link (AC-4)
 
 code in `web/src/app/router.tsx`, `web/src/app/layout/Default.tsx`, `web/src/app/routes/(root)/Index.tsx`, `web/src/features/tasks/components/TaskDrawer/Index.tsx`, `web/src/features/ui/navigation/Sidebar/Default/constants/links.tsx`, `web/src/app/__tests__/router.test.ts`, and `web/src/features/ui/navigation/__tests__/page-links.test.tsx`
@@ -876,23 +899,30 @@ Placeholder onboarding steps; implement the first-run flow.
 
 code in `web/src/app/routes/onboarding/`
 
-### 58. Tasks, timer, and Calendar redesign · in-progress
+### 58. Calendar timeline indicators · in-progress · from spec 0021
 
-After the shared task drawer prototype has been tried, define a unified visual direction for task management, the timer, and Calendar. The Calendar timeline shows the time remaining until scheduled sleep and the duration of open gaps between scheduled tasks.
+Show the time remaining until planned bedtime and the duration of open gaps between scheduled tasks in Calendar time grids, deriving both from existing local schedule data. This slice does not redesign the shared task drawer or timer dashboard.
 
-**Done when:** the approved visual redesign is implemented across task management, the timer dashboard, and Calendar without changing existing behavior, and the Calendar timeline shows the time remaining until scheduled sleep and the time between scheduled tasks.
+**Done when:** Day, Multi-Day, and Week show the next planned bedtime countdown and every positive gap between tasks, including overnight occurrences, with accessible short gap indicators and existing Calendar behavior intact.
 
-- [x] Design it (spec): `/architect tasks timer and Calendar redesign`
-- [ ] Build it: `/develop tasks timer and Calendar redesign`
+- [x] Design it (spec): `/architect calendar timeline indicators`
+Spec: [0021](../../specs/web/0021-calendar-timeline-indicators.md)
+- [ ] Build it: `/develop calendar timeline indicators`
   - [ ] Derive bedtime countdowns and task gaps from existing schedule data, including overnight occurrences
   - [ ] Render the countdown across time grid views, with rollover and header fallback
   - [ ] Render accessible gap labels and verify existing Calendar behavior remains unchanged
-- [ ] Verify it: `/check verify tasks timer and Calendar redesign`
-- [ ] Test it: `/test tasks timer and Calendar redesign`
-- [ ] Review it (fresh model): `/check review tasks timer and Calendar redesign`
-- [ ] Document it: `/document tasks timer and Calendar redesign`
+- [ ] Verify it: `/check verify calendar timeline indicators`
+- [ ] Test it: `/test calendar timeline indicators`
+- [ ] Review it (fresh model): `/check review calendar timeline indicators`
+- [ ] Document it: `/document calendar timeline indicators`
 
-The previous design spec is absent from the current working tree. The current scope keeps its earlier in progress status for review.
+### 88. Tasks, timer, and Calendar redesign · planned · from spec 0021 follow-up · needs a decision
+
+Define a shared visual direction for task management, the timer, and Calendar after the Calendar timeline indicators are complete. Keep existing behavior unchanged while improving the visual consistency of these areas.
+
+**Done when:** the approved visual redesign is implemented across task management, the timer dashboard, and Calendar without changing existing behavior.
+
+- [ ] Design it (spec): `/architect tasks timer and Calendar visual redesign`
 
 ## Slice 5: social shell
 
@@ -1054,13 +1084,21 @@ Organize music into groups. When a Spotify playlist link is added, create a grou
 
 - [ ] Design it (spec): `/architect music player playlist grouping`
 
-### 86. Account backed profile identity · planned · from spec 0027 follow-up · needs a decision
+### 86. Real feed author accounts · planned · extends spec 0028
 
-Replace the demo identity source when feed authors become real accounts, while keeping public profile information separate from personal productivity data.
+After the account Profile contract is built, migrate real feed authors from demo catalog keys to account-owned identities. Keep the demo catalog available for existing demo posts until feed author ownership and migration are designed.
 
-**Done when:** real feed authors resolve through a stable account backed profile contract, and `/u/:username/profile` shows only approved public identity and presence.
+**Done when:** real feed posts reference stable account identities, profile resolution uses the approved public DTO, and demo posts continue to resolve safely during migration.
 
-- [ ] Design it (spec): `/architect account backed profile identity`
+- [ ] Design the feed-author migration: `/architect real feed author accounts`
+
+### 89. Profile avatar upload · planned · from spec 0004 follow-up · needs a decision
+
+Let a signed in user upload, replace, or remove their profile avatar instead of using the generic icon. Decide safe storage, ownership, public display, and cleanup rules before accepting image data.
+
+**Done when:** users can manage their profile avatar, approved profiles show the right image, and replaced or removed image data is cleaned up safely.
+
+- [ ] Design it (spec): `/architect profile avatar upload`
 
 ### 87. Other user Calendar access · planned · from spec 0012 follow-up · needs a decision
 

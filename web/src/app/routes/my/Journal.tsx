@@ -36,7 +36,7 @@ const JournalRoute = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
         {/* Left column: Calendar + Stats */}
-        <div className="min-w-0 space-y-4 lg:sticky lg:top-[calc(var(--navbar-height)_+_1rem)] lg:col-span-1 lg:self-start">
+        <div className="min-w-0 space-y-4 lg:sticky lg:top-4 lg:col-span-1 lg:self-start">
           <JournalCalendar
             onSelectDate={handleSelectDate}
             selectedDate={selectedDate}

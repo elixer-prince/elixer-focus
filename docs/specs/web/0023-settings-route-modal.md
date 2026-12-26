@@ -9,7 +9,7 @@ Keep the existing settings URLs, but let in app settings open over the app page 
 
 ## Context
 
-The settings destinations are separate React Router routes under `/settings`. The navbar Settings link opens `/settings/timer`, and the settings sidebar exposes Calendar, Timer, Time Format, and Themes. Navigating to a settings route currently replaces the app layout with the full settings layout, so the page a person was using is no longer visible.
+The settings destinations are separate React Router routes under `/settings`. The Settings link in the desktop app sidebar opens `/settings/timer`, and the settings sidebar exposes Calendar, Timer, Time Format, and Themes. Navigating to a settings route currently replaces the app layout with the full settings layout, so the page a person was using is no longer visible.
 
 Settings URLs also need to work when opened directly or refreshed. Timer settings hold unsaved edits as local drafts and already block navigation and page refresh when those drafts could be lost. The default app layout and settings layout each mount common app services, so rendering both layouts together without separating their responsibilities would duplicate those services.
 
@@ -22,7 +22,7 @@ Settings URLs also need to work when opened directly or refreshed. Timer setting
 
 **Acceptance criteria**:
 
-- **AC-1**: Activating the existing navbar Settings link from an app route opens `/settings/timer` over that same route. The settings URL remains in the address bar, and the previous route remains mounted behind the dialog. It is visible around the dialog on desktop and remains underneath the full screen dialog on mobile.
+- **AC-1**: Activating the Settings link in the desktop app sidebar from an app route opens `/settings/timer` over that same route. The settings URL remains in the address bar, and the previous route remains mounted behind the dialog. It is visible around the dialog on desktop and remains underneath the full screen dialog on mobile.
 - **AC-2**: When the dialog is open, its settings navigation contains Calendar (`/settings/calendar`), Timer (`/settings/timer`), Time Format (`/settings/time-format`), and Themes (`/settings/themes`) in the order defined by `settingsLinks`. Selecting a destination updates the URL, active link, and page content within the same dialog, while retaining the original background route.
 - **AC-3**: A dedicated native `<dialog>` contains the existing settings navigation and selected settings page without changing their controls or content. It is large and centered on desktop, with the background visible around it, and fills the viewport on mobile at the existing settings navigation `sm` breakpoint. It uses existing theme surfaces, keeps settings content usable through internal scrolling, and does not introduce horizontal overflow.
 - **AC-4**: A direct visit to any of the four settings URLs without a valid background route renders the existing full page settings layout. The `/settings` index continues to render as it does today and is not included in the modal destinations.
@@ -94,7 +94,7 @@ No persisted data model or migration is needed. Browser history state carries `b
 
 | Current state | Trigger | Result |
 | --- | --- | --- |
-| App route | Activate the navbar Settings link | Push `/settings/timer` with the current full location as `backgroundLocation` and `settingsModalDepth` 1; render settings in a dialog. |
+| App route | Activate the Settings link in the desktop app sidebar | Push `/settings/timer` with the current full location as `backgroundLocation` and `settingsModalDepth` 1; render settings in a dialog. |
 | Settings dialog | Select another settings destination | Push the selected existing settings URL, keep the same background location, and increase `settingsModalDepth` by 1. |
 | Settings dialog | Browser Back or Forward | Move one browser history entry at a time; the dialog stays open for settings entries and closes when history returns to the background route. |
 | Settings dialog | Activate close, press Escape, or click the backdrop | Navigate back by `settingsModalDepth` entries to the original background route, subject to the existing navigation blocker. |
@@ -108,7 +108,7 @@ There are no HTTP endpoints. The feature changes local route composition and pre
 
 | Local surface | Key inputs | Result | State source | Failure handling |
 | --- | --- | --- | --- | --- |
-| Navbar Settings link | Current React Router location and `/settings/timer` target | Settings URL opens over the current app route | Browser history location state | Without valid background state, render the full page settings layout. |
+| Sidebar Settings link | Current React Router location and `/settings/timer` target | Settings URL opens over the current app route | Browser history location state | Without valid background state, render the full page settings layout. |
 | Settings navigation | Current settings URL and `settingsLinks` | Active destination and settings page update in the dialog | Existing settings route definitions | Existing router not found behavior remains in force. |
 | Dialog close actions | Original background location and settings history depth | Return to the app route in one action | Current browser history entries | The existing Timer settings blocker may keep the dialog open. |
 | Direct settings visit | One of the four existing settings URLs without background state | Render the existing full page settings layout | Current URL | Existing route and error behavior remain unchanged. |
@@ -117,7 +117,7 @@ There are no HTTP endpoints. The feature changes local route composition and pre
 
 | Action | Value produced or displayed | Source |
 | --- | --- | --- |
-| Open Settings from the app | Target URL `/settings/timer` | Existing `SettingsLink` in the navbar |
+| Open Settings from the app | Target URL `/settings/timer` | `SettingsLink` in the desktop app sidebar |
 | Display settings navigation | Labels, paths, icons, and order for the four destinations | Existing `settingsLinks` definition |
 | Display the page behind the dialog | Full app route, including path, search, and hash | React Router location immediately before opening settings |
 | Display the selected settings page | Settings route content and active destination | Current settings URL and existing route components |

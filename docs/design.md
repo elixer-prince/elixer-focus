@@ -73,7 +73,7 @@ All theme-related color transitions use `duration-500` (500ms) across layout are
 
 Five layout components define the app structure:
 
-- **Default** (`web/src/app/layout/Default.tsx`) — main layout with Navbar, Sidebar, TimerModal, Toaster, and `<Outlet />`
+- **Default** (`web/src/app/layout/Default.tsx`) — main layout with Sidebar, TimerModal, Toaster, and `<Outlet />`
 - **Auth** (`web/src/app/layout/Auth.tsx`) — centered layout for login and signup pages
 - **Settings** (`web/src/app/layout/Settings.tsx`) — settings pages layout with Toaster
 - **Error** (`web/src/app/layout/Error.tsx`) — error page layout
@@ -83,15 +83,15 @@ Five layout components define the app structure:
 
 The layout uses CSS custom properties for dimensions:
 
-- `--navbar-height` — main navigation bar height
+- `--settings-mobile-navigation-height` — Settings mobile header and drawer offset
 - `--sidebar-collapsed-width` — fixed width of the desktop main navigation rail
 - `--sidebar-width` — expanded desktop navigation panel and settings sidebar width
-- `--default-sidebar-width` — desktop navbar and main content offset, set to the collapsed rail width
+- `--default-sidebar-width` — main content offset for the collapsed desktop rail
 - `--music-player-height` — floating music player height
 
 ### Responsive Behavior
 
-The main sidebar is hidden on mobile, where navigation uses the hamburger drawer. At the desktop breakpoint it rests as a compact icon rail and expands over the page on hover or keyboard focus. The navbar and main content stay offset by the fixed rail width, while the settings sidebar uses the expanded width independently.
+The main sidebar is hidden on mobile. At the desktop breakpoint it rests as a compact icon rail and expands over the page on hover or keyboard focus. Main content is offset by the fixed rail width, while the settings sidebar uses the expanded width independently and retains its own mobile drawer.
 
 ## Shared UI Primitives
 
@@ -160,7 +160,7 @@ Features live in `web/src/features/` with five current features:
 2. **music-player** — YouTube music playback
 3. **settings** — timer and theme configuration
 4. **tasks** — Eisenhower matrix with drag and drop
-5. **ui** — shared navigation (Navbar, Sidebar)
+5. **ui** — shared navigation (Sidebar)
 
 ### Subdirectory Pattern
 
@@ -206,7 +206,7 @@ The app uses the Roboto font family, defined via the TailwindCSS v4 `@theme` blo
 
 ## Spacing
 
-Spacing and layout dimensions use CSS custom properties defined in the layout components. The navbar, sidebar, and music player heights are centralized so changes propagate consistently.
+Spacing and layout dimensions use CSS custom properties defined in the layout components. The Settings mobile navigation, sidebar, and music player dimensions are centralized so changes propagate consistently.
 
 ## Error Handling
 

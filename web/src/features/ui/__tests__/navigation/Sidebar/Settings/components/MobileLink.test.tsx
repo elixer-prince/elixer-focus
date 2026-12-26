@@ -1,29 +1,28 @@
-import MobileLink from "@/features/ui/navigation/Navbar/components/MobileLink";
+import MobileLink from "@/features/ui/navigation/Sidebar/Settings/components/MobileLink";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 
 const CurrentPath = () => {
   const location = useLocation();
   return <span data-testid="current-path">{location.pathname}</span>;
 };
 
-// Mocks
+const closeNavigationMock = vi.fn();
 
-const closeNavbarMock = vi.fn();
-
-vi.mock("@/features/ui/navigation/Navbar/stores/navbar-store", () => ({
-  useCloseNavbar: () => closeNavbarMock,
-}));
+vi.mock(
+  "@/features/ui/navigation/Sidebar/Settings/stores/settings-mobile-navigation-store",
+  () => ({
+    useCloseSettingsMobileNavigation: () => closeNavigationMock,
+  }),
+);
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
-// Tests
-
-describe("Mobile Link", () => {
-  it("should render a link element", () => {
+describe("MobileLink", () => {
+  it("renders a link element", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <MobileLink to="/pathname">Path Name</MobileLink>
@@ -33,7 +32,7 @@ describe("Mobile Link", () => {
     expect(screen.getByRole("link")).toBeInTheDocument();
   });
 
-  it("should navigate to the specified path when clicked", async () => {
+  it("navigates to the specified path when clicked", async () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <MobileLink to="/pathname">Path Name</MobileLink>
@@ -43,23 +42,20 @@ describe("Mobile Link", () => {
       </MemoryRouter>,
     );
 
-    const loginLink = screen.getByRole("link");
-    await userEvent.click(loginLink);
+    await userEvent.click(screen.getByRole("link"));
 
-    const currentPath = screen.getByTestId("current-path");
-    expect(currentPath.textContent).toBe("/pathname");
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/pathname");
   });
 
-  it("should close the navbar when clicked", async () => {
+  it("closes the settings drawer when clicked", async () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <MobileLink to="/pathname">Path Name</MobileLink>
       </MemoryRouter>,
     );
 
-    const link = screen.getByRole("link");
-    await userEvent.click(link);
+    await userEvent.click(screen.getByRole("link"));
 
-    expect(closeNavbarMock).toHaveBeenCalled();
+    expect(closeNavigationMock).toHaveBeenCalled();
   });
 });

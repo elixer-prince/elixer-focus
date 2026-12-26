@@ -11,9 +11,6 @@ vi.mock("@/features/countdown-timer/components/TimerModal", () => ({
 vi.mock("@/features/journal/components/SessionReflection/Modal", () => ({
   default: () => null,
 }));
-vi.mock("@/features/ui/navigation/Navbar/components/Index", () => ({
-  default: () => null,
-}));
 vi.mock("@/features/ui/navigation/Sidebar/Default/components/Index", () => ({
   default: () => null,
 }));

@@ -28,10 +28,6 @@ vi.mock("@/features/music-player/components/Index", async () => {
   };
 });
 
-vi.mock("@/features/ui/navigation/Navbar/components/Index", () => ({
-  default: () => null,
-}));
-
 const Home = () => (
   <>
     <Sidebar />
@@ -114,28 +110,28 @@ describe("AppShell music player placement", () => {
     renderApp();
 
     const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
-    const feedLink = screen.getByRole("link", { name: "Feed" });
+    const homeLink = screen.getByRole("link", { name: "Home" });
 
     fireEvent.mouseEnter(sidebar);
     expect(sidebar).toHaveAttribute("data-expanded", "true");
     fireEvent.mouseLeave(sidebar);
     expect(sidebar).toHaveAttribute("data-expanded", "false");
 
-    vi.spyOn(feedLink, "matches").mockReturnValue(true);
-    fireEvent.focus(feedLink);
+    vi.spyOn(homeLink, "matches").mockReturnValue(true);
+    fireEvent.focus(homeLink);
     expect(sidebar).toHaveAttribute("data-expanded", "true");
-    fireEvent.blur(feedLink, { relatedTarget: document.body });
+    fireEvent.blur(homeLink, { relatedTarget: document.body });
     expect(sidebar).toHaveAttribute("data-expanded", "false");
   });
 
   it("opens the sidebar overlay in the development preview on focus", () => {
     renderApp("/dev/design-preview?view=sidebar");
 
-    const feedLink = screen.getByRole("link", { name: "Feed" });
+    const homeLink = screen.getByRole("link", { name: "Home" });
     const sidebar = screen.getByRole("navigation", { name: "Main navigation" });
 
-    vi.spyOn(feedLink, "matches").mockReturnValue(true);
-    fireEvent.focus(feedLink);
+    vi.spyOn(homeLink, "matches").mockReturnValue(true);
+    fireEvent.focus(homeLink);
     expect(sidebar).toHaveAttribute("data-expanded", "true");
   });
 
@@ -153,7 +149,6 @@ describe("AppShell music player placement", () => {
 
   it.each([
     ["sidebar", "hidden"],
-    ["navbar", "hidden"],
     ["player", "floating"],
     ["shell", "sidebar"],
   ])("selects %s placement for the matching preview", (view, placement) => {

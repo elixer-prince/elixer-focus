@@ -2,7 +2,24 @@ import SidebarLayoutProvider from "@/app/layout/SidebarLayoutProvider";
 import Sidebar from "@/features/ui/navigation/Sidebar/Default/components/Index";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
+
+const LocationDisplay = () => {
+  const location = useLocation();
+  const state = location.state as {
+    backgroundLocation?: string;
+    settingsModalDepth?: number;
+  } | null;
+
+  return (
+    <output
+      data-testid="location-state"
+      data-pathname={location.pathname}
+      data-background-location={state?.backgroundLocation}
+      data-settings-modal-depth={state?.settingsModalDepth}
+    />
+  );
+};
 
 describe("Default Sidebar", () => {
   const renderSidebar = (initialEntry = "/") =>
@@ -10,12 +27,14 @@ describe("Default Sidebar", () => {
       <MemoryRouter initialEntries={[initialEntry]}>
         <SidebarLayoutProvider>
           <Sidebar />
+          <LocationDisplay />
         </SidebarLayoutProvider>
       </MemoryRouter>,
     );
   const links = [
-    { path: "/", label: "Feed" },
+    { path: "/", label: "Home" },
     { path: "/live", label: "Live" },
+    { path: "/my/timer", label: "Timer" },
     { path: "/my/journal", label: "Journal" },
     { path: "/my/brain-dump", label: "Brain dump" },
     { path: "/my/calendar", label: "Calendar" },
@@ -44,9 +63,28 @@ describe("Default Sidebar", () => {
       expect(linkElement).toBeInTheDocument();
       expect(linkElement).toHaveAttribute("href", path);
     });
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
+      "href",
+      "/settings/timer",
+    );
     expect(
       screen.queryByRole("link", { name: "Tasks" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("opens Settings over the current route", async () => {
+    const user = userEvent.setup();
+    renderSidebar("/my/timer?focus=today#timer");
+
+    await user.click(screen.getByRole("link", { name: "Settings" }));
+
+    const location = screen.getByTestId("location-state");
+    expect(location).toHaveAttribute("data-pathname", "/settings/timer");
+    expect(location).toHaveAttribute(
+      "data-background-location",
+      "/my/timer?focus=today#timer",
+    );
+    expect(location).toHaveAttribute("data-settings-modal-depth", "1");
   });
 
   it("keeps the brand mark visible while collapsed and reveals the wordmark when expanded", () => {
@@ -80,7 +118,7 @@ describe("Default Sidebar", () => {
   it("reveals link labels without shifting their text horizontally", () => {
     renderSidebar();
 
-    const linkLabel = screen.getByText("Feed");
+    const linkLabel = screen.getByText("Home");
 
     expect(linkLabel).toHaveClass("transition-[max-width]");
     expect(linkLabel).not.toHaveClass("-translate-x-2");

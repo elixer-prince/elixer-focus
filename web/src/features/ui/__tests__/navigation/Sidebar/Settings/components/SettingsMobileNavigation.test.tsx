@@ -1,5 +1,5 @@
 import SettingsSidebar from "@/features/ui/navigation/Sidebar/Settings/components/Index";
-import { useNavbarStore } from "@/features/ui/navigation/Navbar/stores/navbar-store";
+import { useSettingsMobileNavigationStore } from "@/features/ui/navigation/Sidebar/Settings/stores/settings-mobile-navigation-store";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
@@ -20,7 +20,7 @@ const SettingsMobileNavigationMock = () => (
 
 describe("Settings mobile navigation", () => {
   beforeEach(() => {
-    useNavbarStore.setState({ navbarIsOpen: false });
+    useSettingsMobileNavigationStore.setState({ isOpen: false });
   });
 
   it("provides a partial drawer with the settings destinations in desktop order", async () => {
@@ -37,7 +37,9 @@ describe("Settings mobile navigation", () => {
     const header = settingsNavigation.querySelector("header");
     const headerGroup = trigger.parentElement;
 
-    expect(settingsNavigation).toHaveClass("h-(--navbar-height)");
+    expect(settingsNavigation).toHaveClass(
+      "h-(--settings-mobile-navigation-height)",
+    );
     expect(settingsNavigation).toHaveClass("border-b");
     expect(settingsNavigation).not.toHaveClass("border-b-2");
     expect(header).toHaveClass("max-sm:h-full");
@@ -68,7 +70,7 @@ describe("Settings mobile navigation", () => {
     expect(drawer.parentElement).toBe(document.body);
     expect(drawer).toHaveClass(
       "fixed",
-      "top-(--navbar-height)",
+      "top-(--settings-mobile-navigation-height)",
       "bottom-0",
       "z-40",
       "w-[min(18rem,68vw)]",
@@ -96,7 +98,7 @@ describe("Settings mobile navigation", () => {
     expect(screen.getByTestId("location")).toHaveTextContent(
       "/settings/calendar",
     );
-    expect(useNavbarStore.getState().navbarIsOpen).toBe(false);
+    expect(useSettingsMobileNavigationStore.getState().isOpen).toBe(false);
     expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
@@ -116,7 +118,7 @@ describe("Settings mobile navigation", () => {
 
     await user.keyboard("{Escape}");
 
-    expect(useNavbarStore.getState().navbarIsOpen).toBe(false);
+    expect(useSettingsMobileNavigationStore.getState().isOpen).toBe(false);
     expect(trigger).toHaveFocus();
   });
 
@@ -129,7 +131,7 @@ describe("Settings mobile navigation", () => {
     );
     await user.click(screen.getByRole("button", { name: "Outside" }));
 
-    expect(useNavbarStore.getState().navbarIsOpen).toBe(false);
+    expect(useSettingsMobileNavigationStore.getState().isOpen).toBe(false);
   });
 
   it("locks page scrolling and closes through the dimming backdrop", async () => {
@@ -153,7 +155,7 @@ describe("Settings mobile navigation", () => {
 
     await user.click(backdrop);
 
-    expect(useNavbarStore.getState().navbarIsOpen).toBe(false);
+    expect(useSettingsMobileNavigationStore.getState().isOpen).toBe(false);
     expect(document.body.style.overflow).toBe(bodyOverflow);
     expect(document.documentElement.style.overflow).toBe(rootOverflow);
   });

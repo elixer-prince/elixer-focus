@@ -1,5 +1,4 @@
 import Sidebar from "@/features/ui/navigation/Sidebar/Default/components/Index";
-import Navbar from "@/features/ui/navigation/Navbar/components/Index";
 import { DEFAULT_THEME } from "@/stores/theme";
 import { designPreviewModes, getDesignPreviewMode } from "./designPreviewModes";
 import { Link, useSearchParams } from "react-router";
@@ -8,7 +7,6 @@ const DesignPreview = () => {
   const [searchParams] = useSearchParams();
   const mode = getDesignPreviewMode(searchParams.toString());
   const showsSidebar = mode === "sidebar" || mode === "shell";
-  const showsNavbar = mode === "navbar" || mode === "shell";
 
   return (
     <div
@@ -16,10 +14,8 @@ const DesignPreview = () => {
       data-testid="design-preview"
       data-theme={DEFAULT_THEME}
     >
-      {showsNavbar && <Navbar hasSidebar={showsSidebar} />}
-
       <main
-        className={`mt-(--navbar-height) min-h-screen p-4 transition-colors duration-500 md:p-8 ${
+        className={`min-h-screen p-4 transition-colors duration-500 md:p-8 ${
           showsSidebar ? "md:ml-(--default-sidebar-width)" : ""
         }`}
       >
@@ -61,15 +57,6 @@ const DesignPreview = () => {
               <p className="text-base-content/70">
                 Hover or focus the 72px rail to open navigation over this
                 preview. The link area scrolls independently.
-              </p>
-            </div>
-          )}
-          {mode === "navbar" && (
-            <div className="flex flex-col gap-3">
-              <h2 className="text-xl font-medium">Desktop navbar</h2>
-              <p className="text-base-content/70">
-                The existing controls and routes keep their current order and
-                behavior.
               </p>
             </div>
           )}

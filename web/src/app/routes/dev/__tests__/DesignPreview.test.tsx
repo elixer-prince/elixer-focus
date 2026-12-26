@@ -7,17 +7,6 @@ vi.mock("@/features/ui/navigation/Sidebar/Default/components/Index", () => ({
   default: () => <div data-testid="sidebar-preview">Shared sidebar</div>,
 }));
 
-vi.mock("@/features/ui/navigation/Navbar/components/Index", () => ({
-  default: ({ hasSidebar }: { hasSidebar?: boolean }) => (
-    <div
-      data-testid="navbar-preview"
-      data-has-sidebar={hasSidebar ? "true" : "false"}
-    >
-      Shared navbar
-    </div>
-  ),
-}));
-
 const renderPreview = (search = "") => {
   const router = createMemoryRouter(
     [{ path: "/dev/design-preview", element: <DesignPreview /> }],
@@ -39,35 +28,26 @@ describe("DesignPreview", () => {
       "dark",
     );
     expect(screen.getByTestId("sidebar-preview")).toBeInTheDocument();
-    expect(screen.queryByTestId("navbar-preview")).not.toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("data-theme", "light");
   });
 
-  it("changes to a single navbar preview when its mode is selected", async () => {
+  it("changes to the player preview when its mode is selected", async () => {
     const user = userEvent.setup();
     renderPreview("?view=sidebar");
 
-    await user.click(screen.getByRole("link", { name: "Navbar" }));
+    await user.click(screen.getByRole("link", { name: "Player" }));
 
     expect(screen.queryByTestId("sidebar-preview")).not.toBeInTheDocument();
-    expect(screen.getByTestId("navbar-preview")).toHaveAttribute(
-      "data-has-sidebar",
-      "false",
-    );
-    expect(screen.getByRole("link", { name: "Navbar" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Player" })).toHaveAttribute(
       "aria-current",
       "page",
     );
   });
 
-  it("shows the sidebar and navbar together only in shell mode", () => {
+  it("shows the sidebar in the composed shell mode", () => {
     renderPreview("?view=shell");
 
     expect(screen.getByTestId("sidebar-preview")).toBeInTheDocument();
-    expect(screen.getByTestId("navbar-preview")).toHaveAttribute(
-      "data-has-sidebar",
-      "true",
-    );
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
 
@@ -75,11 +55,19 @@ describe("DesignPreview", () => {
     renderPreview("?view=player");
 
     expect(screen.queryByTestId("sidebar-preview")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("navbar-preview")).not.toBeInTheDocument();
     expect(
       screen.getByText(
         /single shared player is shown in its floating position/i,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("falls back to the composed shell for the removed navbar mode", () => {
+    renderPreview("?view=navbar");
+
+    expect(screen.getByText("Your workspace")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Navbar" }),
+    ).not.toBeInTheDocument();
   });
 });

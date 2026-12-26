@@ -1,52 +1,74 @@
-import type { IconType } from "react-icons";
+import type { LucideIcon } from "lucide-react";
 import {
-  FiBookOpen,
-  FiCalendar,
-  FiClock,
-  FiHome,
-  FiRadio,
-  FiUser,
-  FiZap,
-} from "react-icons/fi";
+  BookOpen,
+  CalendarDays,
+  Clock3,
+  House,
+  Radio,
+  UserRound,
+  Zap,
+} from "lucide-react";
 
-export const defaultLinks: {
+type DefaultLink = {
   to: string;
-  icon: IconType;
+  icon: LucideIcon;
   label: string;
-}[] = [
+};
+
+type DefaultLinkSection = {
+  label: string;
+  links: DefaultLink[];
+};
+
+export const defaultLinkSections: DefaultLinkSection[] = [
   {
-    to: "/my/timer",
-    icon: FiClock,
-    label: "Timer",
+    label: "Social",
+    links: [
+      {
+        to: "/",
+        icon: House,
+        label: "Home",
+      },
+      {
+        to: "/live",
+        icon: Radio,
+        label: "Live",
+      },
+    ],
   },
   {
-    to: "/",
-    icon: FiHome,
-    label: "Feed",
+    label: "Focus",
+    links: [
+      {
+        to: "/my/timer",
+        icon: Clock3,
+        label: "Timer",
+      },
+    ],
   },
   {
-    to: "/live",
-    icon: FiRadio,
-    label: "Live",
-  },
-  {
-    to: "/my/journal",
-    icon: FiBookOpen,
-    label: "Journal",
-  },
-  {
-    to: "/my/brain-dump",
-    icon: FiZap,
-    label: "Brain dump",
-  },
-  {
-    to: "/my/calendar",
-    icon: FiCalendar,
-    label: "Calendar",
-  },
-  {
-    to: "/my/profile",
-    icon: FiUser,
-    label: "Profile",
+    label: "Personal",
+    links: [
+      {
+        to: "/my/journal",
+        icon: BookOpen,
+        label: "Journal",
+      },
+      {
+        to: "/my/brain-dump",
+        icon: Zap,
+        label: "Brain dump",
+      },
+      {
+        to: "/my/calendar",
+        icon: CalendarDays,
+        label: "Calendar",
+      },
+      {
+        to: "/my/profile",
+        icon: UserRound,
+        label: "Profile",
+      },
+    ],
   },
 ];

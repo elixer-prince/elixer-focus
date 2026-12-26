@@ -2,11 +2,11 @@
 
 ## Overview
 
-The development only `/dev/design-preview` route presents shared shell components in isolated views or as a composed preview.
+The development only `/dev/design-preview` route presents the sidebar or music player in isolation, or together in the composed preview.
 
 ## Key files
 
-- `DesignPreview.tsx` renders the selected view with the shared sidebar and navbar.
+- `DesignPreview.tsx` renders the selected view with the shared sidebar and music player.
 - `designPreviewModes.ts` defines the supported view query values and the default mode.
 - `__tests__/DesignPreview.test.tsx` covers the preview modes and shared component behavior.
 

@@ -5,13 +5,13 @@
 
 ## Summary
 
-Refresh the Calendar, Timer, and Themes settings screens so they feel clear and consistent with the rest of Elixer Focus. Keep the existing sections, controls, routes, and behavior. On mobile, use the same partial drawer pattern as the regular navigation, with only the three settings destinations.
+Refresh the Calendar, Timer, and Themes settings screens so they feel clear and consistent with the rest of Elixer Focus. Keep the existing sections, controls, routes, and behavior. On mobile, use a dedicated partial drawer containing only the settings destinations.
 
 ## Context
 
 The web settings area has three destinations: Calendar, Timer, and Themes. The desktop sidebar shows their links, but the mobile header hides those links. Each screen already has working controls and established behavior, including sleep schedule settings within Calendar, saved timer preferences, and theme search and selection.
 
-The project design system describes a calm, focused workspace with clear hierarchy, restrained accent color, theme driven surfaces, and responsive layouts. The settings behavior is defined in specs [0006](0006-focus-sessions-before-long-break.md), [0007](0007-calendar-planner/index.md), and [0008](0008-sleep-schedule/index.md). The mobile drawer interaction is defined in spec [0010](0010-mobile-navigation-redesign.md). This redesign should preserve those contracts.
+The project design system describes a calm, focused workspace with clear hierarchy, restrained accent color, theme driven surfaces, and responsive layouts. The settings behavior is defined in specs [0006](0006-focus-sessions-before-long-break.md), [0007](0007-calendar-planner/index.md), and [0008](0008-sleep-schedule/index.md). This redesign should preserve those contracts while defining independent mobile settings navigation.
 
 ## Requirements
 
@@ -24,8 +24,8 @@ The project design system describes a calm, focused workspace with clear hierarc
 
 - **AC-1**: Calendar, Timer, and Themes keep their current routes, sections, controls, and order. The redesign does not change validation, saving, persistence, theme selection, sleep schedule behavior, timer behavior, or feedback described by the existing settings specs.
 - **AC-2**: The shared settings layout and all three screens follow `docs/design.md`: clear visual hierarchy, restrained theme accent use, legible theme driven surfaces, and consistent spacing and section treatment. Color is not the only way to distinguish a selected control or active destination.
-- **AC-3**: On mobile, the settings header includes a navigation control that opens the same partial left drawer pattern as spec [0010](0010-mobile-navigation-redesign.md). The drawer starts below the existing `5rem` header, uses `min(18rem, 68vw)` width, stays out of document flow, does not move the page, and has no dimming layer. It contains Calendar (`/settings/calendar`), Timer (`/settings/timer`), and Themes (`/settings/themes`) in the same order as the desktop settings sidebar. The active destination is identified, and selecting a link navigates and closes the drawer.
-- **AC-4**: The mobile settings drawer exposes its expanded state and controlled navigation landmark to assistive technology. Keyboard users can reach and activate every link with visible focus. Escape and an outside pointer action close the drawer, Escape returns focus to its trigger, and the drawer motion is removed when reduced motion is requested. The drawer is hidden at the existing desktop breakpoint.
+- **AC-3**: On mobile, the settings header includes a navigation control that opens a partial left drawer. The drawer starts below the `5rem` settings header, uses `min(18rem, 68vw)` width, stays out of document flow, and does not move the page. A backdrop dims the page, closes the drawer on outside activation, and locks page scrolling while open. It contains Calendar (`/settings/calendar`), Timer (`/settings/timer`), and Themes (`/settings/themes`) in the same order as the desktop settings sidebar. The active destination is identified, and selecting a link navigates and closes the drawer.
+- **AC-4**: The mobile settings drawer exposes its expanded state and controlled navigation landmark to assistive technology. Keyboard users can reach and activate every link with visible focus. Escape and an outside pointer action close the drawer, Escape returns focus to its trigger, prior page overflow styles are restored when the drawer closes or the viewport reaches the desktop breakpoint, and drawer motion is removed when reduced motion is requested. The drawer is hidden at the existing desktop breakpoint.
 - **AC-5**: Calendar, Timer, and Themes remain usable across supported mobile and desktop widths. Their existing controls and content fit the available layout without unintended horizontal page overflow.
 
 ## Options considered
@@ -83,7 +83,7 @@ Keep the current routes and screen content, improve their presentation using the
 
 The three settings screens already have separate, working responsibilities and their behavior is specified in the Calendar, Sleep Schedule, and timer settings contracts. The stated goal is visual polish, not a change to the settings model or the way people use each control. Improving the existing screens keeps that scope small and preserves the current routes and saved data.
 
-The regular mobile navbar already has an accepted partial drawer pattern that keeps the page in place and leaves part of it visible. Reusing its layout and interaction for the three settings links addresses the missing mobile navigation without adding a new pattern or including unrelated app destinations.
+The settings area needs mobile access to its three destinations without including unrelated app pages. A dedicated partial drawer keeps the page in place and leaves part of it visible while the backdrop makes the open state clear and prevents background scrolling.
 
 ## Feature design
 
@@ -118,8 +118,9 @@ There are no HTTP endpoints. The settings area uses existing local state, coordi
 | --- | --- | --- |
 | Render settings destinations | Labels, routes, icons, and order | `settingsLinks` in the settings sidebar constants |
 | Identify active destination | Current settings route | React Router active link state |
-| Render drawer open state | Whether the settings drawer is open | Existing transient `navbarIsOpen` state in `navbar-store`, as specified in spec 0010 |
-| Render drawer position and size | Header height and drawer width | `--navbar-height` and the drawer dimensions in spec 0010 |
+| Render drawer open state | Whether the settings drawer is open | `useSettingsMobileNavigationStore` in `settings-mobile-navigation-store` |
+| Render drawer position and size | Header height and drawer width | `--settings-mobile-navigation-height` and the drawer dimensions in the Settings mobile navigation |
+| Dim the page and lock scrolling | Backdrop and document overflow while open | `MobileNavigationBackdrop`, restoring prior overflow styles on close or desktop breakpoint change |
 | Render Calendar settings | Week start and Sleep Schedule values | Existing Calendar and Sleep Schedule stores and specs 0007 and 0008 |
 | Render Timer settings | Durations, session count, and overrun preference | Existing timer settings and session stores, as specified in 0005 and 0006 |
 | Render theme choices | Theme names and preview colors | `allThemes` and the active theme store |
@@ -129,8 +130,8 @@ There are no HTTP endpoints. The settings area uses existing local state, coordi
 
 - The three settings routes and their content groups stay unchanged.
 - Existing setting values, validation, persistence, and coordinator behavior remain authoritative.
-- The settings drawer contains only the three settings destinations and follows the interaction contract in spec 0010.
-- Desktop settings navigation remains a sidebar; the redesign does not replace the main app navigation.
+- The settings drawer contains only the settings destinations and follows the open, close, and accessibility behavior in AC-3 and AC-4.
+- Desktop settings navigation remains a sidebar; mobile settings navigation is owned by the settings layout.
 - All settings surfaces use the active theme and existing shared components where they fit.
 - No new dependency, asset, server API, or configuration is introduced.
 

@@ -167,3 +167,7 @@ None. No new environment variables or third party credentials.
 - [ ] Build other user profiles from [web spec 0027](../0027-other-user-profiles.md); this page remains the current user's personal, editable profile.
 - [ ] Other user profiles omit theme previews and theme changes, as defined in [web spec 0027](../0027-other-user-profiles.md). The current profile continues to display the active theme selected in Settings.
 - [ ] Consider adding more achievement badges as gamification features land (7 day streak, 10 hours focused, etc).
+
+## Later decision
+
+[Web spec 0028](../0028-dashboard-and-account-profiles/index.md) supersedes this spec's page-role and local-identity assumptions: the personal overview becomes a Dashboard, and the editable account Profile uses account-owned identity. The session, task, and distraction sources remain useful Dashboard evidence; fixed character bars and theme display do not become measured Dashboard traits. The original implementation rationale above is preserved as the history of the local Profile page.

@@ -1,21 +1,35 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import Sidebar from "@/features/ui/navigation/Sidebar/Default/components/Index";
-import HamburgerMenu from "@/features/ui/navigation/Navbar/components/HamburgerMenu";
-import MobileLinkContainer from "@/features/ui/navigation/Navbar/components/MobileLinkContainer";
-import { defaultLinks } from "@/features/ui/navigation/Sidebar/Default/constants/links";
-import { useNavbarStore } from "@/features/ui/navigation/Navbar/stores/navbar-store";
-import { AuthProvider } from "@/features/auth/context/AuthContext";
+import { defaultLinkSections } from "@/features/ui/navigation/Sidebar/Default/constants/links";
 import SidebarLayoutProvider from "@/app/layout/SidebarLayoutProvider";
 
+const expectedSections = [
+  {
+    label: "Social",
+    links: [
+      ["Home", "/"],
+      ["Live", "/live"],
+    ],
+  },
+  {
+    label: "Focus",
+    links: [["Timer", "/my/timer"]],
+  },
+  {
+    label: "Personal",
+    links: [
+      ["Journal", "/my/journal"],
+      ["Brain dump", "/my/brain-dump"],
+      ["Calendar", "/my/calendar"],
+      ["Profile", "/my/profile"],
+    ],
+  },
+];
+
 const expectedLinks = [
-  ["Timer", "/my/timer"],
-  ["Feed", "/"],
-  ["Live", "/live"],
-  ["Journal", "/my/journal"],
-  ["Brain dump", "/my/brain-dump"],
-  ["Calendar", "/my/calendar"],
-  ["Profile", "/my/profile"],
+  ...expectedSections.flatMap(({ links }) => links),
+  ["Settings", "/settings/timer"],
 ];
 
 const renderedLinks = (navigation: HTMLElement) =>
@@ -25,54 +39,63 @@ const renderedLinks = (navigation: HTMLElement) =>
     .filter((link) => link.getAttribute("href") !== "/auth/login")
     .map((link) => [link.textContent?.trim(), link.getAttribute("href")]);
 
+const renderedSections = (navigation: HTMLElement) =>
+  within(navigation)
+    .getAllByRole("heading", { level: 2 })
+    .map((heading) => {
+      const section = heading.parentElement;
+
+      return {
+        label: heading.textContent?.trim() ?? "",
+        links: section
+          ? within(section)
+              .getAllByRole("link")
+              .map((link) => [
+                link.textContent?.trim(),
+                link.getAttribute("href"),
+              ])
+          : [],
+      };
+    });
+
+const expectDeferredLinksAbsent = (navigation: HTMLElement) => {
+  expect(
+    within(navigation).queryByRole("link", { name: "Friends" }),
+  ).toBeNull();
+  expect(within(navigation).queryByRole("link", { name: "Chat" })).toBeNull();
+};
+
 describe("default page navigation", () => {
-  it("defines the required destinations in one ordered list", () => {
-    expect(defaultLinks.map(({ label, to }) => [label, to])).toEqual(
-      expectedLinks,
-    );
+  it("defines the required destinations under the agreed section headings", () => {
+    expect(
+      defaultLinkSections.map(({ label, links }) => ({
+        label,
+        links: links.map(({ label, to }) => [label, to]),
+      })),
+    ).toEqual(expectedSections);
   });
 
-  it("uses the same ordered destinations on desktop and mobile", async () => {
-    const desktop = render(
+  it("hides headings in the collapsed sidebar and shows grouped destinations when expanded", () => {
+    render(
       <MemoryRouter>
         <SidebarLayoutProvider>
           <Sidebar />
         </SidebarLayoutProvider>
       </MemoryRouter>,
     );
-    expect(
-      renderedLinks(
-        screen.getByRole("navigation", { name: "Main navigation" }),
-      ),
-    ).toEqual(expectedLinks);
-    desktop.unmount();
+    const navigation = screen.getByRole("navigation", {
+      name: "Main navigation",
+    });
 
-    useNavbarStore.getState().closeNavbar();
-    render(
-      <AuthProvider>
-        <MemoryRouter>
-          <>
-            <HamburgerMenu />
-            <MobileLinkContainer />
-          </>
-        </MemoryRouter>
-      </AuthProvider>,
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Toggle navigation menu" }),
-    );
-    expect(
-      renderedLinks(
-        screen.getByRole("navigation", { name: /mobile navigation/i }),
-      ),
-    ).toEqual(expectedLinks);
-    expect(screen.getByRole("link", { name: "Login" })).toHaveAttribute(
-      "href",
-      "/auth/login",
-    );
-    expect(screen.getByRole("link", { name: "Brain dump" })).toHaveAttribute(
-      "href",
-      "/my/brain-dump",
-    );
+    expect(navigation).toHaveAttribute("data-expanded", "false");
+    expect(within(navigation).queryByRole("heading")).toBeNull();
+    expect(renderedLinks(navigation)).toEqual(expectedLinks);
+    expectDeferredLinksAbsent(navigation);
+
+    fireEvent.mouseEnter(navigation);
+
+    expect(navigation).toHaveAttribute("data-expanded", "true");
+    expect(renderedSections(navigation)).toEqual(expectedSections);
+    expectDeferredLinksAbsent(navigation);
   });
 });

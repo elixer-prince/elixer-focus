@@ -2,7 +2,7 @@
 
 ## Context
 
-The main web layout has a fixed navbar, a full height desktop sidebar, and main content. The existing sidebar is 280px wide, and its width also sets the navbar left edge and main content offset. The app already defines a 72px collapsed rail width and keeps navigation, music, and the navbar in the shared shell.
+The main web layout has a full height desktop sidebar and main content. The sidebar panel is 280px wide, while its 72px collapsed rail defines the main content offset. Navigation and music share the app shell.
 
 The 280px panel width stays compact, while the 72px rail gives the page more usable width. These are existing layout values, not new user preferences or stored settings.
 
@@ -18,7 +18,7 @@ The desktop rail stays fixed while the sidebar expands over the page on pointer 
 
 ### Option 1: Keep the current toggle
 
-Keep the current width changing toggle, so the sidebar, navbar, and main content move together. Hide the player card while the rail is collapsed.
+Keep the current width changing toggle, so the sidebar and main content move together. Hide the player card while the rail is collapsed.
 
 **Pros**:
 
@@ -73,7 +73,7 @@ Replace the existing sidebar with a new overlay component and rewire the shell a
 
 ## Rationale
 
-The existing sidebar, navbar, and player already share the same route structure, so replacing them or drawing a second rail would duplicate behavior. Expanding the current navigation over content changes only the visual panel width; the navbar and main content keep the 72px rail offset. The shell renders `defaultLinks` as configured, so later route additions such as the personal Timer page do not require another shell implementation.
+The existing sidebar and player already share the same route structure, so replacing them or drawing a second rail would duplicate behavior. Expanding the current navigation over content changes only the visual panel width; the main content keeps the 72px rail offset. The shell renders `defaultLinks` as configured, so later route additions such as the personal Timer page do not require another shell implementation.
 
 The rail is the default state after a reload and opens temporarily while the pointer or keyboard focus is inside it. The compact play or pause control keeps the player usable when its full card is not open; the shared sidebar state also determines when the full card appears. Revealing the existing card instead of mounting another player preserves the provider, store state, and audio playback. The preview continues to use real shared components and remains development only.
 

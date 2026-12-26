@@ -14,6 +14,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 1 | Electron desktop foundation | Foundation | done |
 | 2 | AppImage release publishing | Release | done |
 | 3 | Electron AppImage auto updates | Updates | done |
+| 4 | Signed update manifests | Updates | planned |
 
 ## Foundations
 
@@ -65,3 +66,11 @@ Enable automatic updates for user writable Linux AppImages while preserving the 
   - [x] Add the native menu, dialogs, deferred installation, and failure handling, satisfies **AC-3**, **AC-4**, and **AC-5**.
   - [x] Verify the first manual upgrade and a later same channel update preserve local data, satisfies **AC-3** and **AC-7**.
 - [x] Verify it: `/check verify electron AppImage auto updates`
+
+### 4. Signed update manifests · planned · from spec 0003 follow-up · needs a decision
+
+Revisit signed update manifests once electron-builder 27 is stable. Define signing key handling and the client transition before enabling signature checks for AppImage updates.
+
+**Done when:** update manifests and assets are authenticated with a documented key transition, and existing release channels can verify and install them safely.
+
+- [ ] Design it (spec): `/architect signed update manifests`

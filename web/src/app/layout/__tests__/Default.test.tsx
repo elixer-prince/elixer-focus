@@ -19,10 +19,6 @@ vi.mock("@/stores", () => ({
   startSleepScheduleCoordinator: () => () => {},
 }));
 
-vi.mock("@/features/ui/navigation/Navbar/components/Index", () => ({
-  default: () => null,
-}));
-
 vi.mock("@/features/auth/components/AuthStorageNotice", () => ({
   default: () => null,
 }));
@@ -65,7 +61,9 @@ describe("DefaultLayout task drawer state", () => {
 
     render(<RouterProvider router={router} />);
 
-    expect(screen.getByRole("main")).toHaveClass(
+    const main = screen.getByRole("main");
+    expect(main).not.toHaveClass("mt-(--settings-mobile-navigation-height)");
+    expect(main).toHaveClass(
       "transition-[margin-left,color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to]",
       "duration-500",
     );

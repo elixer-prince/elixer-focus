@@ -147,3 +147,7 @@ Follow the Skateboard approach by first making the signed in profile route a com
 ## Follow-up
 
 - [ ] Revisit the demo catalog identity source when feed authors are backed by real accounts.
+
+## Later decision
+
+[Web spec 0028](0028-dashboard-and-account-profiles/index.md) extends this demo-only identity contract with account-backed public profiles resolved at `/u/:username/profile`. Known demo identities and their read-only behavior remain valid; their usernames are reserved from account profile creation, account profiles use a narrow identity-only DTO, and unknown handles still return not found. The original demo-catalog rationale above remains the history of the first implementation.
