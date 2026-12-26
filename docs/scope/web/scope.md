@@ -112,7 +112,7 @@ code in `web/`, `.husky/`, `.github/workflows/`
 
 ### 3. Design system & UI foundation · existing
 
-TailwindCSS v4, DaisyUI themes, shared UI components, navbar, sidebar, modals, toasts.
+TailwindCSS v4, DaisyUI themes, shared UI components, sidebar navigation, modals, toasts.
 
 code in `web/src/features/ui/`, `web/src/app/themes/`
 
@@ -165,7 +165,7 @@ code in `web/src/features/countdown-timer/types/completed-session.ts`, `web/src/
 
 ### 20. Zustand store improvements · done
 
-Organize the Zustand stores which are split between web/src/stores/ (theme, date) and feature level stores (countdown-timer/stores/, tasks/stores/, music-player/stores/, ui/navigation/Navbar/stores/). There is no central index or barrel export, and the store configuration (persist key naming, storage engine) is repeated across stores. Immer is installed but not used in any store, which would make immutable updates cleaner for nested state like tasks with subtasks. Default songs are hardcoded inside the music player store, coupling data to state management.
+Organize the Zustand stores which are split between web/src/stores/ (theme, date) and feature level stores (countdown-timer/stores/, tasks/stores/, music-player/stores/, ui/navigation/Sidebar/Settings/stores/). There is no central index or barrel export, and the store configuration (persist key naming, storage engine) is repeated across stores. Immer is installed but not used in any store, which would make immutable updates cleaner for nested state like tasks with subtasks. Default songs are hardcoded inside the music player store, coupling data to state management.
 
 **Done when:** all stores re export from a central index, use a shared persist configuration helper, apply Immer middleware for cleaner immutable updates, and default song data is decoupled from the store.
 
@@ -263,9 +263,9 @@ code in `backend/app/Http/Controllers/ApiResponse.php`, `packages/shared/src/typ
 
 ### 59. App shell layout redesign · done
 
-Keep the desktop sidebar as a 72px icon rail at rest. Hover or keyboard focus opens its 280px navigation panel over page content without shifting the navbar or main layout. Keep a compact music control reachable from the rail and reveal the existing full player card on hover or focus. Preserve routes, settings navigation, and mobile behavior.
+Keep the desktop sidebar as a 72px icon rail at rest. Hover or keyboard focus opens its 280px navigation panel over page content without shifting the page content or main layout. Keep a compact music control reachable from the rail and reveal the existing full player card on hover or focus. Preserve routes, settings navigation, and mobile behavior.
 
-**Done when:** the desktop rail defaults to icon only, hover and keyboard focus reveal the navigation overlay, the navbar and main content remain aligned to the fixed rail, and the player stays reachable without interrupting playback. Mobile navigation and settings behavior remain unchanged.
+**Done when:** the desktop rail defaults to icon only, hover and keyboard focus reveal the navigation overlay, and the main content remains aligned to the fixed rail while the player stays reachable without interrupting playback. Mobile navigation and settings behavior remain unchanged.
 
 - [x] Design it (spec): `/architect app shell layout redesign`
 - [x] Build it: `/develop app shell layout redesign`
@@ -432,7 +432,7 @@ code in `web/src/features/backgrounds/`, `web/src/app/layout/AppShell.tsx`, and 
 
 ### 53. Time format settings · done
 
-Choose between 12 hour (AM/PM) and 24 hour time display across the entire app. The setting persists and applies immediately to the navbar clock, timer, session history, and journal entries.
+Choose between 12 hour (AM/PM) and 24 hour time display across the entire app. The setting persists and applies immediately to the timer, session history, and journal entries.
 
 **Done when:** user can select a time format, the choice persists across sessions, and all time displays update automatically.
 
@@ -516,7 +516,7 @@ Open in app settings over the page already in view while keeping the existing se
 - [ ] Review it (fresh model): `/check review settings route modal presentation`
 - [ ] Document it: `/document settings route modal presentation`
 
-code in `web/src/app/layout/Default.tsx`, `web/src/features/settings/presentation/`, and `web/src/features/ui/navigation/Navbar/components/SettingsLink.tsx`
+code in `web/src/app/layout/Default.tsx`, `web/src/features/settings/presentation/`, and `web/src/features/ui/navigation/Sidebar/Default/components/SettingsLink.tsx`
 
 ### 35. Music player custom playlist · done
 
@@ -773,11 +773,11 @@ After the missing page links are added, improve the mobile navigation's appearan
 - [x] Design it (spec): `/architect mobile navigation redesign`
       Spec: [0010](../../specs/web/0010-mobile-navigation-redesign.md)
 - [x] Build it: `/develop mobile navigation redesign`
-  - [x] Build the fixed partial width drawer without moving the page or changing the top bar (AC-1, AC-2)
+  - [x] Build the fixed partial width drawer without shifting the page layout (AC-1, AC-2)
   - [x] Preserve the page links and add accessible open, close, and reduced motion behavior (AC-3, AC-4)
-  - [x] Keep the existing theme and desktop navigation, with responsive navigation tests (AC-5)
+  - [x] Keep the existing theme and desktop sidebar, with responsive navigation tests (AC-5)
 
-code in `web/src/features/ui/navigation/Navbar/`
+code in `web/src/features/ui/navigation/Sidebar/`
 
 ### 60. Mobile sidebar layout redesign · planned · needs a decision
 
@@ -887,7 +887,7 @@ Placeholder auth routes; implement real login and signup flows.
   - [x] Build signup, email verification, login, and signed in navigation while keeping app routes public (AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-8)
   - [x] Add logout, password recovery, failure handling, and auth tests (AC-7, AC-9, AC-10, AC-11)
 
-code in `web/src/features/auth/`, `web/src/app/routes/auth/`, `web/src/app/layout/Auth.tsx`, `web/src/config/axios.ts`, `web/src/app/provider.tsx`, `web/src/app/router.tsx`, and `web/src/features/ui/navigation/Navbar/`
+code in `web/src/features/auth/`, `web/src/app/routes/auth/`, `web/src/app/layout/Auth.tsx`, `web/src/config/axios.ts`, `web/src/app/provider.tsx`, and `web/src/app/router.tsx`
 
 ### 15. Onboarding flow · in-progress · needs a decision
 
