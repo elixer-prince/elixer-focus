@@ -51,7 +51,7 @@ import {
   startOfWeek,
 } from "date-fns";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { MdAdd, MdArrowBack, MdArrowForward, MdClose } from "react-icons/md";
+import { ArrowLeft, ArrowRight, Plus, X } from "lucide-react";
 import "@fullcalendar/react/skeleton.css";
 import "@fullcalendar/react/themes/classic/theme.css";
 import "@fullcalendar/react/themes/classic/palette.css";
@@ -793,7 +793,7 @@ const CalendarRoute = () => {
             onClick={openScheduleDialog}
             aria-label="Add a task to this day"
           >
-            <MdAdd aria-hidden="true" size={20} />
+            <Plus aria-hidden="true" size={20} />
             Add to day
           </Button>
         </div>
@@ -813,7 +813,7 @@ const CalendarRoute = () => {
                   aria-label={currentView.previousLabel}
                   onClick={() => movePeriod(-1)}
                 >
-                  <MdArrowBack aria-hidden="true" size={20} />
+                  <ArrowLeft aria-hidden="true" size={20} />
                 </Button>
                 <Button
                   color="ghost"
@@ -821,7 +821,7 @@ const CalendarRoute = () => {
                   aria-label={currentView.nextLabel}
                   onClick={() => movePeriod(1)}
                 >
-                  <MdArrowForward aria-hidden="true" size={20} />
+                  <ArrowRight aria-hidden="true" size={20} />
                 </Button>
                 <div className="ml-1 min-w-0">
                   <h2 className="text-base-content text-lg font-semibold">
@@ -1160,7 +1160,7 @@ const CalendarRoute = () => {
                           {occurrence.category.replaceAll("-", " ")}
                         </span>
                       </span>
-                      <MdArrowForward
+                      <ArrowRight
                         aria-hidden="true"
                         className="text-base-content/45 shrink-0 transition-transform group-hover:translate-x-1"
                         size={18}
@@ -1182,7 +1182,7 @@ const CalendarRoute = () => {
                   className="mt-3 min-h-11"
                   onClick={openScheduleDialog}
                 >
-                  <MdAdd aria-hidden="true" size={18} />
+                  <Plus aria-hidden="true" size={18} />
                   Add a task
                 </Button>
               </div>
@@ -1622,9 +1622,7 @@ const CalendarRoute = () => {
               Cancel
             </Button>
             <Button type="submit" className="min-h-11 gap-2">
-              {!editingOccurrenceScope && (
-                <MdAdd aria-hidden="true" size={18} />
-              )}
+              {!editingOccurrenceScope && <Plus aria-hidden="true" size={18} />}
               {editingOccurrenceScope
                 ? "Save changes"
                 : isRecurring
@@ -1772,7 +1770,7 @@ const CalendarRoute = () => {
                     className="min-h-11 gap-2"
                     onClick={() => setSelectedOccurrenceId(null)}
                   >
-                    <MdClose aria-hidden="true" size={18} />
+                    <X aria-hidden="true" size={18} />
                     Close
                   </Button>
                   <Button

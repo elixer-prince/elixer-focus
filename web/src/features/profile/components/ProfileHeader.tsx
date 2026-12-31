@@ -5,7 +5,7 @@ import {
   useUpdateProfile,
 } from "@/stores";
 import { useState, type FormEvent } from "react";
-import { MdAccountCircle, MdEdit } from "react-icons/md";
+import { CircleUserRound, PenLine } from "lucide-react";
 
 const ProfileHeader = () => {
   const displayName = useProfileDisplayName();
@@ -47,7 +47,7 @@ const ProfileHeader = () => {
     <section className="bg-base-100 rounded-box border-base-300 space-y-6 border p-6 shadow-sm transition-colors duration-500 sm:p-8">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
         <div className="bg-primary/10 text-primary flex size-24 shrink-0 items-center justify-center rounded-full sm:size-28">
-          <MdAccountCircle aria-hidden="true" className="size-20 sm:size-24" />
+          <CircleUserRound aria-hidden="true" className="size-20 sm:size-24" />
         </div>
 
         <div className="min-w-0 flex-1">
@@ -70,7 +70,7 @@ const ProfileHeader = () => {
                 onClick={startEditing}
                 aria-label="Edit profile"
               >
-                <MdEdit aria-hidden="true" className="size-5" />
+                <PenLine aria-hidden="true" className="size-5" />
                 Edit profile
               </Button>
             )}

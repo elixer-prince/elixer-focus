@@ -5,7 +5,7 @@ import {
 import { getDistractionReasonSummary } from "@/features/countdown-timer/utils/distraction-logs";
 import { formatElapsedTime } from "@/utils/formatting";
 import { useEffect, useMemo, useState } from "react";
-import { MdOutlineTimelapse } from "react-icons/md";
+import { Hourglass } from "lucide-react";
 
 const DistractionSummary = () => {
   const intervals = useTrackedIntervals();
@@ -53,7 +53,7 @@ const DistractionSummary = () => {
 
       {summary.length === 0 ? (
         <div className="border-base-300 rounded-box border border-dashed p-6 text-center">
-          <MdOutlineTimelapse
+          <Hourglass
             aria-hidden="true"
             className="text-base-content/40 mx-auto mb-2 size-7"
           />

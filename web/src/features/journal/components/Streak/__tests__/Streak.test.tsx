@@ -10,10 +10,6 @@ vi.mock("@/features/journal/stores/journal-store", () => ({
   useGetStreak: () => mockGetStreak,
 }));
 
-vi.mock("react-icons/md", () => ({
-  MdLocalFireDepartment: () => <span data-testid="fire-icon">🔥</span>,
-}));
-
 afterEach(() => {
   vi.clearAllMocks();
   mockGetStreak.mockReturnValue(0);

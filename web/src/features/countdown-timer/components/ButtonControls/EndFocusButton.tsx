@@ -1,4 +1,4 @@
-import { MdStop } from "react-icons/md";
+import { Square } from "lucide-react";
 import { dispatchTimerCommand } from "@/features/countdown-timer/services/timer-coordinator";
 import {
   useTimerPaused,
@@ -30,7 +30,7 @@ const EndFocusButton = () => {
       onClick={() => dispatchTimerCommand({ type: "end-focus" })}
       disabled={!timerRunning && !timerPaused}
     >
-      <MdStop size={24} />
+      <Square size={24} />
       End focus
     </button>
   );

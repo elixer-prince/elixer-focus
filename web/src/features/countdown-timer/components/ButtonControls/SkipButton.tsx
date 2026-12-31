@@ -1,12 +1,12 @@
 import useSkipCountdown from "@/features/countdown-timer/hooks/useSkipCountdown";
-import { MdSkipNext } from "react-icons/md";
+import { SkipForward } from "lucide-react";
 
 const SkipButton = () => {
   const { skipCountdown } = useSkipCountdown();
 
   return (
     <button className={"btn btn-soft btn-warning"} onClick={skipCountdown}>
-      <MdSkipNext size={24} />
+      <SkipForward size={24} />
       Skip
     </button>
   );

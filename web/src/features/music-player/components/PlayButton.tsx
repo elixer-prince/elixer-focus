@@ -5,7 +5,7 @@ import {
 } from "@/features/music-player/stores/store";
 import useMusicPlayerContext from "@/features/music-player/hooks/useMusicPlayerContext";
 import { getVideoId } from "@/features/music-player/utils/conversion";
-import { MdMusicNote, MdPlayArrow } from "react-icons/md";
+import { Music2, Play } from "lucide-react";
 
 const PlayButton = ({ compact = false }: { compact?: boolean }) => {
   const setMusicPaused = useSetMusicPaused();
@@ -52,14 +52,14 @@ const PlayButton = ({ compact = false }: { compact?: boolean }) => {
     >
       {/* Play Icon */}
       {compact ? (
-        <MdMusicNote
+        <Music2
           aria-hidden="true"
           className="size-6"
           data-testid="music-player-note-icon"
           focusable="false"
         />
       ) : (
-        <MdPlayArrow aria-hidden="true" className="size-6" focusable="false" />
+        <Play aria-hidden="true" className="size-6" focusable="false" />
       )}
     </button>
   );

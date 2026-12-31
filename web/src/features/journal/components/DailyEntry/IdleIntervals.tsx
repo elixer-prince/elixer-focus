@@ -11,7 +11,7 @@ import {
 import { formatElapsedTime } from "@/utils/formatting";
 import { format } from "date-fns";
 import { useEffect, useMemo, useState } from "react";
-import { MdExpandLess, MdExpandMore } from "react-icons/md";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
 const IdleIntervals = ({ selectedDate }: { selectedDate: Date }) => {
   const intervals = useTrackedIntervals();
@@ -62,9 +62,9 @@ const IdleIntervals = ({ selectedDate }: { selectedDate: Date }) => {
         >
           <span className="truncate text-sm font-medium">Idle Intervals</span>
           {isOpen ? (
-            <MdExpandLess size={20} aria-hidden="true" />
+            <ChevronUp size={20} aria-hidden="true" />
           ) : (
-            <MdExpandMore size={20} aria-hidden="true" />
+            <ChevronDown size={20} aria-hidden="true" />
           )}
         </button>
       </h3>

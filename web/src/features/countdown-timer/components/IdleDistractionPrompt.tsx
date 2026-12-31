@@ -12,7 +12,7 @@ import {
 import { useErrorToast } from "@/hooks/useErrorToast";
 import { formatElapsedTime } from "@/utils/formatting";
 import { useEffect, useMemo, useState } from "react";
-import { MdClose, MdOutlineTimelapse } from "react-icons/md";
+import { Hourglass, X } from "lucide-react";
 
 const focusPageContent = () => {
   const target =
@@ -110,7 +110,7 @@ const IdleDistractionPrompt = ({
       <header className="mb-4 flex items-start justify-between gap-4">
         <div className="flex items-start gap-3">
           <span className="bg-primary/10 text-primary mt-1 grid size-10 shrink-0 place-items-center rounded-full">
-            <MdOutlineTimelapse aria-hidden="true" className="size-5" />
+            <Hourglass aria-hidden="true" className="size-5" />
           </span>
           <div>
             <h2
@@ -137,7 +137,7 @@ const IdleDistractionPrompt = ({
           disabled={startingFocus || dismissing}
           aria-label="Dismiss idle reminder"
         >
-          <MdClose aria-hidden="true" className="size-5" />
+          <X aria-hidden="true" className="size-5" />
         </Button>
       </header>
 

@@ -1,4 +1,4 @@
-import { MdSettings } from "react-icons/md";
+import { Settings } from "lucide-react";
 
 const DropdownToggle = () => {
   return (
@@ -7,7 +7,7 @@ const DropdownToggle = () => {
       tabIndex={0}
       className="dropdown-toggle btn btn-ghost btn-circle size-11"
     >
-      <MdSettings aria-hidden="true" className="size-6" focusable="false" />
+      <Settings aria-hidden="true" className="size-6" focusable="false" />
     </button>
   );
 };

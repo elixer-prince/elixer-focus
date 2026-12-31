@@ -13,7 +13,7 @@ import { Button } from "@/components/ui";
 import { formatElapsedTime } from "@/utils/formatting";
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { MdClose } from "react-icons/md";
+import { X } from "lucide-react";
 
 type SessionReflectionProps = {
   session: CompletedSession | null;
@@ -186,7 +186,7 @@ const SessionReflection = ({
             aria-label="Close session reflection"
             onClick={handleSkip}
           >
-            <MdClose size={18} />
+            <X size={18} />
           </Button>
         </div>
 

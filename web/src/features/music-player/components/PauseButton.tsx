@@ -1,5 +1,5 @@
 import { useSetMusicPaused } from "@/features/music-player/stores/store";
-import { MdMusicNote, MdPause } from "react-icons/md";
+import { Music2, Pause } from "lucide-react";
 
 const PauseButton = ({ compact = false }: { compact?: boolean }) => {
   const setMusicPaused = useSetMusicPaused();
@@ -15,14 +15,14 @@ const PauseButton = ({ compact = false }: { compact?: boolean }) => {
     >
       {/* Pause Icon */}
       {compact ? (
-        <MdMusicNote
+        <Music2
           aria-hidden="true"
           className="size-6"
           data-testid="music-player-note-icon"
           focusable="false"
         />
       ) : (
-        <MdPause aria-hidden="true" className="size-6" focusable="false" />
+        <Pause aria-hidden="true" className="size-6" focusable="false" />
       )}
     </button>
   );

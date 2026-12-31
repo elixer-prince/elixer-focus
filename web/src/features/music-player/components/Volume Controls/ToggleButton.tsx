@@ -3,7 +3,7 @@ import {
   useShowVolumeSlider,
   useVolume,
 } from "@/features/music-player/stores/store";
-import { MdVolumeOff, MdVolumeDown, MdVolumeUp } from "react-icons/md";
+import { Volume1, Volume2, VolumeX } from "lucide-react";
 
 const ToggleButton = () => {
   const showVolumeSlider = useShowVolumeSlider();
@@ -13,11 +13,11 @@ const ToggleButton = () => {
   // Pick icon based on current volume level
   let VolumeIcon;
   if (volume === 0) {
-    VolumeIcon = MdVolumeOff;
+    VolumeIcon = VolumeX;
   } else if (volume <= 50) {
-    VolumeIcon = MdVolumeDown;
+    VolumeIcon = Volume1;
   } else {
-    VolumeIcon = MdVolumeUp;
+    VolumeIcon = Volume2;
   }
 
   return (

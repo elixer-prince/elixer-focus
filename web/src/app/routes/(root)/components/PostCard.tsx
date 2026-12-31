@@ -1,21 +1,21 @@
 import useEmblaCarousel from "embla-carousel-react";
 import { useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
+import {
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  MessageCircle,
+  Send,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import DemoProfileAvatar from "@/app/components/DemoProfileAvatar";
 import {
   getDemoProfileByKey,
   type DemoProfileUsername,
   type PresenceStatus,
 } from "@/app/data/demo-profiles";
-import {
-  FiBookmark,
-  FiChevronLeft,
-  FiChevronRight,
-  FiHeart,
-  FiMessageCircle,
-  FiSend,
-  FiVolume2,
-  FiVolumeX,
-} from "react-icons/fi";
 import { Link } from "react-router";
 
 export type PostCardVariant = "focus" | "media" | "reel";
@@ -78,11 +78,6 @@ const PresenceDot = ({ status }: { status: PresenceStatus }) => {
   );
 };
 
-const focusMediaClass = (tone: "green" | "violet") =>
-  tone === "green"
-    ? "via-base-200 from-green-500/20 to-teal-500/30"
-    : "via-base-200 from-violet-500/20 to-fuchsia-500/30";
-
 type MediaContentProps = {
   media: NonNullable<Post["media"]>;
   fitMode: "cover" | "contain";
@@ -109,9 +104,9 @@ const MediaContent = ({ media, fitMode, src }: MediaContentProps) => {
     <div
       role="img"
       aria-label={media.label}
-      className={`flex h-full w-full items-end bg-gradient-to-br p-4 ${focusMediaClass(media.tone)}`}
+      className="bg-base-200 flex h-full w-full items-center justify-center p-4"
     >
-      <span className="bg-base-100/80 rounded-full px-3 py-1 text-xs font-medium backdrop-blur-sm">
+      <span className="text-base-content/60 text-xs font-medium">
         {media.label}
       </span>
     </div>
@@ -178,7 +173,7 @@ const PostActions = ({
       }`}
       onClick={() => onToggleLike?.(post.id)}
     >
-      <FiHeart aria-hidden="true" className={isLiked ? "fill-current" : ""} />
+      <Heart aria-hidden="true" className={isLiked ? "fill-current" : ""} />
       <span>{post.likes + (isLiked ? 1 : 0)}</span>
     </button>
     <button
@@ -186,7 +181,7 @@ const PostActions = ({
       aria-label={`Comment on ${authorName}'s post`}
       className="hover:bg-base-200 focus-visible:ring-primary flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
     >
-      <FiMessageCircle aria-hidden="true" />
+      <MessageCircle aria-hidden="true" />
       <span>{post.comments}</span>
     </button>
     <button
@@ -194,7 +189,7 @@ const PostActions = ({
       aria-label={`Share ${authorName}'s post`}
       className="hover:bg-base-200 focus-visible:ring-primary ml-auto flex size-11 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
     >
-      <FiSend aria-hidden="true" />
+      <Send aria-hidden="true" />
     </button>
     <button
       type="button"
@@ -206,7 +201,7 @@ const PostActions = ({
       }`}
       onClick={() => onToggleBookmark?.(post.id)}
     >
-      <FiBookmark
+      <Bookmark
         aria-hidden="true"
         className={isBookmarked ? "fill-current" : ""}
       />
@@ -402,7 +397,7 @@ export const PostCard = ({
                 onClick={() => emblaApi?.scrollPrev()}
                 className="absolute top-1/2 left-3 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
               >
-                <FiChevronLeft aria-hidden="true" />
+                <ChevronLeft aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -410,7 +405,7 @@ export const PostCard = ({
                 onClick={() => emblaApi?.scrollNext()}
                 className="absolute top-1/2 right-3 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
               >
-                <FiChevronRight aria-hidden="true" />
+                <ChevronRight aria-hidden="true" />
               </button>
             </>
           )}
@@ -473,9 +468,9 @@ export const PostCard = ({
               className="absolute right-4 bottom-4 z-20 flex size-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
             >
               {isMuted ? (
-                <FiVolumeX aria-hidden="true" />
+                <VolumeX aria-hidden="true" />
               ) : (
-                <FiVolume2 aria-hidden="true" />
+                <Volume2 aria-hidden="true" />
               )}
             </button>
           )}
@@ -528,7 +523,7 @@ export const PostCard = ({
         </div>
       </div>
       {post.media && (
-        <div className="mt-4 h-44 overflow-hidden rounded-xl">
+        <div className="mt-4 h-28 overflow-hidden rounded-xl">
           <MediaContent
             media={post.media}
             fitMode={fitMode}

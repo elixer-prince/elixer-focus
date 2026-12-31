@@ -1,7 +1,7 @@
 import { useSessions, useTaskHistory, useTasks } from "@/stores";
 import { useMemo } from "react";
 import { getProfileBadges } from "@/features/profile/utils/profile-data";
-import { MdLock, MdWorkspacePremium } from "react-icons/md";
+import { Award, LockKeyhole } from "lucide-react";
 
 const ProfileBadges = () => {
   const sessions = useSessions();
@@ -31,7 +31,7 @@ const ProfileBadges = () => {
 
       <ul className="grid gap-4 sm:grid-cols-2">
         {badges.map((badge) => {
-          const Icon = badge.unlocked ? MdWorkspacePremium : MdLock;
+          const Icon = badge.unlocked ? Award : LockKeyhole;
 
           return (
             <li key={badge.id}>

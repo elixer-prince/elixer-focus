@@ -2,6 +2,7 @@ import { useEntries, useNotes } from "@/features/journal/stores/journal-store";
 import { useSessions } from "@/features/countdown-timer/stores/session-history-store";
 import { startOfMonth, subMonths, addMonths } from "date-fns";
 import { useCallback, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DayPicker, useDayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
 
@@ -106,14 +107,7 @@ const JournalCalendar = ({
                       goToMonth(subMonths(props.calendarMonth.date, 1));
                     }}
                   >
-                    <svg
-                      className="h-5 w-5 fill-current"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      width="24"
-                    >
-                      <polygon points="15.41,16.59 10.83,12 15.41,7.41 14,6 8,12 14,18 15.41,16.59" />
-                    </svg>
+                    <ChevronLeft aria-hidden="true" className="size-5" />
                   </button>
                   <span className="text-base-content text-lg font-semibold">
                     {props.calendarMonth.date.toLocaleString("en", {
@@ -128,14 +122,7 @@ const JournalCalendar = ({
                       goToMonth(addMonths(props.calendarMonth.date, 1));
                     }}
                   >
-                    <svg
-                      className="h-5 w-5 fill-current"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      width="24"
-                    >
-                      <polygon points="8.59,16.59 13.17,12 8.59,7.41 10,6 16,12 10,18 8.59,16.59" />
-                    </svg>
+                    <ChevronRight aria-hidden="true" className="size-5" />
                   </button>
                 </div>
                 {!isViewingCurrentMonth && (

@@ -30,12 +30,7 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import {
-  MdEdit,
-  MdExpandLess,
-  MdExpandMore,
-  MdVisibility,
-} from "react-icons/md";
+import { ChevronDown, ChevronUp, Eye, PenLine } from "lucide-react";
 type DailyEntryViewProps = {
   selectedDate: Date;
 };
@@ -493,12 +488,12 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
           >
             {isEditing ? (
               <>
-                <MdVisibility size={16} className="mr-1" />
+                <Eye size={16} className="mr-1" />
                 View
               </>
             ) : (
               <>
-                <MdEdit size={16} className="mr-1" />
+                <PenLine size={16} className="mr-1" />
                 Edit
               </>
             )}
@@ -519,9 +514,9 @@ const DailyEntryView = ({ selectedDate }: DailyEntryViewProps) => {
             Focus Stats
           </span>
           {statsOpen ? (
-            <MdExpandLess size={20} aria-hidden="true" />
+            <ChevronUp size={20} aria-hidden="true" />
           ) : (
-            <MdExpandMore size={20} aria-hidden="true" />
+            <ChevronDown size={20} aria-hidden="true" />
           )}
         </button>
 

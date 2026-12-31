@@ -98,10 +98,6 @@ vi.mock("react-hot-toast", () => ({
   },
 }));
 
-vi.mock("react-icons/md", () => ({
-  MdClose: () => <span>✕</span>,
-}));
-
 const fakeImageDataUrl = "data:image/png;base64,iVBORw0KGgo";
 vi.stubGlobal(
   "FileReader",

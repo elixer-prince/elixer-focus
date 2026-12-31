@@ -11,7 +11,7 @@ import type { CountdownSession } from "@/features/countdown-timer/types/session"
 import { Badge, Button, Input } from "@/components/ui";
 import { format } from "date-fns";
 import { useRef, useState, useEffect } from "react";
-import { MdClose, MdEdit } from "react-icons/md";
+import { PenLine, X } from "lucide-react";
 
 type NotesSectionProps = {
   selectedDate: Date;
@@ -510,7 +510,7 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
                       onClick={() => handleStartEdit(note)}
                       aria-label="Edit note"
                     >
-                      <MdEdit size={14} />
+                      <PenLine size={14} />
                     </Button>
                     <Button
                       size="xs"
@@ -518,7 +518,7 @@ const NotesSection = ({ selectedDate }: NotesSectionProps) => {
                       onClick={() => handleDeleteNote(note.id)}
                       aria-label="Delete note"
                     >
-                      <MdClose size={14} />
+                      <X size={14} />
                     </Button>
                   </div>
                 </div>

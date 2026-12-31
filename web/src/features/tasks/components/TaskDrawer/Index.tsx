@@ -44,7 +44,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { MdArrowBack, MdClose } from "react-icons/md";
+import { ArrowLeft, X } from "lucide-react";
 import "./task-drawer.css";
 
 type GroupedTasks = Record<TaskCategory, TaskData[]>;
@@ -503,7 +503,7 @@ const TaskDrawer = ({ isOpen, onClose }: TaskDrawerProps) => {
                   onClick={() => setParentPath((path) => path.slice(0, -1))}
                   aria-label="Back"
                 >
-                  <MdArrowBack aria-hidden="true" size={18} />
+                  <ArrowLeft aria-hidden="true" size={18} />
                   Back
                 </Button>
               )}
@@ -531,7 +531,7 @@ const TaskDrawer = ({ isOpen, onClose }: TaskDrawerProps) => {
               onClick={handleClose}
               aria-label="Close tasks"
             >
-              <MdClose aria-hidden="true" size={20} />
+              <X aria-hidden="true" size={20} />
             </Button>
           </header>
 

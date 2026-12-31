@@ -1,4 +1,4 @@
-import { MdChevronRight } from "react-icons/md";
+import { ChevronDown } from "lucide-react";
 import { useLastCompletedSession } from "@/features/countdown-timer/stores/session-history-store";
 
 const DropdownButton = () => {
@@ -12,7 +12,7 @@ const DropdownButton = () => {
       className="session-dropdown__toggle btn btn-soft from-primary/10 btn-ghost border-b-primary/50 border-b bg-linear-to-t"
     >
       Switch Session
-      <MdChevronRight className={"rotate-90"} size={24} />
+      <ChevronDown size={24} />
     </button>
   );
 };

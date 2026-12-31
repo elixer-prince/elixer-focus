@@ -162,11 +162,6 @@ vi.mock("@/components/ui", () => ({
   ),
 }));
 
-vi.mock("react-icons/md", () => ({
-  MdClose: () => <span>✕</span>,
-  MdEdit: () => <span>✎</span>,
-}));
-
 afterEach(() => {
   vi.clearAllMocks();
 });

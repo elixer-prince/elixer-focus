@@ -72,9 +72,15 @@ describe("Home page", () => {
 
     expect(screen.getByRole("heading", { name: "Feed" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Stories" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("img", { name: "Focus session media" }),
-    ).toBeInTheDocument();
+    const focusMedia = screen.getByRole("img", {
+      name: "Focus session media",
+    });
+    expect(focusMedia).toHaveClass("bg-base-200");
+    expect(focusMedia.parentElement).toHaveClass("h-28");
+    expect(document.getElementById("main-wrapper")).toHaveClass(
+      "max-w-7xl",
+      "xl:justify-center",
+    );
     expect(
       screen.getByRole("complementary", { name: "Feed highlights" }),
     ).toBeInTheDocument();

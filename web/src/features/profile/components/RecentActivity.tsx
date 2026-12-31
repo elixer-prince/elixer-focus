@@ -5,12 +5,7 @@ import {
 } from "@/features/countdown-timer/stores/session-history-store";
 import { useEffect, useMemo, useState } from "react";
 import { getRecentProfileActivity } from "@/features/profile/utils/profile-data";
-import {
-  MdCheckCircle,
-  MdHistory,
-  MdOutlineTimelapse,
-  MdTimer,
-} from "react-icons/md";
+import { CircleCheck, History, Hourglass, Timer } from "lucide-react";
 
 const RecentActivity = () => {
   const sessions = useSessions();
@@ -64,7 +59,7 @@ const RecentActivity = () => {
 
       {activity.length === 0 ? (
         <div className="border-base-300 rounded-box border border-dashed p-6 text-center">
-          <MdHistory
+          <History
             aria-hidden="true"
             className="text-base-content/40 mx-auto mb-2 size-7"
           />
@@ -79,10 +74,10 @@ const RecentActivity = () => {
           {activity.map((item) => {
             const Icon =
               item.kind === "session"
-                ? MdTimer
+                ? Timer
                 : item.kind === "idle"
-                  ? MdOutlineTimelapse
-                  : MdCheckCircle;
+                  ? Hourglass
+                  : CircleCheck;
             const completedAt = new Date(item.completedAt);
 
             return (

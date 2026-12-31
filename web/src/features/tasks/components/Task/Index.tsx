@@ -18,6 +18,7 @@ import type { TaskCategory, TaskUpdate } from "@/features/tasks/types/task";
 import { formatRelativeTime } from "@/utils/date";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { GripVertical } from "lucide-react";
 
 const DOUBLE_CLICK_TIMEOUT = 300;
 const TASK_EXIT_DURATION_MS = 200;
@@ -390,20 +391,7 @@ const Task = ({
             role="button"
             tabIndex={0}
           >
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 12 12"
-              fill="currentColor"
-              className="opacity-40"
-            >
-              <circle cx="3" cy="2" r="1" />
-              <circle cx="9" cy="2" r="1" />
-              <circle cx="3" cy="6" r="1" />
-              <circle cx="9" cy="6" r="1" />
-              <circle cx="3" cy="10" r="1" />
-              <circle cx="9" cy="10" r="1" />
-            </svg>
+            <GripVertical aria-hidden="true" className="size-3 opacity-40" />
           </div>
 
           <label

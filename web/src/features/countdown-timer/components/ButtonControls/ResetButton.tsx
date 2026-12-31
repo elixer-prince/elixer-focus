@@ -1,5 +1,5 @@
 import useResetCountdown from "@/features/countdown-timer/hooks/useResetCountdown";
-import { MdReplay } from "react-icons/md";
+import { RotateCcw } from "lucide-react";
 
 const ResetButton = () => {
   const { resetCountdownWithSound } = useResetCountdown();
@@ -9,7 +9,7 @@ const ResetButton = () => {
       className={"btn btn-error btn-soft"}
       onClick={resetCountdownWithSound}
     >
-      <MdReplay size={24} />
+      <RotateCcw size={24} />
       Reset
     </button>
   );

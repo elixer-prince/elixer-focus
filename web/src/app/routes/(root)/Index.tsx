@@ -113,7 +113,7 @@ const HomeRoute = () => {
   return (
     <div
       id="main-wrapper"
-      className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[minmax(0,38rem)_18rem]"
+      className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-[minmax(0,38rem)_18rem] xl:grid-cols-[minmax(0,42rem)_20rem] xl:justify-center"
     >
       <div className="min-w-0">
         <header className="border-base-300 mb-5 border-b pb-4">

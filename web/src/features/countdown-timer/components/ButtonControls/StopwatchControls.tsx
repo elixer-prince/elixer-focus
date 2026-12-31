@@ -1,7 +1,7 @@
 import useConfirm from "@/components/confirm/useConfirm";
 import useStopwatchCommand from "@/features/countdown-timer/hooks/useStopwatchCommand";
 import { useStopwatchState } from "@/features/countdown-timer/stores/countdown-store";
-import { MdPause, MdPlayArrow, MdReplay, MdStop } from "react-icons/md";
+import { Pause, Play, RotateCcw, Square } from "lucide-react";
 
 const StopwatchControls = () => {
   const { status } = useStopwatchState();
@@ -40,7 +40,7 @@ const StopwatchControls = () => {
           className="btn btn-primary"
           onClick={() => dispatchStopwatchCommand({ type: "stopwatch-start" })}
         >
-          <MdPlayArrow aria-hidden="true" size={24} />
+          <Play aria-hidden="true" size={24} />
           <span className="max-sm:hidden">Start</span>
         </button>
       )}
@@ -54,7 +54,7 @@ const StopwatchControls = () => {
               dispatchStopwatchCommand({ type: "stopwatch-pause" })
             }
           >
-            <MdPause aria-hidden="true" size={20} />
+            <Pause aria-hidden="true" size={20} />
             <span className="max-sm:hidden">Pause</span>
           </button>
           <button
@@ -63,7 +63,7 @@ const StopwatchControls = () => {
             className="btn btn-soft btn-error"
             onClick={stopStopwatch}
           >
-            <MdStop aria-hidden="true" size={24} />
+            <Square aria-hidden="true" size={24} />
             Stop
           </button>
         </>
@@ -78,7 +78,7 @@ const StopwatchControls = () => {
               dispatchStopwatchCommand({ type: "stopwatch-resume" })
             }
           >
-            <MdPlayArrow aria-hidden="true" size={24} />
+            <Play aria-hidden="true" size={24} />
             <span className="max-sm:hidden">Resume</span>
           </button>
           <button
@@ -87,7 +87,7 @@ const StopwatchControls = () => {
             className="btn btn-soft btn-error"
             onClick={stopStopwatch}
           >
-            <MdStop aria-hidden="true" size={24} />
+            <Square aria-hidden="true" size={24} />
             Stop
           </button>
           <button
@@ -96,7 +96,7 @@ const StopwatchControls = () => {
             className="btn btn-error btn-soft"
             onClick={resetStopwatch}
           >
-            <MdReplay aria-hidden="true" size={24} />
+            <RotateCcw aria-hidden="true" size={24} />
             Reset
           </button>
         </>
@@ -108,7 +108,7 @@ const StopwatchControls = () => {
           className="btn btn-error btn-soft"
           onClick={resetStopwatch}
         >
-          <MdReplay aria-hidden="true" size={24} />
+          <RotateCcw aria-hidden="true" size={24} />
           Reset
         </button>
       )}

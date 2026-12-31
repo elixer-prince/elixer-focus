@@ -11,6 +11,7 @@ import type {
   TaskCategory,
 } from "@/features/tasks/types/task";
 import { useCallback, useRef, useState, type Ref } from "react";
+import { ChevronDown } from "lucide-react";
 
 type PendingReopen = {
   task: TaskData;
@@ -126,20 +127,10 @@ const TaskArchive = ({
           <span className="text-base-content/70 flex items-center gap-2 text-sm font-normal">
             {category && <span>{TASK_CATEGORY_LABELS[category]}</span>}
             <span>{completedCount}</span>
-            <svg
+            <ChevronDown
               aria-hidden="true"
-              viewBox="0 0 16 16"
               className={`size-4 transition-transform duration-200 motion-reduce:transition-none ${isExpanded ? "rotate-180" : ""}`.trim()}
-              fill="none"
-            >
-              <path
-                d="m3 6 5 5 5-5"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="1.5"
-              />
-            </svg>
+            />
           </span>
         </button>
       </h2>

@@ -155,15 +155,6 @@ vi.mock("@tiptap/extension-placeholder", () => ({
 }));
 vi.mock("@tiptap/markdown", () => ({ Markdown: {} }));
 
-vi.mock("react-icons/md", () => ({
-  MdExpandLess: () => <span>▼</span>,
-  MdExpandMore: () => <span>▶</span>,
-  MdNoteAdd: () => <span>+</span>,
-  MdClose: () => <span>✕</span>,
-  MdEdit: () => <span>✎</span>,
-  MdLocalFireDepartment: () => <span>🔥</span>,
-}));
-
 vi.mock("chart.js", () => ({
   Chart: { register: vi.fn() },
   CategoryScale: {},

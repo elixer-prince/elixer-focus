@@ -1,7 +1,7 @@
 import useNotification from "@/features/countdown-timer/hooks/useNotification";
 import { useTimerRunning } from "@/features/countdown-timer/stores/countdown-store";
 import { getNotificationSettingsInstruction } from "@/utils/browser";
-import { MdClose, MdNotificationsOff } from "react-icons/md";
+import { BellOff, X } from "lucide-react";
 
 export type IdleReminderNotificationStatus = {
   notificationPermission: NotificationPermission;
@@ -34,7 +34,7 @@ const NotificationStatus = ({
     const systemSettingsPath = getNotificationSettingsInstruction();
     return (
       <div className="alert alert-warning text-sm" role="status">
-        <MdNotificationsOff size={18} aria-hidden="true" />
+        <BellOff size={18} aria-hidden="true" />
         <span>
           {idleReminderStatus.notificationFailed
             ? `The desktop reminder could not be delivered. No retry will be made for this idle interval. Check your browser settings and ${systemSettingsPath}.`
@@ -46,7 +46,7 @@ const NotificationStatus = ({
             aria-label="Dismiss notification status"
             onClick={idleReminderStatus.clearNotificationFailed}
           >
-            <MdClose aria-hidden="true" className="size-5" />
+            <X aria-hidden="true" className="size-5" />
           </button>
         )}
       </div>
@@ -63,7 +63,7 @@ const NotificationStatus = ({
   if (notificationFailed) {
     return (
       <div className="alert alert-error max-w-150 text-sm" role="alert">
-        <MdNotificationsOff size={18} aria-hidden="true" />
+        <BellOff size={18} aria-hidden="true" />
         <span>
           Desktop notification was not sent.{" "}
           <strong>
@@ -76,7 +76,7 @@ const NotificationStatus = ({
           aria-label="Dismiss notification status"
           onClick={clearNotificationFailed}
         >
-          <MdClose aria-hidden="true" className="size-5" />
+          <X aria-hidden="true" className="size-5" />
         </button>
       </div>
     );
@@ -89,7 +89,7 @@ const NotificationStatus = ({
       className="alert alert-warning max-w-150 text-sm duration-1000 motion-safe:animate-pulse"
       role="alert"
     >
-      <MdNotificationsOff size={18} aria-hidden="true" />
+      <BellOff size={18} aria-hidden="true" />
       <span>
         Desktop notifications are disabled. You won&apos;t be notified when the
         timer ends.

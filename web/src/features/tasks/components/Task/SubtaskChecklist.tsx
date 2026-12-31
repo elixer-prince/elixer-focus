@@ -11,6 +11,7 @@ import {
 } from "@/stores";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { GripVertical } from "lucide-react";
 
 type SubtaskActions = {
   add: (
@@ -248,20 +249,7 @@ const SubtaskNode = ({
           tabIndex={-1}
           className="min-h-11 min-w-11 cursor-grab select-none active:cursor-grabbing"
         >
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <circle cx="3" cy="2" r="1" />
-            <circle cx="9" cy="2" r="1" />
-            <circle cx="3" cy="6" r="1" />
-            <circle cx="9" cy="6" r="1" />
-            <circle cx="3" cy="10" r="1" />
-            <circle cx="9" cy="10" r="1" />
-          </svg>
+          <GripVertical aria-hidden="true" className="size-3" />
         </Button>
         <label
           className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center"

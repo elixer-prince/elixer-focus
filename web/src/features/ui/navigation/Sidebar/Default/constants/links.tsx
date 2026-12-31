@@ -1,10 +1,10 @@
-import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
   CalendarDays,
   Clock3,
   House,
   Radio,
+  type LucideIcon,
   UserRound,
   Zap,
 } from "lucide-react";

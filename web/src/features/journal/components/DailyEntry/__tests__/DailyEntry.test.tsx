@@ -171,13 +171,6 @@ vi.mock("@atomic-editor/editor", () => ({
   },
 }));
 
-vi.mock("react-icons/md", () => ({
-  MdExpandLess: () => <span>▼</span>,
-  MdExpandMore: () => <span>▶</span>,
-  MdEdit: () => <span>✎</span>,
-  MdVisibility: () => <span>👁</span>,
-}));
-
 afterEach(() => {
   vi.clearAllMocks();
   vi.restoreAllMocks();

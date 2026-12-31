@@ -18,7 +18,7 @@ import useErrorToast from "@/hooks/useErrorToast";
 import usePageTitle from "@/hooks/usePageTitle";
 import { getCurrentTimestamp } from "@/utils/date";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MdOutlineLightbulb } from "react-icons/md";
+import { Lightbulb } from "lucide-react";
 import { useTimerRunning } from "@/features/countdown-timer/stores/countdown-store";
 
 const DELETE_PREVIEW_LENGTH = 160;
@@ -312,7 +312,7 @@ const BrainDumpPage = () => {
     <div className="mx-auto max-w-5xl space-y-6 p-8 max-sm:px-4">
       <header className="border-base-300 bg-base-200 flex items-center gap-4 rounded-3xl border p-6 max-sm:items-start max-sm:p-5">
         <div className="bg-primary/10 text-primary flex size-14 shrink-0 items-center justify-center rounded-2xl max-sm:size-12">
-          <MdOutlineLightbulb size={28} aria-hidden="true" focusable="false" />
+          <Lightbulb size={28} aria-hidden="true" focusable="false" />
         </div>
         <div className="min-w-0">
           <p className="text-primary mb-1 text-xs font-bold tracking-[0.16em] uppercase">

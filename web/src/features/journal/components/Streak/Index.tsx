@@ -1,5 +1,5 @@
 import { useGetStreak } from "@/features/journal/stores/journal-store";
-import { MdLocalFireDepartment } from "react-icons/md";
+import { Flame } from "lucide-react";
 import { useMemo } from "react";
 
 const StreakCounter = () => {
@@ -10,7 +10,7 @@ const StreakCounter = () => {
     return (
       <div className="streak-counter bg-base-100 rounded-box p-4 shadow-sm transition-colors duration-500">
         <div className="flex items-center gap-2">
-          <MdLocalFireDepartment size={20} className="text-base-content/30" />
+          <Flame size={20} className="text-base-content/30" />
           <span className="text-base-content/40 text-sm">
             Start your first session to build a streak!
           </span>
@@ -22,7 +22,7 @@ const StreakCounter = () => {
   return (
     <div className="streak-counter bg-base-100 rounded-box p-4 shadow-sm transition-colors duration-500">
       <div className="flex items-center gap-2">
-        <MdLocalFireDepartment size={24} className="text-warning" />
+        <Flame size={24} className="text-warning" />
         <div>
           <p className="text-base-content text-2xl font-bold">{streak}</p>
           <p className="text-base-content/50 text-xs">

@@ -8,7 +8,7 @@ import {
 import { settingsLinks } from "@/features/ui/navigation/Sidebar/Settings/constants/links";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { MdMenu } from "react-icons/md";
+import { Menu } from "lucide-react";
 
 const SettingsMobileNavigation = () => {
   const isOpen = useSettingsMobileNavigationIsOpen();
@@ -61,7 +61,7 @@ const SettingsMobileNavigation = () => {
         onClick={toggleNavigation}
         className="hover:bg-base-content/5 focus-visible:outline-primary cursor-pointer rounded-md p-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 active:outline sm:hidden"
       >
-        <MdMenu size={24} aria-hidden="true" focusable="false" />
+        <Menu size={24} aria-hidden="true" focusable="false" />
       </button>
 
       {createPortal(
